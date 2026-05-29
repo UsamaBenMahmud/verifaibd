@@ -386,11 +386,21 @@ function FlaggedTab() {
     setLoading(true);
     const { data, error } = await supabase
       .from("analysis_reports")
-      .select("id,analysis_id,reporter_email,reason,status,created_at,analyses(trust_score,verdict,image_url)")
+      .select("id,analysis_id,reporter_email,reason,status,created_at")
       .order("created_at", { ascending: false });
+    if (error) { setLoading(false); toast.error(error.message); return; }
+    const reports = (data as any[]) || [];
+    const ids = Array.from(new Set(reports.map(r => r.analysis_id))).filter(Boolean);
+    let map: Record<string, ReportRow["analyses"]> = {};
+    if (ids.length > 0) {
+      const { data: aData } = await supabase
+        .from("analyses")
+        .select("id,trust_score,verdict,image_url")
+        .in("id", ids);
+      for (const a of (aData as any[]) || []) map[a.id] = { trust_score: a.trust_score, verdict: a.verdict, image_url: a.image_url };
+    }
     setLoading(false);
-    if (error) { toast.error(error.message); return; }
-    setItems((data as any) || []);
+    setItems(reports.map(r => ({ ...r, analyses: map[r.analysis_id] ?? null })));
   };
 
   useEffect(() => { load(); }, []);
