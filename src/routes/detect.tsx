@@ -468,20 +468,25 @@ function Results({ result, lang, preview, onReset, showAbout, setShowAbout, show
         </div>
       </div>
 
-      {/* Sub-scores */}
+      {/* Sub-scores — only signals actually returned by the HF model. */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { icon: "👁️", en: "Facial Artifact Score", bn: "মুখমণ্ডল বিশ্লেষণ", val: result.subScores.vision, color: "#FF3B5C", detailEn: "Derived from EfficientNet-B2 fake/real probability.", detailBn: "EfficientNet-B2 মডেলের ফেক/রিয়েল সম্ভাবনা থেকে প্রাপ্ত।" },
-          { icon: "📋", en: "Metadata Integrity", bn: "মেটাডেটা যাচাই", val: result.subScores.metadata, color: "#FF3B5C", detailEn: "Heuristic baseline — EXIF/C2PA inspection not yet wired up.", detailBn: "হিউরিস্টিক বেসলাইন — EXIF/C2PA যাচাই এখনো যুক্ত নেই।" },
-          { icon: "🕸️", en: "Context Score", bn: "প্রসঙ্গ স্কোর", val: result.subScores.knowledge, color: "#FFB830", detailEn: "Placeholder for upcoming reverse-search + knowledge graph lookup.", detailBn: "রিভার্স-সার্চ ও নলেজ গ্রাফ যুক্ত হওয়ার জন্য প্লেসহোল্ডার।" },
-          { icon: "🎵", en: "Audio-Visual Sync", bn: "অডিও-ভিজ্যুয়াল সামঞ্জস্য", val: result.subScores.audio, color: "#FF3B5C", detailEn: "Not yet measured for video uploads.", detailBn: "ভিডিওর জন্য এখনো পরিমাপ করা হয়নি।" },
+          { live: true,  icon: "👁️", en: "Facial Artifact Score", bn: "মুখমণ্ডল বিশ্লেষণ", val: result.subScores.vision,     color: band.color, detailEn: "Derived from the EfficientNet-B2 fake/real probability returned by the model.", detailBn: "EfficientNet-B2 মডেল থেকে প্রাপ্ত ফেক/রিয়েল সম্ভাবনা।" },
+          { live: true,  icon: "🧠", en: "Model Confidence",       bn: "মডেলের আত্মবিশ্বাস",     val: result.subScores.confidence, color: "#00C896",  detailEn: "How sure the model is about its prediction (higher = more certain).", detailBn: "মডেলটি তার পূর্বাভাস সম্পর্কে কতটা নিশ্চিত।" },
+          { live: false, icon: "📋", en: "Metadata Integrity",     bn: "মেটাডেটা যাচাই",        val: 0,                            color: "#6b7280",  detailEn: "Roadmap: EXIF / C2PA / SynthID inspection. Not measured for this analysis.", detailBn: "রোডম্যাপ: EXIF / C2PA যাচাই — এই বিশ্লেষণে নেই।" },
+          { live: false, icon: "🕸️", en: "Context & Provenance",   bn: "প্রসঙ্গ ও উৎস",          val: 0,                            color: "#6b7280",  detailEn: "Roadmap: reverse image search + knowledge graph. Not measured for this analysis.", detailBn: "রোডম্যাপ: রিভার্স সার্চ ও নলেজ গ্রাফ — এখনো যুক্ত নয়।" },
         ].map((c) => (
-          <div key={c.en} className="glass rounded-xl p-4">
-            <div className="flex items-center gap-2 text-sm font-semibold"><span className="text-lg">{c.icon}</span> {t(c.en, c.bn, lang)}</div>
-            <div className="mt-3 h-2 w-full bg-muted rounded-full overflow-hidden">
-              <div className="h-full transition-all" style={{ width: `${c.val}%`, background: c.color, boxShadow: `0 0 8px ${c.color}80` }} />
+          <div key={c.en} className={`glass rounded-xl p-4 ${c.live ? "" : "opacity-60"}`}>
+            <div className="flex items-center gap-2 text-sm font-semibold">
+              <span className="text-lg">{c.icon}</span> {t(c.en, c.bn, lang)}
+              {!c.live && <span className="ml-auto text-[9px] uppercase tracking-widest font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Roadmap</span>}
             </div>
-            <div className="mt-2 flex justify-between text-xs"><span className="font-mono" style={{ color: c.color }}>{c.val}%</span></div>
+            <div className="mt-3 h-2 w-full bg-muted rounded-full overflow-hidden">
+              <div className="h-full transition-all" style={{ width: `${c.live ? c.val : 0}%`, background: c.color, boxShadow: c.live ? `0 0 8px ${c.color}80` : undefined }} />
+            </div>
+            <div className="mt-2 flex justify-between text-xs">
+              <span className="font-mono" style={{ color: c.live ? c.color : undefined }}>{c.live ? `${Math.round(c.val)}%` : "—"}</span>
+            </div>
             <div className="mt-2 text-xs text-muted-foreground">{t(c.detailEn, c.detailBn, lang)}</div>
           </div>
         ))}
@@ -552,14 +557,16 @@ function Results({ result, lang, preview, onReset, showAbout, setShowAbout, show
 
       {/* Actions */}
       <div className="glass rounded-2xl p-5 flex flex-wrap gap-3">
-        <button onClick={() => toast.success("PDF report generated")} className="inline-flex items-center gap-2 rounded-md bg-cyan text-[color:var(--bg-deep)] px-4 py-2 text-sm font-semibold glow-cyan"><FileText className="h-4 w-4" /> {t("Download PDF Report", "PDF রিপোর্ট", lang)}</button>
+        <button onClick={downloadPDF} className="inline-flex items-center gap-2 rounded-md bg-cyan text-[color:var(--bg-deep)] px-4 py-2 text-sm font-semibold glow-cyan"><FileText className="h-4 w-4" /> {t("Download PDF Report", "PDF রিপোর্ট", lang)}</button>
         <button onClick={shareAsImage} className="inline-flex items-center gap-2 rounded-md border border-cyan/40 px-4 py-2 text-sm hover:bg-cyan/10"><ImageIcon className="h-4 w-4" /> {t("Share as Image", "ছবি হিসেবে শেয়ার", lang)}</button>
-        <button onClick={() => { navigator.clipboard?.writeText("https://verifai.app/a/VAI-2026-0847"); toast.success("Share link copied"); }} className="inline-flex items-center gap-2 rounded-md border border-cyan/40 px-4 py-2 text-sm hover:bg-cyan/10"><Share2 className="h-4 w-4" /> {t("Copy Link", "লিঙ্ক কপি", lang)}</button>
-        <button onClick={() => toast.warning("Reported to BD Cyber Crime Unit")} className="inline-flex items-center gap-2 rounded-md border border-danger/50 text-danger px-4 py-2 text-sm hover:bg-danger/10"><Flag className="h-4 w-4" /> {t("Report", "রিপোর্ট", lang)}</button>
-        <button onClick={() => toast("Embed snippet copied")} className="inline-flex items-center gap-2 rounded-md border border-cyan/40 px-4 py-2 text-sm hover:bg-cyan/10"><Code2 className="h-4 w-4" /> {t("Embed Badge", "ব্যাজ এম্বেড", lang)}</button>
+        <button onClick={copyShareLink} className="inline-flex items-center gap-2 rounded-md border border-cyan/40 px-4 py-2 text-sm hover:bg-cyan/10"><Share2 className="h-4 w-4" /> {t("Copy Link", "লিঙ্ক কপি", lang)}</button>
+        <button onClick={() => setReportOpen(true)} className="inline-flex items-center gap-2 rounded-md border border-danger/50 text-danger px-4 py-2 text-sm hover:bg-danger/10"><Flag className="h-4 w-4" /> {t("Report", "রিপোর্ট", lang)}</button>
+        <button onClick={copyEmbedSnippet} className="inline-flex items-center gap-2 rounded-md border border-cyan/40 px-4 py-2 text-sm hover:bg-cyan/10"><Code2 className="h-4 w-4" /> {t("Embed Badge", "ব্যাজ এম্বেড", lang)}</button>
         <button onClick={() => setShowCompare(!showCompare)} className="inline-flex items-center gap-2 rounded-md border border-violet/40 text-violet px-4 py-2 text-sm hover:bg-violet/10"><Beaker className="h-4 w-4" /> {t("Compare Models", "মডেল তুলনা", lang)}</button>
         <button onClick={downloadCSV} className="inline-flex items-center gap-2 rounded-md border border-safe/40 text-safe px-4 py-2 text-sm hover:bg-safe/10"><Download className="h-4 w-4" /> {t("Newsroom Export (CSV)", "নিউজরুম এক্সপোর্ট (CSV)", lang)}</button>
       </div>
+
+      {reportOpen && <ReportDialog analysisId={result.id ?? null} onClose={() => setReportOpen(false)} />}
 
       {/* About VerifAI */}
       <div className="glass rounded-2xl">

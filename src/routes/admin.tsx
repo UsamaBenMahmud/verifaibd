@@ -657,20 +657,41 @@ function SettingsTab() {
   );
 }
 
+type PresentationRow = {
+  id: string;
+  title: string;
+  pptx_url: string | null;
+  pdf_url: string | null;
+  original_filename: string | null;
+  file_size_bytes: number | null;
+  slide_count: number | null;
+  updated_at: string | null;
+};
+
 function PresentationTab() {
-  const [data, setData] = useState<string | null>(null);
-  const [meta, setMeta] = useState<import("@/lib/localStore").PresentationMeta | null>(null);
+  const [row, setRow] = useState<PresentationRow | null>(null);
   const [slideCount, setSlideCountLocal] = useState(8);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
 
+  const loadActive = async () => {
+    const { data } = await supabase
+      .from("presentations")
+      .select("id,title,pptx_url,pdf_url,original_filename,file_size_bytes,slide_count,updated_at")
+      .eq("is_active", true)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (data) {
+      setRow(data as PresentationRow);
+      if (data.slide_count) setSlideCountLocal(data.slide_count);
+    }
+  };
+
   useEffect(() => {
-    import("@/lib/localStore").then((m) => {
-      const p = m.getPresentation();
-      setData(p.data); setMeta(p.meta); setSlideCountLocal(p.slides);
-    });
+    loadActive();
     supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSignedIn(!!s));
     return () => sub.subscription.unsubscribe();
@@ -687,19 +708,38 @@ function PresentationTab() {
     setProgress(`Uploading ${(f.size / 1024 / 1024).toFixed(1)} MB…`);
     try {
       const path = `deck-${Date.now()}.${ext}`;
-      const { error } = await supabase.storage.from("presentations").upload(path, f, {
+      const { error: upErr } = await supabase.storage.from("presentations").upload(path, f, {
         contentType: f.type || (ext === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.presentationml.presentation"),
         upsert: true,
       });
-      if (error) throw error;
+      if (upErr) throw upErr;
       const { data: pub } = supabase.storage.from("presentations").getPublicUrl(path);
-      const mod = await import("@/lib/localStore");
-      const newMeta: import("@/lib/localStore").PresentationMeta = {
-        filename: f.name, uploadedAt: Date.now(), fileType: ext as "pdf" | "pptx", size: f.size, url: pub.publicUrl,
+
+      // Merge with existing active row so PPTX and PDF can coexist.
+      const patch: Partial<PresentationRow> & { is_active?: boolean; updated_at?: string } = {
+        original_filename: f.name,
+        file_size_bytes: f.size,
+        updated_at: new Date().toISOString(),
       };
-      mod.setPresentationMeta(newMeta);
-      setData(pub.publicUrl); setMeta(newMeta);
-      toast.success(`Presentation uploaded — live on Docs page`);
+      if (ext === "pdf") patch.pdf_url = pub.publicUrl;
+      if (ext === "pptx") patch.pptx_url = pub.publicUrl;
+
+      if (row?.id) {
+        const { error } = await supabase.from("presentations").update(patch).eq("id", row.id);
+        if (error) throw error;
+      } else {
+        // Deactivate any prior, then insert.
+        await supabase.from("presentations").update({ is_active: false }).eq("is_active", true);
+        const { error } = await supabase.from("presentations").insert({
+          title: "VerifAI Presentation",
+          is_active: true,
+          slide_count: slideCount,
+          ...patch,
+        });
+        if (error) throw error;
+      }
+      await loadActive();
+      toast.success(`${ext.toUpperCase()} uploaded — live on Docs page`);
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Upload failed";
       setLastError(msg);
@@ -710,33 +750,36 @@ function PresentationTab() {
     }
   };
 
-  const onSlides = (n: number) => {
+  const onSlides = async (n: number) => {
     setSlideCountLocal(n);
-    import("@/lib/localStore").then((m) => m.setSlideCount(n));
+    if (row?.id) await supabase.from("presentations").update({ slide_count: n }).eq("id", row.id);
   };
 
   const onClear = async () => {
     if (!confirm("Remove presentation?")) return;
-    const mod = await import("@/lib/localStore");
-    mod.clearPresentation();
-    setData(null); setMeta(null);
+    if (row?.id) {
+      await supabase.from("presentations").update({ is_active: false }).eq("id", row.id);
+    }
+    setRow(null);
     toast.success("Presentation cleared");
   };
 
-  const copyLink = async () => {
-    if (!data) return;
-    await navigator.clipboard.writeText(data);
+  const copyLink = async (u: string | null) => {
+    if (!u) return;
+    await navigator.clipboard.writeText(u);
     toast.success("Public link copied");
   };
+
+  const previewUrl = row?.pdf_url || row?.pptx_url || null;
 
   return (
     <div className="space-y-4">
       <div>
         <h2 className="font-display text-2xl font-bold">Presentation</h2>
         <p className="text-sm text-muted-foreground">
-          Upload the slide deck (PPTX or PDF, max 100MB). It appears live on the{" "}
-          <Link to="/docs" className="text-cyan hover:underline">Docs → Presentation</Link> tab for all visitors.
-          <span className="block mt-1 text-xs">Tip: PDF gives the best in-browser preview. PPTX uploads still work — users can open/download them.</span>
+          Upload your deck (PPTX or PDF, max 100MB). It appears live on the{" "}
+          <Link to="/docs" className="text-cyan hover:underline">Docs → Presentation</Link> tab for every visitor.
+          <span className="block mt-1 text-xs">Upload <b>both</b>: PPTX (the file you'll present to judges) and PDF (renders slide-by-slide thumbnails in the viewer).</span>
         </p>
       </div>
 
@@ -746,32 +789,38 @@ function PresentationTab() {
         </div>
       )}
 
-      {meta && (
-        <div className="glass rounded-xl p-4 flex items-center gap-3 flex-wrap">
-          <FileText className="h-6 w-6 text-cyan shrink-0" />
-          <div className="flex-1 min-w-0">
-            <div className="font-display truncate">{meta.filename}</div>
-            <div className="text-xs text-muted-foreground">
-              {(meta.size / 1024 / 1024).toFixed(2)} MB · {meta.fileType.toUpperCase()} · uploaded {new Date(meta.uploadedAt).toLocaleString()}
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <a href={data!} target="_blank" rel="noreferrer" className="px-2 py-1 rounded border border-cyan/40 text-cyan hover:bg-cyan/10">Open</a>
-            <a href={data!} download={meta.filename} className="px-2 py-1 rounded border border-cyan/40 text-cyan hover:bg-cyan/10">Download</a>
-            <button onClick={copyLink} className="px-2 py-1 rounded border border-cyan/40 text-cyan hover:bg-cyan/10">Copy link</button>
-            <button onClick={onClear} className="px-2 py-1 rounded border border-danger/40 text-danger hover:bg-danger/10 inline-flex items-center gap-1">
-              <Trash2 className="h-3 w-3" /> Clear
-            </button>
-          </div>
+      {row && (
+        <div className="grid sm:grid-cols-2 gap-3">
+          {(["pptx", "pdf"] as const).map((k) => {
+            const url = k === "pdf" ? row.pdf_url : row.pptx_url;
+            return (
+              <div key={k} className="glass rounded-xl p-4">
+                <div className="flex items-center gap-2">
+                  <FileText className="h-5 w-5 text-cyan" />
+                  <div className="font-display font-semibold uppercase">{k}</div>
+                  <span className={`ml-auto text-[10px] font-mono px-2 py-0.5 rounded ${url ? "bg-safe/15 text-safe border border-safe/40" : "bg-muted text-muted-foreground"}`}>
+                    {url ? "Active" : "Not uploaded"}
+                  </span>
+                </div>
+                {url && (
+                  <div className="mt-2 flex flex-wrap gap-2 text-xs">
+                    <a href={url} target="_blank" rel="noreferrer" className="px-2 py-1 rounded border border-cyan/40 text-cyan hover:bg-cyan/10">Open</a>
+                    <a href={url} download className="px-2 py-1 rounded border border-cyan/40 text-cyan hover:bg-cyan/10">Download</a>
+                    <button onClick={() => copyLink(url)} className="px-2 py-1 rounded border border-cyan/40 text-cyan hover:bg-cyan/10">Copy link</button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 
       <label className={`block border-2 border-dashed rounded-xl p-8 text-center transition ${busy ? "opacity-60 cursor-wait border-cyan/40" : signedIn === false ? "border-muted cursor-not-allowed opacity-60" : "border-cyan/40 cursor-pointer hover:bg-cyan/5"}`}>
         <Upload className="h-6 w-6 text-cyan mx-auto" />
         <div className="mt-2 font-display font-semibold">
-          {busy ? (progress ?? "Uploading…") : meta ? "Replace Deck (PPTX / PDF)" : "Upload PPTX / PDF"}
+          {busy ? (progress ?? "Uploading…") : "Upload PPTX or PDF"}
         </div>
-        <div className="text-xs text-muted-foreground">Max 100MB · Replaces current deck</div>
+        <div className="text-xs text-muted-foreground">Max 100MB · Each upload replaces only that format (pptx or pdf)</div>
         <input type="file" accept=".pptx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation"
           className="hidden" disabled={busy || signedIn === false}
           onChange={(e) => e.target.files?.[0] && onUpload(e.target.files[0])} />
@@ -783,17 +832,26 @@ function PresentationTab() {
         </div>
       )}
 
-      <div className="glass rounded-xl p-4 flex items-center gap-3 flex-wrap">
-        <label className="text-sm font-semibold">Slides shown on Docs page:</label>
-        <input type="number" min={1} max={100} value={slideCount} onChange={(e) => onSlides(Number(e.target.value))}
-          className="w-24 rounded-md bg-[color:var(--bg-deep)] border border-[color:var(--border)] px-3 py-1.5 text-sm" />
-        <span className="text-xs text-muted-foreground">Used for the numbered slide grid (PDF jumps to that page).</span>
-      </div>
+      {row && (
+        <div className="glass rounded-xl p-4 flex items-center gap-3 flex-wrap">
+          <label className="text-sm font-semibold">Slides shown on Docs page:</label>
+          <input type="number" min={1} max={100} value={slideCount} onChange={(e) => onSlides(Number(e.target.value))}
+            className="w-24 rounded-md bg-[color:var(--bg-deep)] border border-[color:var(--border)] px-3 py-1.5 text-sm" />
+          <span className="text-xs text-muted-foreground">Used as a fallback when no PDF is uploaded (PDF auto-detects page count).</span>
+          <button onClick={onClear} className="ml-auto text-xs px-2 py-1 rounded border border-danger/40 text-danger hover:bg-danger/10 inline-flex items-center gap-1">
+            <Trash2 className="h-3 w-3" /> Clear deck
+          </button>
+        </div>
+      )}
 
-      {data && meta?.fileType === "pdf" && (
+      {previewUrl && (
         <div className="glass rounded-xl p-2">
-          <div className="text-xs text-muted-foreground px-2 py-1">Preview</div>
-          <iframe src={data} className="w-full h-[60vh] rounded bg-black" title="Preview" />
+          <div className="text-xs text-muted-foreground px-2 py-1">Preview ({row?.pdf_url ? "PDF" : "PPTX via Microsoft viewer"})</div>
+          <iframe
+            src={row?.pdf_url ? row.pdf_url : `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(row!.pptx_url!)}`}
+            className="w-full h-[60vh] rounded bg-black"
+            title="Preview"
+          />
         </div>
       )}
     </div>
