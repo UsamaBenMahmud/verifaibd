@@ -13,7 +13,10 @@ import { generateAnalysisPDF } from "@/lib/generatePdf";
 
 
 export const Route = createFileRoute("/detect")({
-  validateSearch: (s: Record<string, unknown>) => ({ url: typeof s.url === "string" ? s.url : undefined }),
+  validateSearch: (s: Record<string, unknown>) => ({
+    url: typeof s.url === "string" ? s.url : undefined,
+    a: typeof s.a === "string" ? s.a : undefined,
+  }),
   head: () => ({ meta: [
     { title: "Detect — VerifAI" },
     { name: "description", content: "Upload a video and get a deepfake trust score in seconds." },
