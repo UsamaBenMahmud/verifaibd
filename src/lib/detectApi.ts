@@ -157,3 +157,48 @@ export function isValidUrl(s: string): boolean {
 
 export const MAX_BYTES = 200 * 1024 * 1024;
 export const ACCEPT = "video/mp4,video/quicktime,video/webm,video/x-msvideo";
+
+// Fetch a saved analysis from Supabase and reshape it into the same
+// AnalysisResult shape used by the live analyze() flow, so permalink
+// (`/detect?a=<id>`) can render results without re-running Hugging Face.
+export async function rehydrateFromDb(id: string): Promise<AnalysisResult> {
+  const { supabase } = await import("@/integrations/supabase/client");
+  const { data, error } = await supabase
+    .from("analyses")
+    .select("id,trust_score,fake_probability,confidence,verdict,verdict_bn,explanation_en,explanation_bn,model_version,analysis_time_ms,image_url")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("Analysis not found or expired");
+
+  const rawScore = Math.max(0, Math.min(100, Math.round(Number(data.trust_score ?? 50))));
+  const score = calibrateScore(rawScore, data.fake_probability != null ? Number(data.fake_probability) : undefined);
+  const conf = Math.max(0, Math.min(100, Number(data.confidence ?? Math.min(score > 50 ? score : 100 - score, 95))));
+  const fakePct = Math.round(Number(data.fake_probability ?? (100 - score) / 100) * 100);
+  const visionVal = Math.max(0, Math.min(100, 100 - fakePct));
+
+  return {
+    id: data.id,
+    score,
+    rawScore,
+    confidence: conf,
+    confidenceMargin: Math.max(3, Math.floor((100 - conf) / 8)),
+    subScores: { vision: visionVal, confidence: conf },
+    riskFactors: [{
+      severity: severityFor(score),
+      titleEn: String(data.verdict || "Saved analysis"),
+      titleBn: String(data.verdict_bn || "সংরক্ষিত বিশ্লেষণ"),
+      detailEn: String(data.explanation_en || `Trust Score: ${score}/100`),
+      detailBn: String(data.explanation_bn || `ট্রাস্ট স্কোর: ${score}/১০০`),
+    }],
+    modelResults: [{
+      name: String(data.model_version || "EfficientNet-B2 (6ch)"),
+      score,
+      speedSec: Math.round((data.analysis_time_ms ?? 0) / 100) / 10,
+      confidence: conf,
+    }],
+    source: "huggingface",
+    mediaUrl: data.image_url ?? undefined,
+    mediaIsVideo: true,
+  };
+}

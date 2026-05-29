@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Upload, FileText, Share2, Flag, Code2, ChevronDown, Beaker, Download, X, Image as ImageIcon, Play, Sparkles, Link2, Camera, Layers, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useLang, t } from "@/lib/i18n";
-import { analyze, bandFor, calibrateScore, isValidUrl, MAX_BYTES, ACCEPT, type AnalysisResult, type AnalyzeInput, type Severity } from "@/lib/detectApi";
+import { analyze, bandFor, calibrateScore, isValidUrl, MAX_BYTES, ACCEPT, rehydrateFromDb, type AnalysisResult, type AnalyzeInput, type Severity } from "@/lib/detectApi";
 import { pushHistory } from "@/lib/localStore";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { CameraRecorder } from "@/components/detect/CameraRecorder";
@@ -13,7 +13,10 @@ import { generateAnalysisPDF } from "@/lib/generatePdf";
 
 
 export const Route = createFileRoute("/detect")({
-  validateSearch: (s: Record<string, unknown>) => ({ url: typeof s.url === "string" ? s.url : undefined }),
+  validateSearch: (s: Record<string, unknown>) => ({
+    url: typeof s.url === "string" ? s.url : undefined,
+    a: typeof s.a === "string" ? s.a : undefined,
+  }),
   head: () => ({ meta: [
     { title: "Detect — VerifAI" },
     { name: "description", content: "Upload a video and get a deepfake trust score in seconds." },
@@ -68,6 +71,25 @@ function DetectPage() {
       if (pending && typeof window !== "undefined") localStorage.removeItem("verifai_pending_url");
     }
   }, [search?.url]);
+
+  // Permalink rehydrate: /detect?a=<analysis_id> loads from DB, no HF call.
+  useEffect(() => {
+    const id = search?.a;
+    if (!id) return;
+    setStage("analyzing");
+    setStep(5);
+    rehydrateFromDb(id)
+      .then((res) => {
+        setResult(res);
+        setStage("results");
+        toast.success("Loaded saved analysis");
+      })
+      .catch((e: any) => {
+        toast.error(e?.message || "Could not load analysis");
+        setStage("idle");
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search?.a]);
 
   const reset = () => {
     if (preview) URL.revokeObjectURL(preview);
@@ -429,7 +451,7 @@ function Results({ result, lang, preview, onReset, showAbout, setShowAbout, show
 
   const copyShareLink = async () => {
     if (!result.id) return toast.error("No analysis id available yet");
-    const link = `${window.location.origin}/?a=${result.id}`;
+    const link = `${window.location.origin}/detect?a=${result.id}`;
     await navigator.clipboard.writeText(link);
     toast.success("Share link copied");
   };
