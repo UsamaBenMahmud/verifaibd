@@ -367,83 +367,106 @@ function CostTab() {
   );
 }
 
-function FlaggedTab() {
-  const initial = [
-    { id: "VAI-2026-0847", who: "Public figure (politician)", score: 8, category: "Political", source: "bdnews-fake.xyz", credibility: 8, status: "pending" as Status },
-    { id: "VAI-2026-0844", who: "Central bank governor (voice)", score: 17, category: "Financial", source: "fakenews-bd.com", credibility: 12, status: "pending" as Status },
-    { id: "VAI-2026-0840", who: "News anchor", score: 34, category: "Media", source: "viral-bd.net", credibility: 24, status: "pending" as Status },
-    { id: "VAI-2026-0836", who: "Cricket celebrity", score: 22, category: "Celebrity", source: "fbpage_unverified", credibility: 18, status: "pending" as Status },
-  ];
-  type Status = "pending" | "verified" | "authentic" | "hidden";
-  type Item = typeof initial[number];
-  const [items, setItems] = useState<Item[]>(initial);
-  const categories = ["Political", "Financial", "Media", "Celebrity", "Personal", "Other"];
+type ReportRow = {
+  id: string;
+  analysis_id: string;
+  reporter_email: string | null;
+  reason: string;
+  status: string;
+  created_at: string;
+  analyses?: { trust_score: number | null; verdict: string | null; image_url: string | null } | null;
+};
 
-  const update = (id: string, patch: Partial<Item>) => {
-    setItems(items.map(it => it.id === id ? { ...it, ...patch } : it));
-    toast.success("Updated " + id);
+function FlaggedTab() {
+  const [items, setItems] = useState<ReportRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<"all" | "open" | "resolved" | "dismissed">("open");
+
+  const load = async () => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from("analysis_reports")
+      .select("id,analysis_id,reporter_email,reason,status,created_at,analyses(trust_score,verdict,image_url)")
+      .order("created_at", { ascending: false });
+    setLoading(false);
+    if (error) { toast.error(error.message); return; }
+    setItems((data as any) || []);
   };
 
-  const visible = items.filter(it => it.status !== "hidden");
-  const hiddenCount = items.length - visible.length;
+  useEffect(() => { load(); }, []);
+
+  const updateStatus = async (id: string, status: string) => {
+    const { error } = await supabase.from("analysis_reports").update({ status }).eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success(`Marked ${status}`);
+    setItems(items.map(it => it.id === id ? { ...it, status } : it));
+  };
+
+  const visible = items.filter(it => filter === "all" ? true : it.status === filter);
 
   return (
     <div className="space-y-4">
       <div className="flex items-end justify-between flex-wrap gap-2">
         <div>
           <h2 className="font-display text-2xl font-bold">Flagged Reports</h2>
-          <p className="text-sm text-muted-foreground">Queue: trust score &lt; 35 on public figures requires human review.</p>
+          <p className="text-sm text-muted-foreground">User-submitted flags from the Detect page. Stored in <span className="font-mono">analysis_reports</span>.</p>
         </div>
-        {hiddenCount > 0 && (
-          <button onClick={() => setItems(items.map(i => i.status === "hidden" ? { ...i, status: "pending" } : i))} className="text-xs text-cyan hover:underline">Restore {hiddenCount} hidden</button>
-        )}
+        <div className="flex gap-1">
+          {(["open","resolved","dismissed","all"] as const).map(f => (
+            <button key={f} onClick={() => setFilter(f)}
+              className={`text-xs px-3 py-1.5 rounded border ${filter === f ? "border-cyan bg-cyan/15 text-cyan" : "border-[color:var(--border)] text-muted-foreground hover:bg-cyan/5"}`}>
+              {f} {f !== "all" && <span className="opacity-60">({items.filter(i => i.status === f).length})</span>}
+            </button>
+          ))}
+          <button onClick={load} className="text-xs px-3 py-1.5 rounded border border-cyan/40 text-cyan hover:bg-cyan/10">↻ Refresh</button>
+        </div>
       </div>
+
+      {loading && <div className="glass rounded-xl p-6 text-center text-sm text-muted-foreground">Loading reports…</div>}
+      {!loading && visible.length === 0 && (
+        <div className="glass rounded-xl p-8 text-center text-sm text-muted-foreground">
+          No {filter !== "all" ? filter : ""} reports. Users can flag analyses from the Detect page.
+        </div>
+      )}
+
       {visible.map(it => (
         <div key={it.id} className="glass rounded-xl p-5 space-y-3">
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="h-16 w-24 rounded bg-gradient-to-br from-danger/20 to-violet/20 border border-danger/30" />
+          <div className="flex items-start gap-4 flex-wrap">
+            {it.analyses?.image_url
+              ? <img src={it.analyses.image_url} alt="" className="h-16 w-24 rounded object-cover bg-black border border-[color:var(--border)]" />
+              : <div className="h-16 w-24 rounded bg-gradient-to-br from-danger/20 to-violet/20 border border-danger/30" />}
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-mono text-xs text-cyan">{it.id}</span>
-                <StatusBadge status={it.status} />
+                <span className="font-mono text-xs text-cyan">{it.analysis_id.slice(0,8)}…</span>
+                <span className={`text-[10px] uppercase tracking-widest font-mono px-2 py-0.5 rounded border ${
+                  it.status === "open" ? "bg-warning/20 text-warning border-warning/30" :
+                  it.status === "resolved" ? "bg-safe/20 text-safe border-safe/30" :
+                  "bg-muted text-muted-foreground border-[color:var(--border)]"
+                }`}>{it.status}</span>
+                {it.analyses?.trust_score != null && (
+                  <span className={`text-xs font-bold ${it.analyses.trust_score < 30 ? "text-danger" : it.analyses.trust_score < 60 ? "text-warning" : "text-safe"}`}>
+                    Trust {it.analyses.trust_score}/100
+                  </span>
+                )}
+                <span className="text-xs text-muted-foreground ml-auto">{new Date(it.created_at).toLocaleString()}</span>
               </div>
-              <div className="font-display mt-1">{it.who}</div>
-              <div className="text-xs text-muted-foreground">Trust score: <span className="text-danger font-bold">{it.score}/100</span> · Source: <span className="font-mono text-cyan">{it.source}</span></div>
+              <div className="mt-1 text-sm">{it.analyses?.verdict || <span className="text-muted-foreground italic">No verdict</span>}</div>
+              <div className="mt-2 rounded-md bg-[color:var(--bg-deep)] border border-[color:var(--border)] p-3 text-sm whitespace-pre-wrap">{it.reason}</div>
+              {it.reporter_email && <div className="mt-1 text-xs text-muted-foreground">Reporter: <span className="font-mono">{it.reporter_email}</span></div>}
             </div>
           </div>
-          <div className="grid sm:grid-cols-2 gap-3">
-            <label className="text-xs">
-              <span className="text-muted-foreground uppercase tracking-widest">Category</span>
-              <select value={it.category} onChange={e => update(it.id, { category: e.target.value })} className="mt-1 w-full rounded-md bg-[color:var(--bg-deep)] border border-[color:var(--border)] px-2 py-1.5 text-sm">
-                {categories.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </label>
-            <label className="text-xs">
-              <span className="text-muted-foreground uppercase tracking-widest">Source credibility: <span className={it.credibility < 30 ? "text-danger" : it.credibility < 60 ? "text-warning" : "text-safe"}>{it.credibility}/100</span></span>
-              <input type="range" min={0} max={100} value={it.credibility} onChange={e => update(it.id, { credibility: Number(e.target.value) })} className="mt-1 w-full accent-cyan" />
-            </label>
-          </div>
           <div className="flex gap-2 flex-wrap">
-            <button onClick={() => update(it.id, { status: "verified" })} className="rounded-md bg-danger px-3 py-1.5 text-sm text-white">✓ Verify Deepfake</button>
-            <button onClick={() => update(it.id, { status: "authentic" })} className="rounded-md border border-safe text-safe px-3 py-1.5 text-sm hover:bg-safe/10">Mark Authentic</button>
-            <button onClick={() => update(it.id, { status: "hidden" })} className="rounded-md border border-warning text-warning px-3 py-1.5 text-sm hover:bg-warning/10">Hide from feed</button>
-            <button onClick={() => { navigator.clipboard?.writeText(it.id); toast.success("ID copied"); }} className="rounded-md border border-cyan/40 text-cyan px-3 py-1.5 text-sm hover:bg-cyan/10">Copy ID</button>
+            <a href={`/detect?a=${it.analysis_id}`} target="_blank" rel="noreferrer"
+              className="rounded-md border border-cyan/40 text-cyan px-3 py-1.5 text-sm hover:bg-cyan/10">View analysis</a>
+            {it.status !== "resolved" && <button onClick={() => updateStatus(it.id, "resolved")} className="rounded-md bg-safe/20 border border-safe/40 text-safe px-3 py-1.5 text-sm hover:bg-safe/30">✓ Resolve</button>}
+            {it.status !== "dismissed" && <button onClick={() => updateStatus(it.id, "dismissed")} className="rounded-md border border-warning/40 text-warning px-3 py-1.5 text-sm hover:bg-warning/10">Dismiss</button>}
+            {it.status !== "open" && <button onClick={() => updateStatus(it.id, "open")} className="rounded-md border border-[color:var(--border)] px-3 py-1.5 text-sm hover:bg-muted">Reopen</button>}
+            <button onClick={() => { navigator.clipboard.writeText(it.analysis_id); toast.success("ID copied"); }} className="rounded-md border border-[color:var(--border)] px-3 py-1.5 text-sm hover:bg-muted">Copy ID</button>
           </div>
         </div>
       ))}
     </div>
   );
-}
-
-function StatusBadge({ status }: { status: "pending" | "verified" | "authentic" | "hidden" }) {
-  const map = {
-    pending: { c: "warning", l: "Pending review" },
-    verified: { c: "danger", l: "✓ Verified deepfake" },
-    authentic: { c: "safe", l: "Authentic" },
-    hidden: { c: "muted", l: "Hidden" },
-  } as const;
-  const s = map[status];
-  return <span className={`text-[10px] uppercase tracking-widest font-mono px-2 py-0.5 rounded bg-${s.c}/20 text-${s.c} border border-${s.c}/30`}>{s.l}</span>;
 }
 
 function ApiKeysTab() {
