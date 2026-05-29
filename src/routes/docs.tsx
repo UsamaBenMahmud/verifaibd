@@ -69,47 +69,70 @@ function H2({ children }: { children: React.ReactNode }) {
   return <h2 className="font-display text-2xl font-bold text-cyan mt-8 mb-4 text-glow-cyan">{children}</h2>;
 }
 
+type DeckRow = {
+  pptx_url: string | null;
+  pdf_url: string | null;
+  original_filename: string | null;
+  slide_count: number | null;
+  title: string | null;
+};
+
 function Presentation() {
-  const [data, setData] = useState<string | null>(null);
-  const [meta, setMeta] = useState<import("@/lib/localStore").PresentationMeta | null>(null);
+  const [row, setRow] = useState<DeckRow | null>(null);
+  const [loading, setLoading] = useState(true);
   const [slides, setSlides] = useState(8);
   const [active, setActive] = useState(1);
   const [thumbs, setThumbs] = useState<string[]>([]);
   const [thumbStatus, setThumbStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
 
+  // Load active deck from DB (visible to every visitor).
   useEffect(() => {
-    import("@/lib/localStore").then((m) => {
-      const p = m.getPresentation();
-      setData(p.data); setMeta(p.meta); setSlides(p.slides);
-    });
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase
+        .from("presentations")
+        .select("pptx_url,pdf_url,original_filename,slide_count,title")
+        .eq("is_active", true)
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (cancelled) return;
+      if (data) {
+        setRow(data as DeckRow);
+        if (data.slide_count) setSlides(data.slide_count);
+      }
+      setLoading(false);
+    })();
+    return () => { cancelled = true; };
   }, []);
 
-  // Render real per-page thumbnails for PDFs using pdf.js.
+  // Render per-page thumbnails from the PDF (one image per slide).
   useEffect(() => {
-    if (!data || meta?.fileType !== "pdf") return;
+    const pdfUrl = row?.pdf_url;
+    if (!pdfUrl) return;
     let cancelled = false;
     setThumbStatus("loading");
+    setThumbs([]);
     (async () => {
       try {
         const pdfjs: any = await import("pdfjs-dist");
-        // Wire the worker (Vite-friendly URL import).
         const workerUrl = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
         pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
-        const doc = await pdfjs.getDocument({ url: data }).promise;
+        const doc = await pdfjs.getDocument({ url: pdfUrl }).promise;
         if (cancelled) return;
         setSlides(doc.numPages);
 
         const out: string[] = [];
         for (let i = 1; i <= doc.numPages; i++) {
           const page = await doc.getPage(i);
-          const viewport = page.getViewport({ scale: 0.35 });
+          const viewport = page.getViewport({ scale: 0.45 });
           const canvas = document.createElement("canvas");
           canvas.width = viewport.width;
           canvas.height = viewport.height;
           const ctx = canvas.getContext("2d")!;
           await page.render({ canvasContext: ctx, viewport }).promise;
-          out.push(canvas.toDataURL("image/jpeg", 0.75));
+          out.push(canvas.toDataURL("image/jpeg", 0.8));
           if (cancelled) return;
           setThumbs([...out]);
         }
@@ -120,67 +143,64 @@ function Presentation() {
       }
     })();
     return () => { cancelled = true; };
-  }, [data, meta?.fileType]);
-
-  const download = () => {
-    if (!data || !meta) return;
-    const a = document.createElement("a");
-    a.href = data; a.download = meta.filename; a.click();
-  };
+  }, [row?.pdf_url]);
 
   const gradients = [
     "from-cyan/20 to-violet/20", "from-violet/20 to-danger/20", "from-cyan/20 to-safe/20",
     "from-warning/20 to-danger/20", "from-safe/20 to-cyan/20", "from-violet/20 to-cyan/20",
   ];
 
-  const isPdf = meta?.fileType === "pdf";
-  const isPptx = meta?.fileType === "pptx";
-  const officeViewerSrc = data && isPptx
-    ? `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(data)}`
-    : null;
+  const pptxUrl = row?.pptx_url || null;
+  const pdfUrl = row?.pdf_url || null;
+  // Main viewer = PPTX (what's presented to judges) when available, via Microsoft Office embed.
+  // Falls back to inline PDF if only PDF was uploaded.
+  const officePptxSrc = pptxUrl ? `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(pptxUrl)}` : null;
+  const mainSrc = officePptxSrc || (pdfUrl ? `${pdfUrl}#page=${active}` : null);
+  const mainKind: "pptx" | "pdf" | null = officePptxSrc ? "pptx" : pdfUrl ? "pdf" : null;
 
   return (
     <div>
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
         <H2>Slide Deck</H2>
-        {data && meta && (
-          <div className="flex gap-2 flex-wrap">
-            <a href={data} target="_blank" rel="noreferrer" className="rounded-md border border-cyan/40 text-cyan px-4 py-2 text-sm font-semibold hover:bg-cyan/10">Open in new tab</a>
-            <button onClick={download} className="rounded-md bg-cyan px-4 py-2 text-sm font-semibold text-[color:var(--bg-deep)] glow-cyan">⬇️ Download {meta.fileType.toUpperCase()}</button>
-          </div>
-        )}
+        <div className="flex gap-2 flex-wrap">
+          {pptxUrl && (
+            <a href={pptxUrl} download className="rounded-md border border-violet/40 text-violet px-4 py-2 text-sm font-semibold hover:bg-violet/10">⬇️ Download PPTX</a>
+          )}
+          {pdfUrl && (
+            <a href={pdfUrl} download className="rounded-md bg-cyan px-4 py-2 text-sm font-semibold text-[color:var(--bg-deep)] glow-cyan">⬇️ Download PDF</a>
+          )}
+        </div>
       </div>
 
       <div id="deck-viewer" className="glass rounded-2xl p-4 mb-6">
-        {data && meta ? (
-          isPdf ? (
-            <iframe src={`${data}#page=${active}`} title={meta.filename} className="w-full h-[70vh] rounded-lg bg-black" />
-          ) : isPptx && officeViewerSrc ? (
-            <iframe src={officeViewerSrc} title={meta.filename} className="w-full h-[70vh] rounded-lg bg-black" allowFullScreen />
-          ) : (
-            <div className="aspect-video rounded-lg bg-gradient-to-br from-cyan/10 to-violet/10 border border-cyan/20 flex flex-col items-center justify-center text-center p-6">
-              <FileText className="h-12 w-12 text-cyan mb-3" />
-              <div className="font-display text-xl">{meta.filename}</div>
-              <a href={data} target="_blank" rel="noreferrer" className="mt-4 rounded-md bg-cyan px-4 py-2 text-sm font-semibold text-[color:var(--bg-deep)] glow-cyan">Open Deck</a>
+        {loading ? (
+          <div className="aspect-video rounded-lg bg-[color:var(--bg-surface)]/40 animate-pulse" />
+        ) : mainSrc ? (
+          <>
+            <div className="text-xs text-muted-foreground mb-2 font-mono">
+              Live viewer: <span className="text-cyan">{mainKind === "pptx" ? "PPTX (Microsoft Office)" : "PDF"}</span>
+              {pptxUrl && pdfUrl && <span className="ml-2">· Thumbnails rendered from PDF</span>}
             </div>
-          )
+            <iframe src={mainSrc} title={row?.title || row?.original_filename || "Presentation"} className="w-full h-[70vh] rounded-lg bg-black" allowFullScreen />
+          </>
         ) : (
           <div className="aspect-video rounded-lg bg-gradient-to-br from-cyan/10 to-violet/10 border border-cyan/20 flex items-center justify-center text-center p-6">
             <div>
               <FileText className="h-12 w-12 text-cyan mx-auto mb-3" />
               <div className="font-display text-lg">No deck uploaded yet</div>
-              <p className="text-xs text-muted-foreground mt-1">An admin can upload it from the Admin → Presentation tab.</p>
+              <p className="text-xs text-muted-foreground mt-1">An admin can upload PPTX and PDF from the Admin → Presentation tab.</p>
             </div>
           </div>
         )}
       </div>
 
-      {(isPdf || isPptx) && (
+      {(pdfUrl || pptxUrl) && (
         <>
           <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-            <h3 className="font-display text-lg font-semibold">All slides</h3>
-            {isPdf && thumbStatus === "loading" && <span className="text-xs text-muted-foreground">Rendering slide previews… {thumbs.length}/{slides}</span>}
-            {isPdf && thumbStatus === "error" && <span className="text-xs text-danger">Couldn't render previews — using numbered cards.</span>}
+            <h3 className="font-display text-lg font-semibold">All slides {pdfUrl ? `(${slides})` : ""}</h3>
+            {pdfUrl && thumbStatus === "loading" && <span className="text-xs text-muted-foreground">Rendering slide previews… {thumbs.length}/{slides}</span>}
+            {pdfUrl && thumbStatus === "error" && <span className="text-xs text-danger">Couldn't render previews — using numbered cards.</span>}
+            {!pdfUrl && pptxUrl && <span className="text-xs text-muted-foreground">Upload a PDF in Admin to get real per-slide screenshots.</span>}
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -205,12 +225,6 @@ function Presentation() {
               );
             })}
           </div>
-
-          {isPptx && (
-            <p className="mt-3 text-xs text-muted-foreground">
-              Tip: PowerPoint slide thumbnails can't be rendered in-browser. Upload the deck as a PDF in Admin → Presentation to get real per-slide previews here. The main viewer above still shows live slides via Microsoft Office.
-            </p>
-          )}
         </>
       )}
     </div>
