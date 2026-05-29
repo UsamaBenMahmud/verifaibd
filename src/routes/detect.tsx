@@ -557,14 +557,16 @@ function Results({ result, lang, preview, onReset, showAbout, setShowAbout, show
 
       {/* Actions */}
       <div className="glass rounded-2xl p-5 flex flex-wrap gap-3">
-        <button onClick={() => toast.success("PDF report generated")} className="inline-flex items-center gap-2 rounded-md bg-cyan text-[color:var(--bg-deep)] px-4 py-2 text-sm font-semibold glow-cyan"><FileText className="h-4 w-4" /> {t("Download PDF Report", "PDF রিপোর্ট", lang)}</button>
+        <button onClick={downloadPDF} className="inline-flex items-center gap-2 rounded-md bg-cyan text-[color:var(--bg-deep)] px-4 py-2 text-sm font-semibold glow-cyan"><FileText className="h-4 w-4" /> {t("Download PDF Report", "PDF রিপোর্ট", lang)}</button>
         <button onClick={shareAsImage} className="inline-flex items-center gap-2 rounded-md border border-cyan/40 px-4 py-2 text-sm hover:bg-cyan/10"><ImageIcon className="h-4 w-4" /> {t("Share as Image", "ছবি হিসেবে শেয়ার", lang)}</button>
-        <button onClick={() => { navigator.clipboard?.writeText("https://verifai.app/a/VAI-2026-0847"); toast.success("Share link copied"); }} className="inline-flex items-center gap-2 rounded-md border border-cyan/40 px-4 py-2 text-sm hover:bg-cyan/10"><Share2 className="h-4 w-4" /> {t("Copy Link", "লিঙ্ক কপি", lang)}</button>
-        <button onClick={() => toast.warning("Reported to BD Cyber Crime Unit")} className="inline-flex items-center gap-2 rounded-md border border-danger/50 text-danger px-4 py-2 text-sm hover:bg-danger/10"><Flag className="h-4 w-4" /> {t("Report", "রিপোর্ট", lang)}</button>
-        <button onClick={() => toast("Embed snippet copied")} className="inline-flex items-center gap-2 rounded-md border border-cyan/40 px-4 py-2 text-sm hover:bg-cyan/10"><Code2 className="h-4 w-4" /> {t("Embed Badge", "ব্যাজ এম্বেড", lang)}</button>
+        <button onClick={copyShareLink} className="inline-flex items-center gap-2 rounded-md border border-cyan/40 px-4 py-2 text-sm hover:bg-cyan/10"><Share2 className="h-4 w-4" /> {t("Copy Link", "লিঙ্ক কপি", lang)}</button>
+        <button onClick={() => setReportOpen(true)} className="inline-flex items-center gap-2 rounded-md border border-danger/50 text-danger px-4 py-2 text-sm hover:bg-danger/10"><Flag className="h-4 w-4" /> {t("Report", "রিপোর্ট", lang)}</button>
+        <button onClick={copyEmbedSnippet} className="inline-flex items-center gap-2 rounded-md border border-cyan/40 px-4 py-2 text-sm hover:bg-cyan/10"><Code2 className="h-4 w-4" /> {t("Embed Badge", "ব্যাজ এম্বেড", lang)}</button>
         <button onClick={() => setShowCompare(!showCompare)} className="inline-flex items-center gap-2 rounded-md border border-violet/40 text-violet px-4 py-2 text-sm hover:bg-violet/10"><Beaker className="h-4 w-4" /> {t("Compare Models", "মডেল তুলনা", lang)}</button>
         <button onClick={downloadCSV} className="inline-flex items-center gap-2 rounded-md border border-safe/40 text-safe px-4 py-2 text-sm hover:bg-safe/10"><Download className="h-4 w-4" /> {t("Newsroom Export (CSV)", "নিউজরুম এক্সপোর্ট (CSV)", lang)}</button>
       </div>
+
+      {reportOpen && <ReportDialog analysisId={result.id ?? null} onClose={() => setReportOpen(false)} />}
 
       {/* About VerifAI */}
       <div className="glass rounded-2xl">
