@@ -72,6 +72,25 @@ function DetectPage() {
     }
   }, [search?.url]);
 
+  // Permalink rehydrate: /detect?a=<analysis_id> loads from DB, no HF call.
+  useEffect(() => {
+    const id = search?.a;
+    if (!id) return;
+    setStage("analyzing");
+    setStep(5);
+    rehydrateFromDb(id)
+      .then((res) => {
+        setResult(res);
+        setStage("results");
+        toast.success("Loaded saved analysis");
+      })
+      .catch((e: any) => {
+        toast.error(e?.message || "Could not load analysis");
+        setStage("idle");
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search?.a]);
+
   const reset = () => {
     if (preview) URL.revokeObjectURL(preview);
     setStage("idle"); setStep(0); setElapsed(0); setPreview(null); setFileMeta(null); setError(null); setResult(null); setShowCompare(false); setCompareFiles({ a: null, b: null }); setCompareResults(null);
