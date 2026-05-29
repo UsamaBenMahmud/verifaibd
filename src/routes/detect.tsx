@@ -451,7 +451,7 @@ function Results({ result, lang, preview, onReset, showAbout, setShowAbout, show
 
   const copyShareLink = async () => {
     if (!result.id) return toast.error("No analysis id available yet");
-    const link = `${window.location.origin}/?a=${result.id}`;
+    const link = `${window.location.origin}/detect?a=${result.id}`;
     await navigator.clipboard.writeText(link);
     toast.success("Share link copied");
   };
