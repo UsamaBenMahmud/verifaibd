@@ -31,7 +31,12 @@ export type DocsSection = {
 };
 
 export async function fetchDocsConfig(): Promise<DocsConfig | null> {
-  const { data } = await supabase.from("docs_config").select("*").limit(1).maybeSingle();
+  const { data } = await supabase
+    .from("docs_config")
+    .select("*")
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
   return data as DocsConfig | null;
 }
 
