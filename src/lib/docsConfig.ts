@@ -31,7 +31,12 @@ export type DocsSection = {
 };
 
 export async function fetchDocsConfig(): Promise<DocsConfig | null> {
-  const { data } = await supabase.from("docs_config").select("*").limit(1).maybeSingle();
+  const { data } = await supabase
+    .from("docs_config")
+    .select("*")
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
   return data as DocsConfig | null;
 }
 
@@ -47,7 +52,9 @@ export async function fetchTeam(): Promise<TeamMember[]> {
 export async function fetchSections(): Promise<Record<string, DocsSection>> {
   const { data } = await supabase.from("docs_sections").select("*").eq("is_published", true);
   const map: Record<string, DocsSection> = {};
-  (data ?? []).forEach((row) => { map[(row as DocsSection).section_key] = row as DocsSection; });
+  (data ?? []).forEach((row) => {
+    map[(row as DocsSection).section_key] = row as DocsSection;
+  });
   return map;
 }
 
@@ -63,5 +70,10 @@ export function isDocsAvailable(cfg: DocsConfig | null, now = new Date()): boole
 
 // Initials avatar fallback (gradient bg + initials)
 export function initialsOf(name: string): string {
-  return name.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("");
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
 }

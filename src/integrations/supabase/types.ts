@@ -377,6 +377,7 @@ export type Database = {
       }
     }
     Functions: {
+      docs_publicly_available: { Args: never; Returns: boolean }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
