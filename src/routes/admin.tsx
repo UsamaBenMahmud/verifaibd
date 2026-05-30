@@ -57,6 +57,8 @@ function AdminPage() {
         {tab === "cost" && <CostTab />}
         {tab === "flagged" && <FlaggedTab />}
         {tab === "presentation" && <PresentationTab />}
+        {tab === "docs" && <DocsVisibilityTab />}
+        {tab === "team" && <TeamTab />}
         {tab === "links" && <LinksTab />}
         {tab === "apikeys" && <ApiKeysTab />}
         {tab === "settings" && <SettingsTab />}
