@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Save, Eye, EyeOff, Calendar } from "lucide-react";
+import { Save, Eye, EyeOff, Calendar, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { DocsConfig } from "@/lib/docsConfig";
@@ -20,7 +20,13 @@ export function DocsVisibilityTab() {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.from("docs_config").select("*").limit(1).maybeSingle();
+      const { data, error } = await supabase
+        .from("docs_config")
+        .select("*")
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) toast.error(error.message);
       setCfg(data as DocsConfig | null);
     })();
   }, []);
@@ -31,7 +37,7 @@ export function DocsVisibilityTab() {
 
   const save = async () => {
     setSaving(true);
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("docs_config")
       .update({
         is_enabled: cfg.is_enabled,
@@ -41,9 +47,16 @@ export function DocsVisibilityTab() {
         unavailable_message: cfg.unavailable_message,
         updated_at: new Date().toISOString(),
       })
-      .eq("id", cfg.id);
+      .eq("id", cfg.id)
+      .select("*")
+      .single();
     setSaving(false);
-    if (error) toast.error(error.message); else toast.success("Docs visibility updated");
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setCfg(data as DocsConfig);
+    toast.success((data as DocsConfig).is_enabled ? "Docs are ON for public visitors" : "Docs are OFF for public visitors");
   };
 
   const resetWindow = () => {
@@ -61,14 +74,27 @@ export function DocsVisibilityTab() {
         <p className="text-sm text-muted-foreground mt-1">Control public access to <code className="text-cyan">/docs</code>. Admins always bypass these gates.</p>
       </header>
 
-      <div className="glass rounded-xl p-5">
-        <label className="flex items-center justify-between cursor-pointer">
-          <span className="flex items-center gap-2">
-            {cfg.is_enabled ? <Eye className="h-4 w-4 text-green-400" /> : <EyeOff className="h-4 w-4 text-muted-foreground" />}
-            <span>Publicly accessible</span>
+      <div className={`glass rounded-xl p-5 border ${cfg.is_enabled ? "border-safe/40" : "border-danger/40"}`}>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <span className="flex items-center gap-3">
+            <span className={`h-10 w-10 rounded-full flex items-center justify-center ${cfg.is_enabled ? "bg-safe/15 text-safe" : "bg-danger/15 text-danger"}`}>
+              {cfg.is_enabled ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}
+            </span>
+            <span>
+              <span className="block font-semibold">Public docs are {cfg.is_enabled ? "ON" : "OFF"}</span>
+              <span className="text-sm text-muted-foreground">{cfg.is_enabled ? "Visitors can access /docs when the schedule also allows it." : "Visitors see the unavailable screen. Admins can still preview."}</span>
+            </span>
           </span>
-          <input type="checkbox" checked={cfg.is_enabled} onChange={(e) => update({ is_enabled: e.target.checked })} className="h-5 w-5 accent-cyan" />
-        </label>
+          <button
+            type="button"
+            onClick={() => update({ is_enabled: !cfg.is_enabled })}
+            aria-pressed={cfg.is_enabled}
+            className={`relative h-8 w-16 shrink-0 rounded-full border transition ${cfg.is_enabled ? "bg-safe/25 border-safe/50" : "bg-danger/20 border-danger/50"}`}
+          >
+            <span className={`absolute top-1 h-6 w-6 rounded-full transition-transform ${cfg.is_enabled ? "translate-x-8 bg-safe" : "translate-x-1 bg-danger"}`} />
+            <span className="sr-only">Toggle public documentation visibility</span>
+          </button>
+        </div>
       </div>
 
       <div className="glass rounded-xl p-5 space-y-4">
@@ -100,8 +126,8 @@ export function DocsVisibilityTab() {
           rows={3} className="w-full px-3 py-2 rounded-lg bg-[color:var(--bg-surface)] border border-[color:var(--border)]" />
       </div>
 
-      <button onClick={save} disabled={saving} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-cyan text-black font-medium hover:bg-cyan/90 disabled:opacity-50">
-        <Save className="h-4 w-4" /> {saving ? "Saving…" : "Save changes"}
+      <button onClick={save} disabled={saving} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-cyan text-[color:var(--bg-deep)] font-medium hover:bg-cyan/90 disabled:opacity-50">
+        {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {saving ? "Saving…" : "Save changes"}
       </button>
     </div>
   );
