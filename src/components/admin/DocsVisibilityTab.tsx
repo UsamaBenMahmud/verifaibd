@@ -35,19 +35,19 @@ export function DocsVisibilityTab() {
 
   const update = (patch: Partial<DocsConfig>) => setCfg({ ...cfg, ...patch });
 
-  const save = async () => {
+  const persist = async (next: DocsConfig, successMessage?: string) => {
     setSaving(true);
     const { data, error } = await supabase
       .from("docs_config")
       .update({
-        is_enabled: cfg.is_enabled,
-        schedule_enabled: cfg.schedule_enabled,
-        starts_at: cfg.starts_at,
-        ends_at: cfg.ends_at,
-        unavailable_message: cfg.unavailable_message,
+        is_enabled: next.is_enabled,
+        schedule_enabled: next.schedule_enabled,
+        starts_at: next.starts_at,
+        ends_at: next.ends_at,
+        unavailable_message: next.unavailable_message,
         updated_at: new Date().toISOString(),
       })
-      .eq("id", cfg.id)
+      .eq("id", next.id)
       .select("*")
       .single();
     setSaving(false);
@@ -56,7 +56,17 @@ export function DocsVisibilityTab() {
       return;
     }
     setCfg(data as DocsConfig);
-    toast.success((data as DocsConfig).is_enabled ? "Docs are ON for public visitors" : "Docs are OFF for public visitors");
+    toast.success(successMessage ?? "Docs visibility updated");
+  };
+
+  const save = async () => {
+    await persist(cfg);
+  };
+
+  const togglePublicAccess = async () => {
+    const next = { ...cfg, is_enabled: !cfg.is_enabled };
+    setCfg(next);
+    await persist(next, next.is_enabled ? "Docs are ON for public visitors" : "Docs are OFF for public visitors");
   };
 
   const resetWindow = () => {
@@ -87,9 +97,10 @@ export function DocsVisibilityTab() {
           </span>
           <button
             type="button"
-            onClick={() => update({ is_enabled: !cfg.is_enabled })}
+            onClick={togglePublicAccess}
+            disabled={saving}
             aria-pressed={cfg.is_enabled}
-            className={`relative h-8 w-16 shrink-0 rounded-full border transition ${cfg.is_enabled ? "bg-safe/25 border-safe/50" : "bg-danger/20 border-danger/50"}`}
+            className={`relative h-8 w-16 shrink-0 rounded-full border transition disabled:opacity-60 ${cfg.is_enabled ? "bg-safe/25 border-safe/50" : "bg-danger/20 border-danger/50"}`}
           >
             <span className={`absolute top-1 h-6 w-6 rounded-full transition-transform ${cfg.is_enabled ? "translate-x-8 bg-safe" : "translate-x-1 bg-danger"}`} />
             <span className="sr-only">Toggle public documentation visibility</span>
