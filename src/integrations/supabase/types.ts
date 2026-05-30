@@ -137,6 +137,69 @@ export type Database = {
         }
         Relationships: []
       }
+      docs_config: {
+        Row: {
+          ends_at: string
+          id: string
+          is_enabled: boolean
+          schedule_enabled: boolean
+          starts_at: string
+          unavailable_message: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          ends_at?: string
+          id?: string
+          is_enabled?: boolean
+          schedule_enabled?: boolean
+          starts_at?: string
+          unavailable_message?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          ends_at?: string
+          id?: string
+          is_enabled?: boolean
+          schedule_enabled?: boolean
+          starts_at?: string
+          unavailable_message?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      docs_sections: {
+        Row: {
+          body_md: string
+          id: string
+          is_published: boolean
+          section_key: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          body_md?: string
+          id?: string
+          is_published?: boolean
+          section_key: string
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          body_md?: string
+          id?: string
+          is_published?: boolean
+          section_key?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       presentations: {
         Row: {
           created_at: string | null
@@ -239,6 +302,48 @@ export type Database = {
           key?: string
           updated_at?: string
           url?: string | null
+        }
+        Relationships: []
+      }
+      team_members: {
+        Row: {
+          avatar_url: string | null
+          bio: string | null
+          created_at: string
+          email: string | null
+          full_name: string
+          id: string
+          is_active: boolean
+          role: string
+          social_links: Json
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string
+          email?: string | null
+          full_name: string
+          id?: string
+          is_active?: boolean
+          role: string
+          social_links?: Json
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id?: string
+          is_active?: boolean
+          role?: string
+          social_links?: Json
+          sort_order?: number
+          updated_at?: string
         }
         Relationships: []
       }
