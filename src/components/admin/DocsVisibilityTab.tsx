@@ -68,7 +68,10 @@ export function DocsVisibilityTab() {
     const previous = cfg;
     const next = { ...cfg, is_enabled: !cfg.is_enabled };
     setCfg(next);
-    const saved = await persist(next, next.is_enabled ? "Docs are ON for public visitors" : "Docs are OFF for public visitors");
+    const saved = await persist(
+      next,
+      next.is_enabled ? "Docs are ON for public visitors" : "Docs are OFF for public visitors",
+    );
     if (!saved) setCfg(previous);
   };
 
@@ -84,18 +87,31 @@ export function DocsVisibilityTab() {
     <div className="space-y-6">
       <header>
         <h2 className="font-display text-2xl font-bold">Docs Visibility</h2>
-        <p className="text-sm text-muted-foreground mt-1">Control public access to <code className="text-cyan">/docs</code>. Admins always bypass these gates.</p>
+        <p className="text-sm text-muted-foreground mt-1">
+          Control public access to <code className="text-cyan">/docs</code>. Admins always bypass
+          these gates.
+        </p>
       </header>
 
-      <div className={`glass rounded-xl p-5 border ${cfg.is_enabled ? "border-safe/40" : "border-danger/40"}`}>
+      <div
+        className={`glass rounded-xl p-5 border ${cfg.is_enabled ? "border-safe/40" : "border-danger/40"}`}
+      >
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <span className="flex items-center gap-3">
-            <span className={`h-10 w-10 rounded-full flex items-center justify-center ${cfg.is_enabled ? "bg-safe/15 text-safe" : "bg-danger/15 text-danger"}`}>
+            <span
+              className={`h-10 w-10 rounded-full flex items-center justify-center ${cfg.is_enabled ? "bg-safe/15 text-safe" : "bg-danger/15 text-danger"}`}
+            >
               {cfg.is_enabled ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}
             </span>
             <span>
-              <span className="block font-semibold">Public docs are {cfg.is_enabled ? "ON" : "OFF"}</span>
-              <span className="text-sm text-muted-foreground">{cfg.is_enabled ? "Visitors can access /docs when the schedule also allows it." : "Visitors see the unavailable screen. Admins can still preview."}</span>
+              <span className="block font-semibold">
+                Public docs are {cfg.is_enabled ? "ON" : "OFF"}
+              </span>
+              <span className="text-sm text-muted-foreground">
+                {cfg.is_enabled
+                  ? "Visitors can access /docs when the schedule also allows it."
+                  : "Visitors see the unavailable screen. Admins can still preview."}
+              </span>
             </span>
           </span>
           <button
@@ -105,7 +121,9 @@ export function DocsVisibilityTab() {
             aria-pressed={cfg.is_enabled}
             className={`relative h-8 w-16 shrink-0 rounded-full border transition disabled:opacity-60 ${cfg.is_enabled ? "bg-safe/25 border-safe/50" : "bg-danger/20 border-danger/50"}`}
           >
-            <span className={`absolute top-1 h-6 w-6 rounded-full transition-transform ${cfg.is_enabled ? "translate-x-8 bg-safe" : "translate-x-1 bg-danger"}`} />
+            <span
+              className={`absolute top-1 h-6 w-6 rounded-full transition-transform ${cfg.is_enabled ? "translate-x-8 bg-safe" : "translate-x-1 bg-danger"}`}
+            />
             <span className="sr-only">Toggle public documentation visibility</span>
           </button>
         </div>
@@ -113,35 +131,67 @@ export function DocsVisibilityTab() {
 
       <div className="glass rounded-xl p-5 space-y-4">
         <label className="flex items-center justify-between cursor-pointer">
-          <span className="flex items-center gap-2"><Calendar className="h-4 w-4 text-cyan" /> Enforce schedule window</span>
-          <input type="checkbox" checked={cfg.schedule_enabled} onChange={(e) => update({ schedule_enabled: e.target.checked })} className="h-5 w-5 accent-cyan" />
+          <span className="flex items-center gap-2">
+            <Calendar className="h-4 w-4 text-cyan" /> Enforce schedule window
+          </span>
+          <input
+            type="checkbox"
+            checked={cfg.schedule_enabled}
+            onChange={(e) => update({ schedule_enabled: e.target.checked })}
+            className="h-5 w-5 accent-cyan"
+          />
         </label>
 
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-1">Start</label>
-            <input type="datetime-local" value={toLocalInput(cfg.starts_at)} onChange={(e) => update({ starts_at: fromLocalInput(e.target.value) })}
+            <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-1">
+              Start
+            </label>
+            <input
+              type="datetime-local"
+              value={toLocalInput(cfg.starts_at)}
+              onChange={(e) => update({ starts_at: fromLocalInput(e.target.value) })}
               disabled={!cfg.schedule_enabled}
-              className="w-full px-3 py-2 rounded-lg bg-[color:var(--bg-surface)] border border-[color:var(--border)] disabled:opacity-50" />
+              className="w-full px-3 py-2 rounded-lg bg-[color:var(--bg-surface)] border border-[color:var(--border)] disabled:opacity-50"
+            />
           </div>
           <div>
-            <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-1">End</label>
-            <input type="datetime-local" value={toLocalInput(cfg.ends_at)} onChange={(e) => update({ ends_at: fromLocalInput(e.target.value) })}
+            <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-1">
+              End
+            </label>
+            <input
+              type="datetime-local"
+              value={toLocalInput(cfg.ends_at)}
+              onChange={(e) => update({ ends_at: fromLocalInput(e.target.value) })}
               disabled={!cfg.schedule_enabled}
-              className="w-full px-3 py-2 rounded-lg bg-[color:var(--bg-surface)] border border-[color:var(--border)] disabled:opacity-50" />
+              className="w-full px-3 py-2 rounded-lg bg-[color:var(--bg-surface)] border border-[color:var(--border)] disabled:opacity-50"
+            />
           </div>
         </div>
-        <button onClick={resetWindow} className="text-xs text-cyan hover:underline">Reset to default (Jun 10–14, 2026 · Asia/Dhaka)</button>
+        <button onClick={resetWindow} className="text-xs text-cyan hover:underline">
+          Reset to default (Jun 10–14, 2026 · Asia/Dhaka)
+        </button>
       </div>
 
       <div className="glass rounded-xl p-5">
-        <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-1">Unavailable message</label>
-        <textarea value={cfg.unavailable_message} onChange={(e) => update({ unavailable_message: e.target.value })}
-          rows={3} className="w-full px-3 py-2 rounded-lg bg-[color:var(--bg-surface)] border border-[color:var(--border)]" />
+        <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-1">
+          Unavailable message
+        </label>
+        <textarea
+          value={cfg.unavailable_message}
+          onChange={(e) => update({ unavailable_message: e.target.value })}
+          rows={3}
+          className="w-full px-3 py-2 rounded-lg bg-[color:var(--bg-surface)] border border-[color:var(--border)]"
+        />
       </div>
 
-      <button onClick={save} disabled={saving} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-cyan text-[color:var(--bg-deep)] font-medium hover:bg-cyan/90 disabled:opacity-50">
-        {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {saving ? "Saving…" : "Save changes"}
+      <button
+        onClick={save}
+        disabled={saving}
+        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-cyan text-[color:var(--bg-deep)] font-medium hover:bg-cyan/90 disabled:opacity-50"
+      >
+        {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{" "}
+        {saving ? "Saving…" : "Save changes"}
       </button>
     </div>
   );
