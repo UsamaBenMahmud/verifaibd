@@ -1,6 +1,8 @@
 import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { LayoutDashboard, Microscope, Users, Bot, DollarSign, Flag, Key, Settings, Link2, Presentation as PresentationIcon, Upload, Trash2, FileText } from "lucide-react";
+import { LayoutDashboard, Microscope, Users, Bot, DollarSign, Flag, Key, Settings, Link2, Presentation as PresentationIcon, Upload, Trash2, FileText, BookOpen, UserCircle2 } from "lucide-react";
+import { DocsVisibilityTab } from "@/components/admin/DocsVisibilityTab";
+import { TeamTab } from "@/components/admin/TeamTab";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
@@ -24,6 +26,8 @@ const sideLinks = [
   { id: "cost", label: "Cost & Usage", icon: DollarSign },
   { id: "flagged", label: "Flagged Reports", icon: Flag },
   { id: "presentation", label: "Presentation", icon: PresentationIcon },
+  { id: "docs", label: "Docs Visibility", icon: BookOpen },
+  { id: "team", label: "Team", icon: UserCircle2 },
   { id: "links", label: "Submission Links", icon: Link2 },
   { id: "apikeys", label: "API Keys", icon: Key },
   { id: "settings", label: "Settings", icon: Settings },
@@ -53,6 +57,8 @@ function AdminPage() {
         {tab === "cost" && <CostTab />}
         {tab === "flagged" && <FlaggedTab />}
         {tab === "presentation" && <PresentationTab />}
+        {tab === "docs" && <DocsVisibilityTab />}
+        {tab === "team" && <TeamTab />}
         {tab === "links" && <LinksTab />}
         {tab === "apikeys" && <ApiKeysTab />}
         {tab === "settings" && <SettingsTab />}

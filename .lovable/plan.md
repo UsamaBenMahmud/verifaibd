@@ -1,76 +1,89 @@
-# Plan: Functional Actions + Honest Scores + Slide Deck Viewer
+## Live `/docs` — Pitch Deck + Tech Whitepaper + Scheduled Visibility
 
-## 1. Sub-scores — only real HF data (Image 2)
+Upgrade the existing `/docs` page into a YC-style pitch deck + live technical whitepaper with admin-controlled visibility windows and a Team section.
 
-Your HF Space returns: `fake_probability`, `real_probability`, `trust_score`, `confidence`. Everything else (Metadata 88, Context 72, Audio 0) is hardcoded and misleading.
+### 1. Database (one migration)
 
-**Fix in `src/lib/detectApi.ts` + `src/routes/detect.tsx`:**
-- Keep **2 real cards**:
-  - **Facial Artifact Score** = `100 - fake_probability*100` (real, from HF)
-  - **Model Confidence** = `confidence` from HF (real)
-- Replace Metadata / Context / Audio cards with a single **"Roadmap signals"** card listing what's coming (greyed, no fake number) — or remove entirely. Pick one in build.
-- Risk factors: drop the two hardcoded "Borderline / Moderate confidence" entries when HF returns no `risk_factors[]`. Show only what HF actually returned, plus the bilingual verdict.
+**New table `docs_config`** (single-row, admin-managed):
+- `id` (singleton uuid), `is_enabled` (bool, default true)
+- `starts_at` timestamptz (default `2026-06-10 00:00+06`)
+- `ends_at` timestamptz (default `2026-06-14 23:59+06`)
+- `schedule_enabled` bool (default true) — if false, only `is_enabled` matters
+- `unavailable_message` text
+- `updated_at`, `updated_by`
+- RLS: `SELECT` public; `ALL` admin-only via `is_admin(auth.uid())`
 
-Result: every number on screen traces back to a HF field. Judges can't catch you inventing data.
+**New table `team_members`**:
+- `id`, `full_name`, `role`, `email`, `avatar_url`, `bio`, `social_links` jsonb, `sort_order` int, `is_active` bool
+- RLS: `SELECT` public (active only); `ALL` admin
 
-## 2. Action buttons — make all 7 work (Image 1)
+**New table `docs_sections`** (optional content overrides for admin WYSIWYG):
+- `id`, `section_key` (unique: e.g. `problem`, `solution`, `vision`), `title`, `body_md`, `is_published`, `updated_at`
+- RLS: public read published; admin write
 
-| Button | Implementation |
-|---|---|
-| Download PDF Report | `jspdf` — generate a real multi-page PDF from the current `AnalysisResult` (cover, verdict, score gauge, evidence list, methodology). Client-side, no server call. |
-| Share as Image | `html2canvas` on the result card → PNG → `<a download>`. |
-| Copy Link | Each analysis gets a permalink `/?a=<analysis.id>`. Detect page reads `?a=` and rehydrates from DB. Button copies the URL. |
-| Report | New `analysis_reports` table (reporter_id, analysis_id, reason). Opens a small dialog → inserts row → toast. Admin sees them in `/admin`. |
-| Embed Badge | Generate `<iframe src="https://verifaibd.lovable.app/embed/<id>" width="320" height="120">` snippet → copy to clipboard. Add minimal `/embed/$id` route showing score badge only. |
-| Compare Models | Already toggles a panel — keep, but populate from real `modelResults[]` (currently only EfficientNet-B2). Add a stub row for "Gemini explainer" using its latency. |
-| Newsroom Export (CSV) | Already works — verify it includes only real fields. |
+Seed: insert default `docs_config` row + initial team_members from current README + section defaults.
 
-Two new deps: `jspdf`, `html2canvas`.
+Storage: reuse existing public `presentations` bucket for team avatars (path `team/<uuid>.jpg`) or add a small `team-avatars` public bucket.
 
-## 3. Slide-deck viewer for `/docs`
+### 2. Access control gating
 
-You want a page that shows your pitch deck as one image per slide (like Google Slides preview), with the source `.pptx` and `.pdf` available for download.
+In `src/routes/docs.tsx`:
+- Fetch `docs_config` on mount.
+- If `is_enabled === false` OR (`schedule_enabled` && now is outside `[starts_at, ends_at]`) AND user is not admin → render a clean "Documentation Unavailable" 403 view with the configured message and next window.
+- Admins always bypass the gate (and see a small "Preview mode — hidden from public" banner).
 
-Database already has the `presentations` table with `slide_image_urls[]`, `pptx_url`-style fields can be added.
+### 3. New `/docs` IA (tabs)
 
-**Admin side (`/admin`):**
-- New "Presentations" panel
-- Upload form accepting: title, `.pptx` file, `.pdf` file, and multiple slide images (one PNG/JPG per slide, in order)
-- Files go to a public `presentations` Storage bucket
-- Inserts a row in `presentations` table with `is_active=true` (deactivates previous active row)
+Replace current tab list with two-tier nav:
 
-**Public side (`/docs`):**
-- Reads the active presentation
-- Shows slide images in a deck-style viewer (prev / next, slide counter, fullscreen, keyboard arrows)
-- "Download PPTX" and "Download PDF" buttons link to the storage URLs
+**Pitch Deck (YC-style):** Problem · Solution · Why Now · Demo · Market · Business Model · Traction · Competition · Unique Advantage · Go-To-Market · **Team** · Vision
 
-Why image-per-slide: rendering `.pptx` natively in a browser is impossible without a heavy converter. Pre-exporting slides as images (you do this once before the demo) gives pixel-perfect playback with zero runtime cost.
+**Technical:** Product Overview · Feature Matrix (live) · Architecture (Mermaid) · Data Flow (Mermaid) · Tech Stack · API Docs · Data Layer · AI Layer · Roadmap · Performance · Security · Analytics · Changelog
 
-## 4. Database changes (one migration)
+Sticky left sidebar on desktop with section anchors + global search (client-side fuzzy match over section titles/body). Mobile: collapsible top nav.
 
-- `analysis_reports` table (id, analysis_id, reporter_id nullable, reason text, status, created_at) + RLS: anyone can insert, only admins can read
-- Add columns to `presentations`: `pptx_url text`, `pdf_url text`
-- Create Storage bucket `presentations` (public read, admin write)
+### 4. Team section (mandatory)
 
-## 5. Out of scope (intentionally)
+- Grid of uniform cards (square avatar, rounded, consistent frame, name, role, email mailto link).
+- Auto-fallback avatar (initials on gradient) when `avatar_url` is null.
+- Admin tab in `/admin` → Team: add/edit/remove members, upload avatar (auto-cropped to square via CSS `object-cover` + 1:1 aspect ratio).
 
-- Real EXIF/C2PA metadata parsing — stays roadmap
-- Real reverse image search — stays roadmap
-- Real audio-visual sync — stays roadmap
-- Server-side PDF rendering — client-side is enough for hackathon
+### 5. Live data integration
 
-## Technical notes
+- **Feature Matrix**: derive from runtime — count rows in `analyses`, `analysis_reports`, `presentations`; show "Live" badges with last-updated timestamp.
+- **Analytics tab**: total analyses, % flagged fake, reports open/resolved (Supabase aggregate queries with RLS-safe admin-only deeper stats).
+- **Changelog**: read from a static `CHANGELOG.md` import or `docs_sections` rows with `section_key` like `changelog-v1.0.0`.
 
-- `jspdf` + `html2canvas` are pure JS, bundle ~200KB, no server runtime concerns
-- PPT/PDF storage paths: `presentations/{id}/deck.pptx`, `presentations/{id}/deck.pdf`, `presentations/{id}/slides/01.png`
-- Permalink rehydration: detect page checks `?a=<uuid>`, queries `analyses` table, renders without re-running HF
-- Embed route renders only a compact 320×120 score badge iframe, no nav
+### 6. Admin panel additions (in existing `/admin`)
 
-## Build order
+New tabs:
+- **Docs Visibility**: toggle `is_enabled`, schedule pickers (start/end datetime), preview link, "Reset to default window" button.
+- **Team**: CRUD members with avatar upload + drag-reorder (sort_order).
+- **Sections** (optional, ship behind a small "Edit content" toggle): textarea/markdown editor per `section_key`, save draft / publish.
 
-1. Migration (presentations cols, analysis_reports, storage bucket)
-2. Score-cards honesty fix + risk-factor cleanup
-3. Permalink rehydration + Copy Link + Embed route + Embed Badge
-4. PDF + Share as Image (install deps)
-5. Report dialog + admin list
-6. Admin presentation upload + `/docs` deck viewer
+### 7. Export & share
+
+- "Download PDF" → reuse `html2canvas` + `jsPDF` to snapshot the deck section by section.
+- "Copy share link" → `/docs` (and `/docs?section=team` deep link via hash anchors).
+- Markdown export: concatenate `docs_sections` bodies into a single `.md` download.
+
+### 8. Performance
+
+- Lazy-load Mermaid (`@/lib/mermaid` dynamic import) and PDF viewer.
+- Cache `docs_config` + team in React state with a single fetch on mount.
+- Sticky nav uses `IntersectionObserver` for active-section highlight.
+
+### Files
+
+**New:** `src/routes/docs.tsx` (rewritten), `src/components/docs/PitchDeck.tsx`, `src/components/docs/TechnicalDocs.tsx`, `src/components/docs/TeamGrid.tsx`, `src/components/docs/DocsSidebar.tsx`, `src/components/docs/Unavailable.tsx`, `src/components/admin/DocsVisibilityTab.tsx`, `src/components/admin/TeamTab.tsx`, `src/lib/docsConfig.ts`.
+
+**Modified:** `src/routes/admin.tsx` (add tabs), `src/lib/generatePdf.ts` (deck export helper).
+
+**Migration:** `docs_config`, `team_members`, `docs_sections` + RLS + GRANTs + seed row.
+
+### Questions before I build
+
+1. **Team roster** — give me the list (name, role, email, optional avatar URL) or should I seed placeholders you fill via admin?
+2. **Section content** — do you want me to draft default copy for all 12 pitch deck sections (Problem/Solution/Market/etc.) based on what's in the codebase, or leave them as editable empty shells?
+3. **Sections editor** — full WYSIWYG (heavier, needs a library like Tiptap) or simple Markdown textarea (lighter, ships today)? Recommend Markdown for speed.
+4. **Default schedule** — confirm June 10 → June 14 in **Asia/Dhaka (UTC+6)**?
