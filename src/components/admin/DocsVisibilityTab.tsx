@@ -53,10 +53,11 @@ export function DocsVisibilityTab() {
     setSaving(false);
     if (error) {
       toast.error(error.message);
-      return;
+      return null;
     }
     setCfg(data as DocsConfig);
     toast.success(successMessage ?? "Docs visibility updated");
+    return data as DocsConfig;
   };
 
   const save = async () => {
@@ -64,9 +65,11 @@ export function DocsVisibilityTab() {
   };
 
   const togglePublicAccess = async () => {
+    const previous = cfg;
     const next = { ...cfg, is_enabled: !cfg.is_enabled };
     setCfg(next);
-    await persist(next, next.is_enabled ? "Docs are ON for public visitors" : "Docs are OFF for public visitors");
+    const saved = await persist(next, next.is_enabled ? "Docs are ON for public visitors" : "Docs are OFF for public visitors");
+    if (!saved) setCfg(previous);
   };
 
   const resetWindow = () => {
