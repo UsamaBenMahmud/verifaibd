@@ -16,6 +16,7 @@ function fromLocalInput(s: string): string {
 
 export function DocsVisibilityTab() {
   const [cfg, setCfg] = useState<DocsConfig | null>(null);
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -28,6 +29,19 @@ export function DocsVisibilityTab() {
         .maybeSingle();
       if (error) toast.error(error.message);
       setCfg(data as DocsConfig | null);
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        setIsAdmin(false);
+        return;
+      }
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("is_admin,role")
+        .eq("id", user.id)
+        .maybeSingle();
+      setIsAdmin(!!(profile?.is_admin || profile?.role === "admin"));
     })();
   }, []);
 
@@ -36,6 +50,10 @@ export function DocsVisibilityTab() {
   const update = (patch: Partial<DocsConfig>) => setCfg({ ...cfg, ...patch });
 
   const persist = async (next: DocsConfig, successMessage?: string) => {
+    if (!isAdmin) {
+      toast.error("Sign in as an admin to change docs visibility");
+      return null;
+    }
     setSaving(true);
     const { data, error } = await supabase
       .from("docs_config")
@@ -93,6 +111,13 @@ export function DocsVisibilityTab() {
         </p>
       </header>
 
+      {isAdmin === false && (
+        <div className="glass rounded-xl p-4 border border-danger/40 text-sm text-danger">
+          Sign in as an admin to change this switch. Public visitors will still follow the saved
+          ON/OFF setting.
+        </div>
+      )}
+
       <div
         className={`glass rounded-xl p-5 border ${cfg.is_enabled ? "border-safe/40" : "border-danger/40"}`}
       >
@@ -117,7 +142,7 @@ export function DocsVisibilityTab() {
           <button
             type="button"
             onClick={togglePublicAccess}
-            disabled={saving}
+            disabled={saving || !isAdmin}
             aria-pressed={cfg.is_enabled}
             className={`relative h-8 w-16 shrink-0 rounded-full border transition disabled:opacity-60 ${cfg.is_enabled ? "bg-safe/25 border-safe/50" : "bg-danger/20 border-danger/50"}`}
           >
@@ -138,6 +163,7 @@ export function DocsVisibilityTab() {
             type="checkbox"
             checked={cfg.schedule_enabled}
             onChange={(e) => update({ schedule_enabled: e.target.checked })}
+            disabled={!isAdmin}
             className="h-5 w-5 accent-cyan"
           />
         </label>
@@ -152,6 +178,7 @@ export function DocsVisibilityTab() {
               value={toLocalInput(cfg.starts_at)}
               onChange={(e) => update({ starts_at: fromLocalInput(e.target.value) })}
               disabled={!cfg.schedule_enabled}
+              readOnly={!isAdmin}
               className="w-full px-3 py-2 rounded-lg bg-[color:var(--bg-surface)] border border-[color:var(--border)] disabled:opacity-50"
             />
           </div>
@@ -164,6 +191,7 @@ export function DocsVisibilityTab() {
               value={toLocalInput(cfg.ends_at)}
               onChange={(e) => update({ ends_at: fromLocalInput(e.target.value) })}
               disabled={!cfg.schedule_enabled}
+              readOnly={!isAdmin}
               className="w-full px-3 py-2 rounded-lg bg-[color:var(--bg-surface)] border border-[color:var(--border)] disabled:opacity-50"
             />
           </div>
@@ -180,6 +208,7 @@ export function DocsVisibilityTab() {
         <textarea
           value={cfg.unavailable_message}
           onChange={(e) => update({ unavailable_message: e.target.value })}
+          readOnly={!isAdmin}
           rows={3}
           className="w-full px-3 py-2 rounded-lg bg-[color:var(--bg-surface)] border border-[color:var(--border)]"
         />
@@ -187,7 +216,7 @@ export function DocsVisibilityTab() {
 
       <button
         onClick={save}
-        disabled={saving}
+        disabled={saving || !isAdmin}
         className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-cyan text-[color:var(--bg-deep)] font-medium hover:bg-cyan/90 disabled:opacity-50"
       >
         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{" "}
