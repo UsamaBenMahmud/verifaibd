@@ -247,7 +247,10 @@ function Home() {
             </table>
           </div>
         </div>
-        <NewsFeed />
+        <div className="mt-8 grid lg:grid-cols-2 gap-6">
+          <LiveActivity />
+          <NewsFeed />
+        </div>
       </section>
 
       {/* IMPACT & KPIs */}
