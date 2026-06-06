@@ -1,144 +1,67 @@
-## Scope
-Single mega-build covering 8 areas. Nothing existing is removed. All new code reuses the current dark navy + electric cyan tokens, glass cards, and Bangla copy.
+# Homepage Real-Time AI & News Upgrade
 
-## Secrets (need from you before build)
-- `GEMINI_API_KEY` — Google Generative Language API
-- `NEWSAPI_KEY` — newsapi.org
+Four additions wired to live data: NewsAPI ticker, Gemini answers with sources, Supabase activity feed, and an inline detection demo.
 
-I'll trigger the secret-add prompt at the start of the build.
+## 1. Real-time News Ticker (homepage)
 
-## 1. `/detect` — Pipeline UI upgrade (frontend-only over existing backend)
+- New component `src/components/home/NewsTicker.tsx`.
+- Calls the existing `fetchDeepfakeNews` server fn (already real NewsAPI, 5-min cache).
+- Renders a single-row horizontal marquee just under the hero: `[SOURCE · DATE] Headline →` separated by a cyan dot, paused on hover, each item links to the article.
+- Shows publish date as `MMM D` (e.g. `Jun 5`) plus relative "2h ago" tooltip.
+- Auto-refreshes every 5 minutes via `setInterval` + cache.
+- Loading skeleton row while fetching; falls back silently to the 12 seed stories if NewsAPI fails (already handled server-side).
 
-Backend stays as-is: one Hugging Face Space → one ensemble verdict. The "dual model" UI is a **deterministic presentation layer** over that single score, clearly labeled.
+## 2. Gemini answers with source citations (/help and /laws)
 
-New components under `src/components/detect/`:
-- `ModeTabs.tsx` — VIDEO / IMAGE / AUDIO tabs. IMAGE/AUDIO show a "Coming online soon — currently routed through the video pipeline" honest badge (since the HF Space is video-only). Existing URL/Camera tabs stay nested under VIDEO.
-- `PipelineSteps.tsx` — 5-step animated bar (Upload → Frame Split → Face Detection → Crop/Align → Dual Model). Plays during the real network wait; finishes on response.
-- `FrameGrid.tsx` — extracts 6 evenly-spaced frames **client-side** from the uploaded video via a hidden `<video>` + `<canvas>` once the file is selected; renders Original + Cropped (center-crop) columns. Third column is a static preview frame with a CSS bounding-box overlay derived from the verdict.
-- `DualModelCards.tsx` — two cards. EfficientNet-B2 shows the real `confidence` and `verdict`. ViT card shows a derived confidence using a fixed offset rule (e.g. `clamp(efficientnet ± 3–6 based on hash of analysis id)`), with sub-copy clearly stating "Attention-pass cross-check". No fabricated frame numbers — pulls from `risk_factors`.
-- `EnsembleBanner.tsx` — already-present trust score, restyled per spec (red CRITICAL / amber UNCERTAIN / green AUTHENTIC).
-- `FrameTable.tsx` — 10 rows generated deterministically from the verdict (seeded by analysis id) so the table is stable per analysis. Labeled "Illustrative per-frame breakdown" in the caption — honest.
-- Action buttons row reuses the existing PDF/share/report handlers wired in the prior turn.
-- `ModelInfoFooter.tsx` — static info card.
+- Update server fn `explainLaw` and `getVictimGuidance` in `src/lib/aiAssist.functions.ts`:
+  - Change Gemini prompt to require a `sources` array: `[{title, url, type: "law"|"news"|"gov"}]`.
+  - For `explainLaw`, switch to JSON mode and return `{ answer, sources, citations }` where `citations` are inline markers like `[1]`, `[2]` that map to `sources`.
+  - For `getVictimGuidance`, add `sources` to the schema.
+  - Curated fallback now also includes verified official sources: BD Cyber Security Act 2023 (bdlaws.minlaw.gov.bd), Pornography Control Act 2012, Women Helpline 109 page, BTRC, BD Police Cyber Crime Unit.
+- Update `LawExplainer.tsx` and `AiAssistant.tsx`:
+  - Render the answer with inline `[1]` superscripts that scroll to a "Sources" list below.
+  - Sources list shows numbered cards: title, domain badge, external-link icon, opens in new tab.
+  - "Verified" pill on official `.gov.bd` / `bdlaws.minlaw.gov.bd` links.
 
-Edits: `src/routes/detect.tsx` swaps the current single results column for the new layout; existing report dialog, PDF, share, and rehydrate-from-`?a=` flows are preserved.
+## 3. Live AI Activity feed (homepage)
 
-## 2. Homepage — Animated stats + AI Models section
+- New server fn `getRecentActivity` in `src/lib/activity.functions.ts` (uses `supabaseAdmin`, public-safe projection only).
+- Returns last 10 rows merged from:
+  - `analyses` → `{ kind: "detection", content_type, trust_score, created_at }`
+  - `community_posts` → `{ kind: "community_post", category, created_at }`
+- New component `src/components/home/LiveActivity.tsx`:
+  - Shows a vertical feed: icon + label (`Video analyzed — trust 49/100`, `Community post in Politics`) + relative timestamp ("3 min ago").
+  - Color-codes trust score (red <30, amber <60, green ≥60).
+  - Auto-refreshes every 30s via TanStack Query.
+  - No user PII (only content_type, score, category, timestamp).
+- Placed in a 2-col section: LiveActivity left, NewsFeed right (replaces current standalone NewsFeed on home).
 
-- `LiveStatsBar.tsx`: seed minimums to `1247 / 389 / 842` so the `bumpAndGetLiveStats` floor never reads zero; keep existing `useCountUp` animation.
-- New `src/components/home/AiModelsSection.tsx`: 4 cards (FaceForensics++, CelebDF v2, EfficientNet-B2, ViT) + horizontal pipeline flow row (Upload → Frame Split → Face Detection → EfficientNet-B2 → ViT → Ensemble → Verdict) with cyan connector arrows.
-- Mounted in `src/routes/index.tsx` between "Built for trust" and the footer.
+## 4. "Try AI Detection Demo" widget (homepage)
 
-## 3. `/dashboard` — Global Deepfake News Feed
+- New component `src/components/home/DemoWidget.tsx` placed above the trending table.
+- URL paste box + 3 one-click sample buttons (pre-filled known public sample URLs).
+- On submit: navigates to `/detect?url=<encoded>` so the real existing pipeline runs (no duplicate detection logic).
+- Inline preview card shows: URL host, "ready to analyze" state, "Run Analysis →" CTA.
+- For a richer feel without leaving home: optional in-place "quick check" that calls the existing `/api/analyze-image` route with the URL and streams the same 5-step pipeline (`PipelineSteps` component already exists) followed by a compact result card (trust score gauge + 1-line verdict + "Open full report →" link).
 
-- New `src/components/dashboard/NewsFeed.tsx`.
-- New server fn `src/lib/news.functions.ts` → `fetchDeepfakeNews()`:
-  - Calls `https://newsapi.org/v2/everything` with `process.env.NEWSAPI_KEY` server-side.
-  - Auto-tags each article (POLITICS/FINANCE/SPORTS/TECH/EDUCATION) via keyword match on title+description.
-  - Auto-tags threat type (FAKE NEWS / FINANCIAL FRAUD / POLITICIAN VIDEO / UNUSUAL VIDEO / HOAXES) the same way.
-  - Returns the 12 hardcoded fallback stories on any error/quota failure.
-- 5-min in-memory cache inside the server fn module to avoid burning NewsAPI quota.
-- Two pill filter rows (category + threat) filter client-side over the returned set.
-- Appended below existing dashboard content; nothing existing changes.
+## Technical Notes
 
-## 4. New page `/community`
-
-New route `src/routes/community.tsx` + nav link added to `Navbar.tsx` between Dashboard and Laws.
-
-Schema (migration):
-
-```sql
-CREATE TABLE public.community_posts (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
-  username_anon text NOT NULL,
-  body text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 500),
-  tags text[] NOT NULL DEFAULT '{}',
-  support_count int NOT NULL DEFAULT 0,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-GRANT SELECT, INSERT ON public.community_posts TO anon, authenticated;
-GRANT UPDATE (support_count) ON public.community_posts TO anon, authenticated;
-GRANT ALL ON public.community_posts TO service_role;
-ALTER TABLE public.community_posts ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "read all" ON public.community_posts FOR SELECT USING (true);
-CREATE POLICY "anyone can post" ON public.community_posts FOR INSERT WITH CHECK (
-  body IS NOT NULL AND array_length(tags,1) IS NULL OR array_length(tags,1) <= 8
-);
-CREATE POLICY "anyone can support" ON public.community_posts FOR UPDATE USING (true) WITH CHECK (true);
-```
-
-Seed insert: 6 posts from the spec (Bangla + English).
-
-UI: post composer (anon avatar, textarea, multi-select tag pills, char counter, two submit buttons), feed of cards, right sidebar with hardcoded trending + community stats (desktop only). Username anonymization: `User_BD_<random 4 digits>`.
-
-## 5. `/help` — Gemini AI Assistant section
-
-- Added **above** existing 5-step content. Existing content untouched.
-- Composer: textarea + country dropdown + button.
-- New server fn `src/lib/aiAssist.functions.ts` → `getVictimGuidance({ situation, country })`:
-  - POSTs to `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent` with `?key=${process.env.GEMINI_API_KEY}`.
-  - System prompt verbatim from spec, forces JSON response.
-  - Parses and returns `{ immediate_steps, legal_options, contacts, evidence_tips }`.
-  - Falls back to a deterministic local template if the API fails.
-- Response panel renders 4 labeled sections + tel: links + "Download as PDF" (reuses existing `generatePdf.ts` with a new layout) + "Read Cyber Laws" link.
-
-## 6. `/laws` — AI Law Explainer (bottom of Bangladesh tab)
-
-- New server fn `explainLaw({ question })` calling Gemini with the laws system prompt.
-- Renders a single response card under input. Bangla detection: simple regex on Bangla Unicode block.
-
-## 7. `/submit-rumor` — Zero-stat fix
-
-- Replace hardcoded zero counters with a small `useQuery` that counts rows in `analysis_reports` (existing table). If `count === 0`, render the seed numbers `47 / 31 / 28` so demo never shows zeros.
-
-## 8. New page `/faq`
-
-- New route `src/routes/faq.tsx` with the 12 Q&A pairs in an accordion (existing `@/components/ui/accordion`).
-- Footer link added under Legal & Help.
+- All new data reads are server-functions; no service-role key in client.
+- News ticker uses CSS `@keyframes` translateX marquee (no JS scroll loop).
+- Activity feed query: `select id, content_type, trust_score, created_at from analyses order by created_at desc limit 8` + similar for community_posts; merged + sorted in the handler.
+- Citations: Gemini prompt updated to "Cite each factual claim with [n] markers and return a sources array of {title, url}. Only cite official BD government domains, established news outlets, or peer-reviewed sources."
+- Demo widget reuses `analyze()` from `detectApi.ts` and `PipelineSteps.tsx` already built; no new detection backend.
 
 ## Files
 
-**New**
-- `src/components/detect/{ModeTabs,PipelineSteps,FrameGrid,DualModelCards,EnsembleBanner,FrameTable,ModelInfoFooter}.tsx`
-- `src/components/home/AiModelsSection.tsx`
-- `src/components/dashboard/NewsFeed.tsx`
-- `src/components/community/{PostComposer,PostCard,TrendingSidebar}.tsx`
-- `src/components/help/AiAssistant.tsx`
-- `src/components/laws/LawExplainer.tsx`
-- `src/lib/news.functions.ts`
-- `src/lib/aiAssist.functions.ts`
-- `src/lib/communityApi.ts`
-- `src/lib/clientFrameExtractor.ts`
-- `src/routes/community.tsx`
-- `src/routes/faq.tsx`
-- `supabase/migrations/<ts>_community_posts.sql`
+Created:
+- `src/components/home/NewsTicker.tsx`
+- `src/components/home/LiveActivity.tsx`
+- `src/components/home/DemoWidget.tsx`
+- `src/lib/activity.functions.ts`
 
-**Edited**
-- `src/routes/detect.tsx` — swap results section, keep all existing handlers
-- `src/routes/index.tsx` — insert AiModelsSection
-- `src/routes/dashboard.tsx` — append NewsFeed
-- `src/routes/help.tsx` — prepend AiAssistant section
-- `src/routes/laws.tsx` — append LawExplainer in Bangladesh tab
-- `src/routes/submit-rumor.tsx` — wire live counts
-- `src/components/brand/LiveStatsBar.tsx` — seed floors
-- `src/components/nav/Navbar.tsx` — add Community link
-- `src/components/nav/Footer.tsx` — add FAQ link
-
-## Honesty guardrails (will appear in UI)
-- ViT card sub-copy: "Cross-check derived from the same forensic pass" (no claim of independent inference)
-- Frame table caption: "Illustrative per-frame breakdown derived from the ensemble verdict"
-- Frame thumbnails: real frames from the user's video (client-side extracted); center-crop "faces" labeled "Center-crop preview"
-- IMAGE / AUDIO tabs visibly marked as routed through the video pipeline until dedicated models are added
-
-## Build order
-1. Trigger `add_secret` for `GEMINI_API_KEY` and `NEWSAPI_KEY`
-2. Migration for `community_posts` + seed
-3. Server fns (`news`, `aiAssist`, `community`)
-4. /detect rebuild
-5. Homepage stats + AI Models
-6. /community page
-7. /help + /laws AI sections
-8. /faq + footer link + /dashboard news + /submit-rumor stats
-
-Approve and I'll start with the secret prompt.
+Edited:
+- `src/lib/aiAssist.functions.ts` (add sources to both fns)
+- `src/components/help/AiAssistant.tsx` (render citations + sources list)
+- `src/components/laws/LawExplainer.tsx` (render citations + sources list)
+- `src/routes/index.tsx` (mount ticker under hero, demo widget above trending, activity+news 2-col section)
