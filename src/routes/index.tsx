@@ -257,6 +257,7 @@ function Home() {
             </table>
           </div>
         </div>
+        <NewsFeed />
       </section>
 
       {/* IMPACT & KPIs */}
