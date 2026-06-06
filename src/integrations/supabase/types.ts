@@ -137,6 +137,36 @@ export type Database = {
         }
         Relationships: []
       }
+      community_posts: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          support_count: number
+          tags: string[]
+          user_id: string | null
+          username_anon: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          support_count?: number
+          tags?: string[]
+          user_id?: string | null
+          username_anon: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          support_count?: number
+          tags?: string[]
+          user_id?: string | null
+          username_anon?: string
+        }
+        Relationships: []
+      }
       docs_config: {
         Row: {
           ends_at: string
