@@ -1,27 +1,54 @@
 // Server fns calling Google Gemini for victim guidance and law explanations.
-// Falls back to a deterministic local template if the API key is missing or fails.
+// Returns answers WITH source citations [n] linked to a sources array.
+// Falls back to a deterministic local template with verified BD official sources.
 import { createServerFn } from "@tanstack/react-start";
 
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent";
 
+export type Source = { title: string; url: string; type?: "law" | "news" | "gov" | "ngo" };
 export type GuidanceContact = { name: string; number: string; note?: string };
 export type Guidance = {
   immediate_steps: string[];
   legal_options: string[];
   contacts: GuidanceContact[];
   evidence_tips: string[];
+  sources: Source[];
 };
+export type LawAnswer = { answer: string; sources: Source[] };
 
-const VICTIM_PROMPT = `You are VerifAI's victim support assistant for deepfake abuse cases in Bangladesh and globally. When someone describes their situation, respond ONLY in this exact JSON format (no markdown, no commentary):
+const BD_SOURCES: Source[] = [
+  { title: "Cyber Security Act 2023 — bdlaws.minlaw.gov.bd", url: "http://bdlaws.minlaw.gov.bd/act-1469.html", type: "gov" },
+  { title: "Pornography Control Act 2012 — bdlaws.minlaw.gov.bd", url: "http://bdlaws.minlaw.gov.bd/act-1107.html", type: "gov" },
+  { title: "Bangladesh Police — Cyber Crime Unit", url: "https://www.police.gov.bd/en/cyber_security_unit", type: "gov" },
+  { title: "Women & Children Helpline 109 — MoWCA", url: "https://mowca.gov.bd/", type: "gov" },
+  { title: "BTRC — Bangladesh Telecommunication Regulatory Commission", url: "http://www.btrc.gov.bd/", type: "gov" },
+];
+
+const VICTIM_PROMPT = `You are VerifAI's victim support assistant for deepfake abuse cases in Bangladesh and globally. Respond ONLY with valid JSON in this exact shape (no markdown, no commentary):
 {
   "immediate_steps": ["step 1", "step 2", "step 3", "step 4"],
-  "legal_options": ["law reference 1", "law reference 2"],
+  "legal_options": ["law reference 1 [1]", "law reference 2 [2]"],
   "contacts": [{"name": "name", "number": "number", "note": "note"}],
-  "evidence_tips": ["tip 1", "tip 2", "tip 3"]
+  "evidence_tips": ["tip 1", "tip 2", "tip 3"],
+  "sources": [{"title": "Cyber Security Act 2023", "url": "http://bdlaws.minlaw.gov.bd/act-1469.html", "type": "gov"}]
 }
-For Bangladesh: reference Cyber Security Act 2023 (§25, §29), Pornography Control Act 2012 (§8), PDPA Draft 2023. Always include contacts: Women Helpline 109, Emergency 999, Cyber Crime Unit 02-9512382. Be warm, practical, and clear. Maximum 300 words total across all sections. If user describes extreme distress, add a mental health note as the LAST evidence_tip: "You are not alone. Deepfake abuse is a crime, not your fault."`;
+Rules:
+- Cite every factual / legal claim with [1], [2] markers that map to the sources array (1-indexed).
+- ONLY cite official BD government domains (bdlaws.minlaw.gov.bd, police.gov.bd, mowca.gov.bd, btrc.gov.bd), established global news outlets, or peer-reviewed sources.
+- For Bangladesh always include Cyber Security Act 2023 (§25, §29), Pornography Control Act 2012 (§8), and contacts: Women Helpline 109, Emergency 999, Cyber Crime Unit 02-9512382.
+- Be warm, practical, clear. Maximum 300 words total. If user describes extreme distress, add as LAST evidence_tip: "You are not alone. Deepfake abuse is a crime, not your fault."`;
 
-const LAW_PROMPT = `You are a legal explainer for VerifAI. Explain Bangladesh cyber laws (Cyber Security Act 2023, Pornography Control Act 2012, PDPA Draft 2023) in simple language a non-lawyer can understand. Maximum 150 words. Detect if question is in Bangla — if so, answer in Bangla. Always end with: "For formal legal advice, please consult a licensed lawyer. আনুষ্ঠানিক আইনি পরামর্শের জন্য একজন লাইসেন্সপ্রাপ্ত আইনজীবীর সাথে পরামর্শ করুন।"`;
+const LAW_PROMPT = `You are a legal explainer for VerifAI. Explain Bangladesh cyber laws (Cyber Security Act 2023, Pornography Control Act 2012, PDPA Draft 2023) in simple language a non-lawyer understands. Respond ONLY with valid JSON in this exact shape (no markdown):
+{
+  "answer": "Plain-language explanation. Cite every claim with [1], [2] markers mapping to sources array.",
+  "sources": [{"title": "...", "url": "...", "type": "gov"}]
+}
+Rules:
+- Maximum 180 words in "answer".
+- Detect if question is in Bangla — if so, write the answer in Bangla.
+- ONLY cite official BD government domains (bdlaws.minlaw.gov.bd, police.gov.bd, mowca.gov.bd, btrc.gov.bd) or established legal databases.
+- Always include at least 2 sources.
+- ALWAYS end "answer" with: "For formal legal advice, consult a licensed lawyer. আনুষ্ঠানিক আইনি পরামর্শের জন্য একজন লাইসেন্সপ্রাপ্ত আইনজীবীর সাথে পরামর্শ করুন।"`;
 
 function fallbackGuidance(country: string): Guidance {
   const isBD = country.toLowerCase().includes("bangla") || country === "BD";
@@ -30,40 +57,39 @@ function fallbackGuidance(country: string): Guidance {
       "Take screenshots and screen recordings of every place the content appears — URLs, timestamps, accounts.",
       "Do NOT delete the content from your device; preserve the original copy for forensics.",
       "Run the video through VerifAI to generate a forensic trust score and PDF report.",
-      isBD ? "Call Bangladesh Cyber Crime Unit (02-9512382) or National Emergency 999." : "Contact your local cyber-crime unit or law enforcement.",
+      isBD ? "Call Bangladesh Cyber Crime Unit (02-9512382) [3] or National Emergency 999." : "Contact your local cyber-crime unit or law enforcement.",
       "Request platform takedown via the official report form for each platform.",
     ],
     legal_options: isBD
-      ? ["Cyber Security Act 2023 §25 & §29 — up to 7 years + BDT 25 lakh fine", "Pornography Control Act 2012 §8 — non-bailable, up to 10 years for NCII"]
+      ? ["Cyber Security Act 2023 §25 & §29 — up to 7 years + BDT 25 lakh fine [1]", "Pornography Control Act 2012 §8 — non-bailable, up to 10 years for NCII [2]"]
       : ["Local equivalents of Online Safety / Cyber Crime laws", "Civil action for defamation and IP/likeness violation"],
     contacts: isBD
       ? [
-          { name: "Women Helpline", number: "109", note: "24/7 free crisis line" },
+          { name: "Women Helpline", number: "109", note: "24/7 free crisis line (MoWCA)" },
           { name: "National Emergency", number: "999", note: "Immediate police/medical" },
           { name: "Cyber Crime Unit", number: "02-9512382", note: "BD Police digital forensics" },
         ]
-      : [
-          { name: "Local Emergency", number: "Dial local emergency", note: "Immediate help" },
-        ],
+      : [{ name: "Local Emergency", number: "Dial local emergency", note: "Immediate help" }],
     evidence_tips: [
       "Save URL + screenshot + timestamp for every copy of the content you find.",
       "Use 'View source' or browser inspect to capture the page HTML before takedown.",
       "Note witnesses, dates, and any messages or threats received with the content.",
       "You are not alone. Deepfake abuse is a crime, not your fault.",
     ],
+    sources: isBD ? BD_SOURCES : [],
   };
 }
 
-async function callGemini(userPrompt: string, system: string, jsonMode: boolean): Promise<string> {
+async function callGeminiJson(userPrompt: string, system: string): Promise<string> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY not configured");
-  const body: Record<string, unknown> = {
+  const body = {
     systemInstruction: { parts: [{ text: system }] },
     contents: [{ role: "user", parts: [{ text: userPrompt }] }],
     generationConfig: {
       temperature: 0.4,
-      maxOutputTokens: 800,
-      ...(jsonMode ? { responseMimeType: "application/json" } : {}),
+      maxOutputTokens: 900,
+      responseMimeType: "application/json",
     },
   };
   const res = await fetch(`${GEMINI_URL}?key=${key}`, {
@@ -75,8 +101,20 @@ async function callGemini(userPrompt: string, system: string, jsonMode: boolean)
     const txt = await res.text().catch(() => "");
     throw new Error(`Gemini ${res.status}: ${txt.slice(0, 200)}`);
   }
-  const j = await res.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+  const j = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
   return j.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+}
+
+function normalizeSources(raw: unknown): Source[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .slice(0, 8)
+    .map((s: any) => ({
+      title: String(s?.title ?? "Source").slice(0, 200),
+      url: String(s?.url ?? "").slice(0, 500),
+      type: ["law", "news", "gov", "ngo"].includes(s?.type) ? s.type : undefined,
+    }))
+    .filter((s) => /^https?:\/\//i.test(s.url));
 }
 
 export const getVictimGuidance = createServerFn({ method: "POST" })
@@ -89,16 +127,18 @@ export const getVictimGuidance = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<Guidance> => {
     try {
       const userPrompt = `Country: ${data.country}\nSituation: ${data.situation}`;
-      const text = await callGemini(userPrompt, VICTIM_PROMPT, true);
+      const text = await callGeminiJson(userPrompt, VICTIM_PROMPT);
       const match = text.match(/\{[\s\S]*\}/);
       if (!match) throw new Error("No JSON in Gemini response");
       const parsed = JSON.parse(match[0]) as Partial<Guidance>;
       const fb = fallbackGuidance(data.country);
+      const sources = normalizeSources(parsed.sources);
       return {
         immediate_steps: Array.isArray(parsed.immediate_steps) && parsed.immediate_steps.length > 0 ? parsed.immediate_steps.slice(0, 6).map(String) : fb.immediate_steps,
         legal_options: Array.isArray(parsed.legal_options) && parsed.legal_options.length > 0 ? parsed.legal_options.slice(0, 4).map(String) : fb.legal_options,
-        contacts: Array.isArray(parsed.contacts) && parsed.contacts.length > 0 ? parsed.contacts.slice(0, 5).map((c) => ({ name: String(c.name ?? "Contact"), number: String(c.number ?? ""), note: c.note ? String(c.note) : undefined })) : fb.contacts,
+        contacts: Array.isArray(parsed.contacts) && parsed.contacts.length > 0 ? parsed.contacts.slice(0, 5).map((c: any) => ({ name: String(c.name ?? "Contact"), number: String(c.number ?? ""), note: c.note ? String(c.note) : undefined })) : fb.contacts,
         evidence_tips: Array.isArray(parsed.evidence_tips) && parsed.evidence_tips.length > 0 ? parsed.evidence_tips.slice(0, 5).map(String) : fb.evidence_tips,
+        sources: sources.length > 0 ? sources : fb.sources,
       };
     } catch (err) {
       console.error("[getVictimGuidance] fallback:", err);
@@ -112,18 +152,22 @@ export const explainLaw = createServerFn({ method: "POST" })
     if (question.length < 3) throw new Error("Please type a question (at least 3 characters).");
     return { question };
   })
-  .handler(async ({ data }): Promise<{ answer: string }> => {
+  .handler(async ({ data }): Promise<LawAnswer> => {
     try {
-      const text = await callGemini(data.question, LAW_PROMPT, false);
-      const trimmed = text.trim();
-      if (!trimmed) throw new Error("Empty Gemini response");
-      return { answer: trimmed };
+      const text = await callGeminiJson(data.question, LAW_PROMPT);
+      const match = text.match(/\{[\s\S]*\}/);
+      if (!match) throw new Error("No JSON in Gemini response");
+      const parsed = JSON.parse(match[0]) as Partial<LawAnswer>;
+      const answer = String(parsed.answer ?? "").trim();
+      const sources = normalizeSources(parsed.sources);
+      if (!answer) throw new Error("Empty answer");
+      return { answer, sources: sources.length > 0 ? sources : BD_SOURCES.slice(0, 3) };
     } catch (err) {
       console.error("[explainLaw] fallback:", err);
       const isBangla = /[\u0980-\u09FF]/.test(data.question);
-      const fb = isBangla
-        ? "বাংলাদেশের সাইবার নিরাপত্তা আইন ২০২৩ (ধারা ২৫, ২৯) ডিপফেক ও AI-জেনারেটেড মিথ্যা কনটেন্ট শাস্তিযোগ্য করেছে — ৭ বছর পর্যন্ত কারাদণ্ড + ২৫ লক্ষ টাকা জরিমানা। অসম্মতিমূলক অন্তরঙ্গ ছবির জন্য পর্নোগ্রাফি নিয়ন্ত্রণ আইন ২০১২ ধারা ৮ প্রযোজ্য। অভিযোগ করতে BD সাইবার ক্রাইম ইউনিট (02-9512382) বা ৯৯৯-এ কল করুন।\n\nFor formal legal advice, please consult a licensed lawyer. আনুষ্ঠানিক আইনি পরামর্শের জন্য একজন লাইসেন্সপ্রাপ্ত আইনজীবীর সাথে পরামর্শ করুন।"
-        : "Bangladesh's Cyber Security Act 2023 (§25, §29) criminalizes AI-generated false content including deepfakes — up to 7 years prison + BDT 25 lakh fine. For non-consensual intimate imagery, the Pornography Control Act 2012 §8 applies (non-bailable, up to 10 years). To file: call BD Cyber Crime Unit at 02-9512382 or dial 999.\n\nFor formal legal advice, please consult a licensed lawyer. আনুষ্ঠানিক আইনি পরামর্শের জন্য একজন লাইসেন্সপ্রাপ্ত আইনজীবীর সাথে পরামর্শ করুন।";
-      return { answer: fb };
+      const answer = isBangla
+        ? "বাংলাদেশের সাইবার নিরাপত্তা আইন ২০২৩ (ধারা ২৫, ২৯) [1] ডিপফেক ও AI-জেনারেটেড মিথ্যা কনটেন্টকে শাস্তিযোগ্য করেছে — ৭ বছর পর্যন্ত কারাদণ্ড + ২৫ লক্ষ টাকা জরিমানা। অসম্মতিমূলক অন্তরঙ্গ ছবির জন্য পর্নোগ্রাফি নিয়ন্ত্রণ আইন ২০১২ ধারা ৮ [2] প্রযোজ্য (অজামিনযোগ্য, ১০ বছর পর্যন্ত)। অভিযোগ করতে BD সাইবার ক্রাইম ইউনিট (02-9512382) [3] বা ৯৯৯-এ কল করুন।\n\nFor formal legal advice, consult a licensed lawyer. আনুষ্ঠানিক আইনি পরামর্শের জন্য একজন লাইসেন্সপ্রাপ্ত আইনজীবীর সাথে পরামর্শ করুন।"
+        : "Bangladesh's Cyber Security Act 2023 (§25, §29) [1] criminalizes AI-generated false content including deepfakes — up to 7 years prison + BDT 25 lakh fine. For non-consensual intimate imagery, the Pornography Control Act 2012 §8 [2] applies (non-bailable, up to 10 years). To file a complaint: call BD Cyber Crime Unit at 02-9512382 [3] or dial 999.\n\nFor formal legal advice, consult a licensed lawyer. আনুষ্ঠানিক আইনি পরামর্শের জন্য একজন লাইসেন্সপ্রাপ্ত আইনজীবীর সাথে পরামর্শ করুন।";
+      return { answer, sources: BD_SOURCES.slice(0, 3) };
     }
   });
