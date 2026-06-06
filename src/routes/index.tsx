@@ -80,25 +80,11 @@ function Home() {
         </div>
       </section>
 
-      {/* LIVE TICKER */}
-      <section className="border-y border-[color:var(--border)] bg-[color:var(--bg-surface)]/70">
-        <div className="flex items-center">
-          <div className="flex items-center gap-2 px-5 py-3 border-r border-[color:var(--border)] bg-danger/10 text-danger text-xs font-mono uppercase tracking-widest shrink-0">
-            <span className="h-2 w-2 rounded-full bg-danger animate-pulse-dot" /> LIVE
-          </div>
-          <Marquee>
-            <span className="text-sm text-foreground">47 deepfakes detected today</span>
-            <span className="text-muted-foreground">·</span>
-            <span className="text-sm text-cyan">3 trending in Bangladesh</span>
-            <span className="text-muted-foreground">·</span>
-            <span className="text-sm">Last detected: 2 min ago</span>
-            <span className="text-muted-foreground">·</span>
-            <span className="text-sm text-warning">Political category surging +24% this week</span>
-            <span className="text-muted-foreground">·</span>
-            <span className="text-sm">৬০ মিলিয়ন নাগরিকের জন্য AI ট্রাস্ট ইনফ্রাস্ট্রাকচার</span>
-          </Marquee>
-        </div>
-      </section>
+      {/* REAL-TIME NEWS TICKER (NewsAPI) */}
+      <NewsTicker />
+
+      {/* TRY AI DETECTION DEMO */}
+      <DemoWidget />
 
       {/* STATS */}
       <section className="mx-auto max-w-7xl px-6 py-16 grid grid-cols-2 md:grid-cols-4 gap-4">
