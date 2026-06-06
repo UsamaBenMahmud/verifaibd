@@ -4,6 +4,7 @@ import { LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContai
 import { Search } from "lucide-react";
 import { trendingDeepfakes, dailyDetections, categoryBreakdown } from "@/lib/mockData";
 import { useLang } from "@/lib/i18n";
+import { NewsFeed } from "@/components/dashboard/NewsFeed";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({ meta: [
@@ -124,6 +125,8 @@ function Dashboard() {
           </table>
         </div>
       </div>
+
+      <NewsFeed />
 
       <div className="glass rounded-xl p-5 mt-8">
         <h3 className="font-display font-semibold mb-4">Knowledge Graph Preview</h3>

@@ -45,8 +45,9 @@ export function Footer() {
           <ul className="space-y-2 text-sm text-muted-foreground">
             <li><Link to="/laws" className="hover:text-foreground">Cyber Laws</Link></li>
             <li><Link to="/help" className="hover:text-foreground">Help & Support</Link></li>
+            <li><Link to="/community" className="hover:text-foreground">Community</Link></li>
+            <li><Link to="/faq" className="hover:text-foreground">FAQ</Link></li>
             <li><a href="#" className="hover:text-foreground">Privacy Policy</a></li>
-            <li><a href="#" className="hover:text-foreground">Terms of Service</a></li>
             <li className="text-danger font-mono">Victims Hotline: 109</li>
           </ul>
         </div>
