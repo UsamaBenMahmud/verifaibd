@@ -8,6 +8,7 @@ import { useLang, t } from "@/lib/i18n";
 import { trendingDeepfakes } from "@/lib/mockData";
 import { bumpAndGetLiveStats } from "@/lib/localStore";
 import { useCountUp } from "@/lib/useCountUp";
+import { NewsFeed } from "@/components/dashboard/NewsFeed";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
