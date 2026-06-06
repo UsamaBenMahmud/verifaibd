@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { AlertTriangle, ExternalLink, BookOpen } from "lucide-react";
 import { useLang, t } from "@/lib/i18n";
+import { LawExplainer } from "@/components/laws/LawExplainer";
 
 export const Route = createFileRoute("/laws")({
   head: () => ({ meta: [
@@ -147,6 +148,8 @@ function LawsPage() {
           </div>
         ))}
       </div>
+
+      <LawExplainer />
 
       <div className="mt-10 glass rounded-xl p-6">
         <h2 className="font-display text-lg font-semibold mb-3">{t("Quick navigation", "দ্রুত নেভিগেশন", lang)}</h2>

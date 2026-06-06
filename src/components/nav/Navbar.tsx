@@ -14,9 +14,11 @@ const baseLinks = [
   { to: "/detect", label: "Detect" },
   { to: "/submit-rumor", label: "🚨 Report Rumor", danger: true },
   { to: "/dashboard", label: "Dashboard" },
+  { to: "/community", label: "Community" },
   { to: "/history", label: "History", historyOnly: true },
   { to: "/laws", label: "Laws" },
   { to: "/help", label: "Help" },
+  { to: "/faq", label: "FAQ" },
   { to: "/docs", label: "Docs" },
   { to: "/scoring", label: "Scoring" },
 ] as const;
