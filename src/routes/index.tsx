@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Brain, Upload as UploadIcon, Languages, Newspaper, Search, Users, Shield, FileText, Bot, Activity } from "lucide-react";
 import { GridBackground } from "@/components/brand/GridBackground";
 import { LiveStatsBar } from "@/components/brand/LiveStatsBar";
-import { Marquee } from "@/components/brand/Marquee";
+
 import { useLang, t } from "@/lib/i18n";
 import { trendingDeepfakes } from "@/lib/mockData";
 import { bumpAndGetLiveStats } from "@/lib/localStore";
