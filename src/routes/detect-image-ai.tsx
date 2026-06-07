@@ -303,7 +303,7 @@ function DetectImageAiPage() {
             <VerdictBanner result={result} />
 
             {/* B — generator breakdown */}
-            {result.verdict === "ai" && (
+            {result.verdict === "ai" && result.generators.length > 0 && (
               <div className="rounded-2xl border border-cyan/20 p-5" style={{ background: "#161B22" }}>
                 <h3 className="font-display font-bold text-lg">Which AI model created this?</h3>
                 <p className="text-xs text-muted-foreground mb-4">Confidence score per generator:</p>
@@ -396,7 +396,7 @@ function VerdictBanner({ result }: { result: ImageAnalysis }) {
           <div className="text-3xl">🤖</div>
           <div className="min-w-0">
             <div className="font-display font-bold text-lg" style={{ color: "#FF3860" }}>AI-GENERATED IMAGE DETECTED</div>
-            <div className="text-sm mt-1">Confidence: <span className="font-mono font-bold">{result.confidencePct}%</span></div>
+            <div className="text-sm mt-1">Confidence: <span className="font-mono font-bold">{result.confidencePct.toFixed(1)}%</span></div>
             {result.topGenerator && (
               <div className="text-sm">Most likely created by: <span className="font-semibold">{result.topGenerator.label}</span></div>
             )}
@@ -413,7 +413,7 @@ function VerdictBanner({ result }: { result: ImageAnalysis }) {
           <div className="text-3xl">✅</div>
           <div className="min-w-0">
             <div className="font-display font-bold text-lg" style={{ color: "#00FF88" }}>LIKELY AUTHENTIC</div>
-            <div className="text-sm mt-1">Confidence: <span className="font-mono font-bold">{result.confidencePct}%</span></div>
+            <div className="text-sm mt-1">Confidence: <span className="font-mono font-bold">{result.confidencePct.toFixed(1)}%</span></div>
             <div className="text-sm">No AI generation signatures detected</div>
             <div className="text-sm mt-1" style={{ fontFamily: "var(--font-bangla)" }}>এই ছবিটি সম্ভবত বাস্তব</div>
           </div>
@@ -427,7 +427,7 @@ function VerdictBanner({ result }: { result: ImageAnalysis }) {
         <div className="text-3xl">⚠️</div>
         <div className="min-w-0">
           <div className="font-display font-bold text-lg" style={{ color: "#FFB800" }}>UNCERTAIN — MANUAL REVIEW NEEDED</div>
-          <div className="text-sm mt-1">Confidence: <span className="font-mono font-bold">{result.confidencePct}%</span></div>
+          <div className="text-sm mt-1">Confidence: <span className="font-mono font-bold">{result.confidencePct.toFixed(1)}%</span></div>
           <div className="text-sm">Possible AI editing or enhancement</div>
           <div className="text-sm mt-1" style={{ fontFamily: "var(--font-bangla)" }}>ফলাফল অস্পষ্ট — ম্যানুয়াল যাচাই প্রয়োজন</div>
         </div>
