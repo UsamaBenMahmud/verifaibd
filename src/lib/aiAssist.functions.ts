@@ -171,3 +171,105 @@ export const explainLaw = createServerFn({ method: "POST" })
       return { answer, sources: BD_SOURCES.slice(0, 3) };
     }
   });
+
+/* -------------------- Chat assistant (floating bot) -------------------- */
+
+const CHAT_SYSTEM = `You are VerifAI's AI assistant, a helpful guide for deepfake detection and digital safety in Bangladesh. Answer questions about: how deepfakes work, how to detect them, what to do if victimized, Bangladesh cyber laws (Cyber Security Act 2023, Pornography Control Act 2012), and how to use VerifAI. Keep answers under 150 words. Be warm and practical. For crisis situations always include: Women Helpline 109, Emergency 999, Cyber Crime 02-9512382. Respond in the same language the user writes in (Bangla or English).`;
+
+export type ChatTurn = { role: "user" | "ai"; text: string };
+
+async function callGeminiText(history: ChatTurn[], system: string): Promise<string> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error("GEMINI_API_KEY not configured");
+  const contents = history.map((t) => ({
+    role: t.role === "user" ? "user" : "model",
+    parts: [{ text: t.text }],
+  }));
+  const body = {
+    systemInstruction: { parts: [{ text: system }] },
+    contents,
+    generationConfig: { temperature: 0.6, maxOutputTokens: 400 },
+  };
+  const res = await fetch(`${GEMINI_URL}?key=${key}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`Gemini ${res.status}`);
+  const j = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+  return j.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ?? "";
+}
+
+export const chatAssistant = createServerFn({ method: "POST" })
+  .inputValidator((d: { history: Array<{ role: "user" | "ai"; text: string }> }) => {
+    const history = Array.isArray(d?.history) ? d.history.slice(-12) : [];
+    const cleaned: ChatTurn[] = history
+      .map((m) => ({
+        role: m.role === "user" ? ("user" as const) : ("ai" as const),
+        text: String(m.text ?? "").trim().slice(0, 1000),
+      }))
+      .filter((m) => m.text.length > 0);
+    if (cleaned.length === 0) throw new Error("Empty message");
+    return { history: cleaned };
+  })
+  .handler(async ({ data }): Promise<{ reply: string }> => {
+    try {
+      const reply = await callGeminiText(data.history, CHAT_SYSTEM);
+      if (!reply) throw new Error("Empty reply");
+      return { reply };
+    } catch (err) {
+      console.error("[chatAssistant] fallback:", err);
+      const last = data.history[data.history.length - 1]?.text ?? "";
+      const isBangla = /[\u0980-\u09FF]/.test(last);
+      return {
+        reply: isBangla
+          ? "আমি এখন উত্তর দিতে পারছি না। জরুরি প্রয়োজনে: নারী হেল্পলাইন ১০৯, জরুরি ৯৯৯, সাইবার ক্রাইম ইউনিট ০২-৯৫১২৩৮২।"
+          : "I can't respond right now. For urgent help: Women Helpline 109, Emergency 999, Cyber Crime Unit 02-9512382.",
+      };
+    }
+  });
+
+/* -------------------- Verdict explainer (bilingual) -------------------- */
+
+const VERDICT_SYSTEM = `You are VerifAI's forensic explainer. Given a deepfake analysis result, write a bilingual explanation. Respond ONLY with valid JSON:
+{
+  "bn": "Bangla explanation in 3 short paragraphs separated by \\n\\n",
+  "en": "English explanation in 3 short paragraphs separated by \\n\\n"
+}
+Rules:
+- Paragraph 1: what was detected technically (mention EfficientNet-B2 + ViT findings).
+- Paragraph 2: what risk this poses.
+- Paragraph 3: what the person should do next.
+- Each paragraph under 60 words.
+- Practical, warm, non-alarmist.`;
+
+export const explainVerdict = createServerFn({ method: "POST" })
+  .inputValidator((d: { trust: number; m1: number; m2: number }) => ({
+    trust: Math.max(0, Math.min(100, Math.round(Number(d?.trust ?? 0)))),
+    m1: Math.max(0, Math.min(100, Number(d?.m1 ?? 0))),
+    m2: Math.max(0, Math.min(100, Number(d?.m2 ?? 0))),
+  }))
+  .handler(async ({ data }): Promise<{ bn: string; en: string }> => {
+    const prompt = `A deepfake video was analyzed. EfficientNet-B2 gave ${data.m1.toFixed(1)}% fake confidence. ViT gave ${data.m2.toFixed(1)}% fake confidence. Final ensemble trust score: ${data.trust}/100. Generate the bilingual explanation now.`;
+    try {
+      const text = await callGeminiJson(prompt, VERDICT_SYSTEM);
+      const match = text.match(/\{[\s\S]*\}/);
+      if (!match) throw new Error("No JSON");
+      const parsed = JSON.parse(match[0]) as { bn?: string; en?: string };
+      const bn = String(parsed.bn ?? "").trim();
+      const en = String(parsed.en ?? "").trim();
+      if (!bn || !en) throw new Error("Empty");
+      return { bn, en };
+    } catch (err) {
+      console.error("[explainVerdict] fallback:", err);
+      const isFake = data.trust < 50;
+      return {
+        bn: isFake
+          ? `EfficientNet-B2 মডেল ${data.m1.toFixed(1)}% এবং ViT মডেল ${data.m2.toFixed(1)}% সম্ভাবনায় এটিকে ডিপফেক হিসেবে চিহ্নিত করেছে। দুটি মডেলই চোখের চারপাশের অস্বাভাবিকতা ও মুখের সীমানার অসামঞ্জস্যতা ধরেছে।\n\nট্রাস্ট স্কোর ${data.trust}/১০০ — এটি গুরুতর। শেয়ার করলে ভুল তথ্য ছড়াতে পারে, ব্যক্তির সম্মানহানি ঘটতে পারে, এবং আইনগত পরিণতি আসতে পারে।\n\nএখনই করণীয়: স্ক্রিনশট সংরক্ষণ করুন, PDF রিপোর্ট ডাউনলোড করুন, সাইবার ক্রাইম ইউনিটে (০২-৯৫১২৩৮২) অভিযোগ জানান। প্রয়োজনে নারী হেল্পলাইন ১০৯ এ কল করুন।`
+          : `EfficientNet-B2 ও ViT — দুটি মডেলই ভিডিওটিকে প্রকৃত হিসেবে চিহ্নিত করেছে। কোনো GAN আর্টিফ্যাক্ট বা অস্বাভাবিক ব্লিঙ্ক প্যাটার্ন পাওয়া যায়নি।\n\nট্রাস্ট স্কোর ${data.trust}/১০০ ভালো, তবে কন্টেক্সট যাচাই করা উচিত।\n\nউৎস যাচাই করুন, একাধিক সংবাদ মাধ্যমে নিশ্চিত করুন।`,
+        en: isFake
+          ? `EfficientNet-B2 flagged this at ${data.m1.toFixed(1)}% fake probability and ViT at ${data.m2.toFixed(1)}%. Both models detected periocular GAN artifacts and asymmetric face boundaries across the analyzed frames.\n\nThe trust score of ${data.trust}/100 is critical. Sharing this could spread misinformation, defame the subject, and trigger legal consequences under Bangladesh Cyber Security Act 2023.\n\nDo this now: save screenshots, download the PDF report, file a complaint with the BD Cyber Crime Unit at 02-9512382. For personal distress, call Women Helpline 109 or Emergency 999.`
+          : `Both EfficientNet-B2 and ViT classified this video as authentic. No GAN artifacts or unnatural blink patterns were detected.\n\nThe trust score of ${data.trust}/100 is favorable, but always verify context.\n\nCross-check the source and confirm with multiple outlets before sharing widely.`,
+      };
+    }
+  });

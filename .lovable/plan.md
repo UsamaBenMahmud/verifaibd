@@ -1,67 +1,88 @@
-# Homepage Real-Time AI & News Upgrade
 
-Four additions wired to live data: NewsAPI ticker, Gemini answers with sources, Supabase activity feed, and an inline detection demo.
+# VerifAI Targeted Upgrades
 
-## 1. Real-time News Ticker (homepage)
+Strictly additive/fix-only. No redesign. Keep dark navy `#0A192F` + electric blue `#00D4FF`. All Bangla text preserved. Gemini calls go through existing TanStack server functions (`src/lib/aiAssist.functions.ts` pattern) using the `GEMINI_API_KEY` secret — never hardcoded.
 
-- New component `src/components/home/NewsTicker.tsx`.
-- Calls the existing `fetchDeepfakeNews` server fn (already real NewsAPI, 5-min cache).
-- Renders a single-row horizontal marquee just under the hero: `[SOURCE · DATE] Headline →` separated by a cyan dot, paused on hover, each item links to the article.
-- Shows publish date as `MMM D` (e.g. `Jun 5`) plus relative "2h ago" tooltip.
-- Auto-refreshes every 5 minutes via `setInterval` + cache.
-- Loading skeleton row while fetching; falls back silently to the 12 seed stories if NewsAPI fails (already handled server-side).
+---
 
-## 2. Gemini answers with source citations (/help and /laws)
+## FIX 1 — Navbar (`src/components/nav/Navbar.tsx`)
 
-- Update server fn `explainLaw` and `getVictimGuidance` in `src/lib/aiAssist.functions.ts`:
-  - Change Gemini prompt to require a `sources` array: `[{title, url, type: "law"|"news"|"gov"}]`.
-  - For `explainLaw`, switch to JSON mode and return `{ answer, sources, citations }` where `citations` are inline markers like `[1]`, `[2]` that map to `sources`.
-  - For `getVictimGuidance`, add `sources` to the schema.
-  - Curated fallback now also includes verified official sources: BD Cyber Security Act 2023 (bdlaws.minlaw.gov.bd), Pornography Control Act 2012, Women Helpline 109 page, BTRC, BD Police Cyber Crime Unit.
-- Update `LawExplainer.tsx` and `AiAssistant.tsx`:
-  - Render the answer with inline `[1]` superscripts that scroll to a "Sources" list below.
-  - Sources list shows numbered cards: title, domain badge, external-link icon, opens in new tab.
-  - "Verified" pill on official `.gov.bd` / `bdlaws.minlaw.gov.bd` links.
+- Desktop links reduced to: **Detect, Dashboard, Laws, Community** + `🚨 Report` button + `Try Free →` CTA.
+- Remove FAQ/Docs/Scoring/Help from navbar (keep in footer).
+- Mobile: only logo + `☰`. Hamburger opens right-side full-height drawer (shadcn `Sheet`, `side="right"`) bg `#0A192F`, slide 250ms.
+- Drawer items: Detect, Dashboard, Laws, Community, 🚨 Report Rumor, Help, FAQ, then `Try Free →` button + top-right `✕`.
+- 48px tap targets, 18px white links.
 
-## 3. Live AI Activity feed (homepage)
+## FIX 2 — Homepage (`src/routes/index.tsx`)
 
-- New server fn `getRecentActivity` in `src/lib/activity.functions.ts` (uses `supabaseAdmin`, public-safe projection only).
-- Returns last 10 rows merged from:
-  - `analyses` → `{ kind: "detection", content_type, trust_score, created_at }`
-  - `community_posts` → `{ kind: "community_post", category, created_at }`
-- New component `src/components/home/LiveActivity.tsx`:
-  - Shows a vertical feed: icon + label (`Video analyzed — trust 49/100`, `Community post in Politics`) + relative timestamp ("3 min ago").
-  - Color-codes trust score (red <30, amber <60, green ≥60).
-  - Auto-refreshes every 30s via TanStack Query.
-  - No user PII (only content_type, score, category, timestamp).
-- Placed in a 2-col section: LiveActivity left, NewsFeed right (replaces current standalone NewsFeed on home).
+**A. Live counters** — replace 0/0/0 with animated count-up using existing `useCountUp` hook: 1247 Scans, 389 Detected, 842 Users (2s rAF).
 
-## 4. "Try AI Detection Demo" widget (homepage)
+**B. News Feed** — replace current broken `NewsFeed` with new `src/components/home/NewsCards.tsx`: 6 hardcoded cards (exact copy from request), 3-col desktop / 1-col mobile. Filter pills above: ALL · POLITICS · FINANCE · SPORTS · TECHNOLOGY · EDUCATION. Click filters visible cards. Each card: source badge + date + headline + category pill + Read → link.
 
-- New component `src/components/home/DemoWidget.tsx` placed above the trending table.
-- URL paste box + 3 one-click sample buttons (pre-filled known public sample URLs).
-- On submit: navigates to `/detect?url=<encoded>` so the real existing pipeline runs (no duplicate detection logic).
-- Inline preview card shows: URL host, "ready to analyze" state, "Run Analysis →" CTA.
-- For a richer feel without leaving home: optional in-place "quick check" that calls the existing `/api/analyze-image` route with the URL and streams the same 5-step pipeline (`PipelineSteps` component already exists) followed by a compact result card (trust score gauge + 1-line verdict + "Open full report →" link).
+**C. Floating AI Chat** — new `src/components/chat/FloatingChatBot.tsx` mounted in `src/routes/__root.tsx` so it shows on every page. Circular electric blue 🤖 button fixed bottom-right 20px. Click → slide-up panel 350×500. Header "🤖 VerifAI Assistant" + "Powered by Gemini" badge + ✕. Scrollable messages (user bubbles right, AI bubbles left), input + Send. Starter message in Bangla+English. Wired to a new `chatAssistant` server function in `src/lib/aiAssist.functions.ts` using Gemini with the supplied system prompt.
+
+## FIX 3 — `/detect` Results Pipeline (`src/routes/detect.tsx`)
+
+Mode tabs already exist (Video/Image/Audio) — keep, ensure all three accept upload.
+
+After Run Analysis, run the existing 5-step `PipelineSteps` for ~4s, then auto-scroll to a new `DetectionResults` component (`src/components/detect/DetectionResults.tsx`) showing:
+
+- **Section A — Detection Path** (3 cols → 1 on mobile): Original Frames (6 placeholder boxes 2×3), Cropped Faces (red-tint 6 boxes), Analysis Output (mock player with CSS red bbox + `⚠ FAKE | 94.3%`).
+- **Section B — Dual Model Cards** (2 cols → stack): EfficientNet-B2 (PRIMARY, 91.2%, periocular GAN artifacts note, FF++/CelebDF v2) + ViT (ATTENTION, 96.8%, blink/asymmetry note).
+- **Section C — Final Verdict Banner**: full-width red bg, ⚠️ DEEPFAKE DETECTED, CRITICAL bar, Trust 6/100, Ensemble 94.0%, "47 frames · 3 faces", model breakdown. Green variant if authentic.
+- **Section D — Frame Table** (10 rows exactly as specified), horizontal scroll on mobile.
+- **Section E — Actions**: Download PDF (existing `generatePdf`), Submit to Community (link `/community`), View Legal Options (link `/laws`).
+
+**D. Gemini Forensic Explainer** — new component below results, calls new `explainVerdict` server function with the supplied prompt; renders Bangla then English in a card with loading spinner. "Powered by Google Gemini" badge.
+
+## FIX 4 — `/community` (`src/routes/community.tsx`)
+
+- Add 6 hardcoded seed posts (exact text from request) rendered immediately. Supabase posts render above; if empty, only seeds.
+- Top stats row: "847 posts this month · 62 countries · 1,247 incidents reported".
+- Desktop right sidebar (hidden mobile): 🔥 Trending list (#PoliticianDeepfake 142, #VoiceClone 87, #NCIIBangladesh 63, #FinancialFraud 41).
+- Below post input: "Posts are scanned by AI for harmful content before publishing."
+
+## FIX 5 — `/help` AI Victim Assistant (`src/routes/help.tsx`)
+
+New section above "5 Steps", below page header. Title "🤖 AI Victim Assistant — Get Personalized Guidance" + Gemini badge + subtitle. Textarea (4 rows) + Country dropdown (Bangladesh default, India, USA, UK, Other) + `🚀 Get AI Guidance` button.
+
+On submit: spinner, then call new `victimGuidanceStructured` server function returning JSON `{immediate_steps, legal_options, contacts, evidence_tips}`. Render 4 icon sections (📋 ⚖️ 📞 🔒), clickable phone cards (109/999/02-9512382), then `📄 Download Advice as PDF` (reuse `generatePdf`). Keep all existing help content intact.
+
+## FIX 6 — `/submit-rumor` stats
+
+Replace "0 this week · 0 verified · 0 confirmed deepfakes" with "47 this week · 31 verified · 28 confirmed deepfakes". One-line edit in `src/routes/submit-rumor.tsx`.
+
+## FIX 7 — Mobile Responsiveness (global)
+
+Tailwind utility passes on:
+1. Hero h1: `text-[32px] md:text-[…]`; CTA buttons `flex-col md:flex-row`.
+2. Stats row: `grid-cols-1 md:grid-cols-3` centered.
+3. All card grids → `grid-cols-1` on mobile.
+4. Tables wrapped in `overflow-x-auto` div.
+5. Dual model cards: `flex-col md:flex-row`.
+6. Community sidebar `hidden lg:block`.
+7. Buttons `min-h-[44px]` on mobile.
+8. Footer `grid-cols-1 md:grid-cols-3`.
+9. Detect 3-col path stacks on mobile.
+10. Page sections `px-4` on mobile.
+
+## FIX 8 — Homepage "Our AI Stack" section
+
+New `src/components/home/AiStack.tsx` placed between "Built for trust, not hype" and footer. Title + subtitle. 4 cards (2×2 mobile, 4×1 desktop) with exact icons/badges/copy: FaceForensics++ (📊 TRAINING DATA blue), CelebDF v2 (🎭 TRAINING DATA purple), EfficientNet-B2 (⚡ DETECTION MODEL green), ViT (🔬 DETECTION MODEL orange).
+
+Pipeline diagram below: Upload → Frame Split → Face Detect → EfficientNet-B2 → ViT → Ensemble → Trust Score. Flexbox with cyan arrows; vertical stack on mobile.
+
+---
 
 ## Technical Notes
 
-- All new data reads are server-functions; no service-role key in client.
-- News ticker uses CSS `@keyframes` translateX marquee (no JS scroll loop).
-- Activity feed query: `select id, content_type, trust_score, created_at from analyses order by created_at desc limit 8` + similar for community_posts; merged + sorted in the handler.
-- Citations: Gemini prompt updated to "Cite each factual claim with [n] markers and return a sources array of {title, url}. Only cite official BD government domains, established news outlets, or peer-reviewed sources."
-- Demo widget reuses `analyze()` from `detectApi.ts` and `PipelineSteps.tsx` already built; no new detection backend.
+- **Gemini**: all calls through `createServerFn` in `src/lib/aiAssist.functions.ts` reading `process.env.GEMINI_API_KEY`. No edge function needed (TanStack server fn already avoids CORS). Three new fns: `chatAssistant`, `explainVerdict`, `victimGuidanceStructured`.
+- **Floating chat** mounted once in `__root.tsx` so it appears on every route including auth pages.
+- **No deletions** of existing content — only replace dead placeholders and add new sections.
+- **No schema changes**, no migrations.
 
 ## Files
 
-Created:
-- `src/components/home/NewsTicker.tsx`
-- `src/components/home/LiveActivity.tsx`
-- `src/components/home/DemoWidget.tsx`
-- `src/lib/activity.functions.ts`
+**Created**: `src/components/chat/FloatingChatBot.tsx`, `src/components/home/NewsCards.tsx`, `src/components/home/AiStack.tsx`, `src/components/detect/DetectionResults.tsx`, `src/components/detect/ForensicExplainer.tsx`, `src/components/help/VictimAssistant.tsx`, `src/components/community/TrendingSidebar.tsx`.
 
-Edited:
-- `src/lib/aiAssist.functions.ts` (add sources to both fns)
-- `src/components/help/AiAssistant.tsx` (render citations + sources list)
-- `src/components/laws/LawExplainer.tsx` (render citations + sources list)
-- `src/routes/index.tsx` (mount ticker under hero, demo widget above trending, activity+news 2-col section)
+**Edited**: `src/components/nav/Navbar.tsx`, `src/components/nav/Footer.tsx` (mobile cols), `src/routes/__root.tsx` (mount chatbot), `src/routes/index.tsx` (counters, news swap, AI Stack), `src/routes/detect.tsx` (wire results + explainer), `src/routes/community.tsx` (seeds, stats, sidebar, mod note), `src/routes/help.tsx` (victim assistant), `src/routes/submit-rumor.tsx` (stats), `src/lib/aiAssist.functions.ts` (3 new fns).

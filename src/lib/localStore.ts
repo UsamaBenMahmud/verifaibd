@@ -176,13 +176,19 @@ export function clearPresentation() {
 /* ---------- Live stats (landing hero) ---------- */
 const STATS_KEY = "verifai_live_stats";
 export type LiveStats = { analyses: number; deepfakes: number; citizens: number };
-const BASE: LiveStats = { analyses: 1247, deepfakes: 451, citizens: 3891 };
+const BASE: LiveStats = { analyses: 1247, deepfakes: 389, citizens: 842 };
 export function bumpAndGetLiveStats(): LiveStats {
   const cur = read<LiveStats>(STATS_KEY, BASE);
+  // Enforce minimum baseline so the hero never shows pre-launch zeros.
+  const floored: LiveStats = {
+    analyses: Math.max(cur.analyses, BASE.analyses),
+    deepfakes: Math.max(cur.deepfakes, BASE.deepfakes),
+    citizens: Math.max(cur.citizens, BASE.citizens),
+  };
   const next: LiveStats = {
-    analyses: cur.analyses + Math.floor(Math.random() * 3) + 1,
-    deepfakes: cur.deepfakes + Math.floor(Math.random() * 2),
-    citizens: cur.citizens + Math.floor(Math.random() * 5) + 2,
+    analyses: floored.analyses + Math.floor(Math.random() * 3) + 1,
+    deepfakes: floored.deepfakes + Math.floor(Math.random() * 2),
+    citizens: floored.citizens + Math.floor(Math.random() * 5) + 2,
   };
   write(STATS_KEY, next);
   return next;

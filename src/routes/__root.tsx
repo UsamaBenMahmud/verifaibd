@@ -16,6 +16,7 @@ import { LanguageProvider } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { DemoBanner } from "@/components/brand/DemoBanner";
 import { ShortcutsHelp } from "@/components/brand/ShortcutsHelp";
+import { FloatingChatBot } from "@/components/chat/FloatingChatBot";
 
 function NotFoundComponent() {
   return (
@@ -143,6 +144,7 @@ function RootComponent() {
           </main>
           <Footer />
           <ShortcutsHelp />
+          <FloatingChatBot />
         </div>
         <Toaster theme="dark" position="bottom-right" richColors />
       </LanguageProvider>
