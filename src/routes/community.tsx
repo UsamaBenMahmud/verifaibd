@@ -68,13 +68,19 @@ function CommunityPage() {
   const load = async () => {
     setLoading(true);
     try {
-      setPosts(await listCommunityPosts());
+      const live = await listCommunityPosts();
+      const liveIds = new Set(live.map((p) => p.id));
+      const merged = [...live, ...SEED_POSTS.filter((s) => !liveIds.has(s.id))];
+      merged.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      setPosts(merged);
     } catch (e: any) {
+      setPosts(SEED_POSTS);
       toast.error(e?.message ?? "Could not load posts");
     } finally {
       setLoading(false);
     }
   };
+
 
   const submit = async () => {
     const text = body.trim();
