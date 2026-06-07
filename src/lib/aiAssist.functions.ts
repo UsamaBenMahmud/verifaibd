@@ -3,7 +3,7 @@
 // Falls back to a deterministic local template with verified BD official sources.
 import { createServerFn } from "@tanstack/react-start";
 
-const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent";
+const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent";
 
 export type Source = { title: string; url: string; type?: "law" | "news" | "gov" | "ngo" };
 export type GuidanceContact = { name: string; number: string; note?: string };
