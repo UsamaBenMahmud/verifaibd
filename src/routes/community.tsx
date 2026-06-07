@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { listCommunityPosts, createCommunityPost, supportPost, relativeTime, type CommunityPost } from "@/lib/communityApi";
 import { useLang, t } from "@/lib/i18n";
-import { TrendingSidebar } from "@/components/community/TrendingSidebar";
+
 
 export const Route = createFileRoute("/community")({
   head: () => ({ meta: [
@@ -68,13 +68,19 @@ function CommunityPage() {
   const load = async () => {
     setLoading(true);
     try {
-      setPosts(await listCommunityPosts());
+      const live = await listCommunityPosts();
+      const liveIds = new Set(live.map((p) => p.id));
+      const merged = [...live, ...SEED_POSTS.filter((s) => !liveIds.has(s.id))];
+      merged.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      setPosts(merged);
     } catch (e: any) {
+      setPosts(SEED_POSTS);
       toast.error(e?.message ?? "Could not load posts");
     } finally {
       setLoading(false);
     }
   };
+
 
   const submit = async () => {
     const text = body.trim();
@@ -97,6 +103,7 @@ function CommunityPage() {
   const onSupport = async (p: CommunityPost) => {
     const next = p.support_count + 1;
     setPosts((cur) => cur.map((x) => (x.id === p.id ? { ...x, support_count: next } : x)));
+    if (p.id.startsWith("seed-")) return;
     try {
       await supportPost(p.id, p.support_count);
     } catch (e: any) {
@@ -104,6 +111,7 @@ function CommunityPage() {
       toast.error("Could not register support");
     }
   };
+
 
   const trending = (() => {
     const counts = new Map<string, number>();

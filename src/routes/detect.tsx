@@ -9,6 +9,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { CameraRecorder } from "@/components/detect/CameraRecorder";
 import { ReportDialog } from "@/components/detect/ReportDialog";
 import { generateAnalysisPDF } from "@/lib/generatePdf";
+import { DetectionResults } from "@/components/detect/DetectionResults";
+import { ForensicExplainer } from "@/components/detect/ForensicExplainer";
 
 
 
@@ -575,7 +577,17 @@ function Results({ result, lang, preview, onReset, showAbout, setShowAbout, show
         )}
       </div>
 
+
+      {/* Storyboard + Forensic Explanation */}
+      <DetectionResults result={result} onPdf={downloadPDF} />
+      <ForensicExplainer
+        trust={result.score}
+        m1={result.modelResults?.[0]?.score ?? result.score}
+        m2={result.modelResults?.[1]?.score ?? result.modelResults?.[0]?.score ?? result.score}
+      />
+
       </div>
+
 
       {/* Actions */}
       <div className="glass rounded-2xl p-5 flex flex-wrap gap-3">
