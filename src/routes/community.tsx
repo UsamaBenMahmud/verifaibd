@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { listCommunityPosts, createCommunityPost, supportPost, relativeTime, type CommunityPost } from "@/lib/communityApi";
 import { useLang, t } from "@/lib/i18n";
-import { TrendingSidebar } from "@/components/community/TrendingSidebar";
+
 
 export const Route = createFileRoute("/community")({
   head: () => ({ meta: [
