@@ -574,10 +574,18 @@ function Results({ result, lang, preview, onReset, showAbout, setShowAbout, show
               </table>
             </div>
           </div>
-        )}
       </div>
 
+      {/* Storyboard + Forensic Explanation */}
+      <DetectionResults result={result} onPdf={downloadPDF} />
+      <ForensicExplainer
+        trust={result.score}
+        m1={result.modelResults?.[0]?.score ?? result.score}
+        m2={result.modelResults?.[1]?.score ?? result.modelResults?.[0]?.score ?? result.score}
+      />
+
       </div>
+
 
       {/* Actions */}
       <div className="glass rounded-2xl p-5 flex flex-wrap gap-3">
