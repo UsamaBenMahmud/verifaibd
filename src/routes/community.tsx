@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Send, Heart, TrendingUp, Users } from "lucide-react";
+import { Send, Heart, TrendingUp, Users, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { listCommunityPosts, createCommunityPost, supportPost, relativeTime, type CommunityPost } from "@/lib/communityApi";
 import { useLang, t } from "@/lib/i18n";
+import { TrendingSidebar } from "@/components/community/TrendingSidebar";
 
 export const Route = createFileRoute("/community")({
   head: () => ({ meta: [
@@ -17,6 +18,33 @@ export const Route = createFileRoute("/community")({
 });
 
 const TAG_OPTIONS = ["Harassment", "Political", "NCII", "Financial Fraud", "Other"];
+
+const SEED_POSTS: CommunityPost[] = [
+  { id: "seed-1", user_id: null, username_anon: "User_BD_7823",
+    body: "আমার বসের ভয়েস ক্লোন করে হোয়াটসঅ্যাপে অডিও পাঠানো হয়েছিল এবং ৳২,৪০,০০০ ট্রান্সফার হয়। কিভাবে রিপোর্ট করব? Someone cloned my boss's voice on WhatsApp and transferred ৳2,40,000 from our office account. How do I report this?",
+    tags: ["VoiceClone", "FinancialFraud"], support_count: 47,
+    created_at: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString() },
+  { id: "seed-2", user_id: null, username_anon: "User_BD_4421",
+    body: "Submitted a fake politician video to VerifAI — got 8/100 trust score = DEEPFAKE confirmed. Shared the PDF report with our local journalist. People need to see the evidence, not just words.",
+    tags: ["PoliticalDeepfake", "Detection"], support_count: 89,
+    created_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString() },
+  { id: "seed-3", user_id: null, username_anon: "User_BD_9102",
+    body: "My sister was a victim of NCII synthetic content. Cyber Crime Unit (02-9512382) was helpful. Advice: screenshot everything BEFORE reporting — URLs, timestamps, account names. Pornography Control Act 2012 Section 8 applies directly.",
+    tags: ["NCII", "CyberLaw"], support_count: 134,
+    created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString() },
+  { id: "seed-4", user_id: null, username_anon: "User_BD_3367",
+    body: "As a journalist I now verify every video with VerifAI before publishing. Last month it stopped us from airing a fabricated rally clip. The 6-second result is fast enough for breaking news.",
+    tags: ["Awareness", "Journalism"], support_count: 62,
+    created_at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString() },
+  { id: "seed-5", user_id: null, username_anon: "User_BD_5514",
+    body: "Can VerifAI detect AI voice clones WITHOUT a face? WhatsApp voice scams are huge in Bangladesh — people are tricked by cloned voices of their relatives asking for emergency money.",
+    tags: ["VoiceClone", "FinancialFraud"], support_count: 38,
+    created_at: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString() },
+  { id: "seed-6", user_id: null, username_anon: "User_BD_8891",
+    body: "Bangladesh Cyber Security Act 2023 §25 and §29 directly criminalize AI-generated false content. Penalty: up to 7 years + BDT 25 lakh fine. Screenshot and share this widely.",
+    tags: ["CyberLaw", "Bangladesh"], support_count: 201,
+    created_at: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString() },
+];
 
 function CommunityPage() {
   const { lang } = useLang();

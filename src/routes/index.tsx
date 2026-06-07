@@ -8,7 +8,8 @@ import { useLang, t } from "@/lib/i18n";
 import { trendingDeepfakes } from "@/lib/mockData";
 import { bumpAndGetLiveStats } from "@/lib/localStore";
 import { useCountUp } from "@/lib/useCountUp";
-import { NewsFeed } from "@/components/dashboard/NewsFeed";
+import { NewsCards } from "@/components/home/NewsCards";
+import { AiStack } from "@/components/home/AiStack";
 import { NewsTicker } from "@/components/home/NewsTicker";
 import { LiveActivity } from "@/components/home/LiveActivity";
 import { DemoWidget } from "@/components/home/DemoWidget";
@@ -247,9 +248,9 @@ function Home() {
             </table>
           </div>
         </div>
-        <div className="mt-8 grid lg:grid-cols-2 gap-6">
+        <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
           <LiveActivity />
-          <NewsFeed />
+          <NewsCards />
         </div>
       </section>
 
@@ -297,6 +298,8 @@ function Home() {
         </div>
       </section>
 
+      {/* OUR AI STACK */}
+      <AiStack />
     </>
   );
 }
