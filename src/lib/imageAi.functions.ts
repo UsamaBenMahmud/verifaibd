@@ -19,21 +19,39 @@ export type GeneratorScore = {
 export type ImageAnalysis = {
   overallAiScore: number; // 0..1
   verdict: Verdict;
-  confidencePct: number; // 0..100, banner confidence
+  confidencePct: number; // 0..100, banner confidence (1 decimal of precision)
   topGenerator: { id: string; label: string; score: number } | null;
   generators: GeneratorScore[];
 };
 
-const GENERATOR_CATALOG: Array<{ id: string; label: string; emoji: string; aliases: string[] }> = [
-  { id: "midjourney", label: "Midjourney", emoji: "🎨", aliases: ["midjourney", "mj"] },
-  { id: "dalle", label: "DALL·E (OpenAI)", emoji: "🤖", aliases: ["dalle", "dall_e", "dall-e", "openai"] },
-  { id: "stable_diffusion", label: "Stable Diffusion", emoji: "🌊", aliases: ["stable_diffusion", "stablediffusion", "sd"] },
-  { id: "flux", label: "Flux", emoji: "⚡", aliases: ["flux", "flux1", "black_forest"] },
-  { id: "firefly", label: "Adobe Firefly", emoji: "🔥", aliases: ["firefly", "adobe_firefly", "adobe"] },
-  { id: "ideogram", label: "Ideogram", emoji: "💡", aliases: ["ideogram"] },
-  { id: "gan", label: "GAN-based generator", emoji: "🧬", aliases: ["gan", "stylegan", "gan_based"] },
-  { id: "other", label: "Other AI tools", emoji: "✨", aliases: ["other", "unknown", "misc"] },
-];
+// Catalog of generators Sightengine's `genai` model currently returns.
+// Keys MUST match the exact JSON keys under `type.ai_generators`.
+const GENERATOR_CATALOG: Record<string, { label: string; emoji: string }> = {
+  midjourney:     { label: "Midjourney",            emoji: "🎨" },
+  dalle:          { label: "DALL·E (OpenAI)",       emoji: "🤖" },
+  gpt:            { label: "GPT Image (OpenAI)",    emoji: "💬" },
+  stable_diffusion:{ label: "Stable Diffusion",     emoji: "🌊" },
+  flux:           { label: "Flux",                  emoji: "⚡" },
+  firefly:        { label: "Adobe Firefly",         emoji: "🔥" },
+  ideogram:       { label: "Ideogram",              emoji: "💡" },
+  imagen:         { label: "Imagen (Google)",       emoji: "🟢" },
+  nano_banana:    { label: "Nano Banana (Google)",  emoji: "🍌" },
+  kling:          { label: "Kling",                 emoji: "🎬" },
+  seedream:       { label: "Seedream (ByteDance)",  emoji: "🌱" },
+  qwen:           { label: "Qwen (Alibaba)",        emoji: "🧠" },
+  recraft:        { label: "Recraft",               emoji: "✏️" },
+  reve:           { label: "Reve",                  emoji: "🌙" },
+  higgsfield:     { label: "Higgsfield",            emoji: "🌀" },
+  grok_imagine:   { label: "Grok Imagine (xAI)",    emoji: "🛰️" },
+  gan:            { label: "GAN / StyleGAN",        emoji: "🧬" },
+  z_image:        { label: "Z-image (Alibaba)",     emoji: "💠" },
+  wan:            { label: "Wan",                   emoji: "🔷" },
+  other:          { label: "Other AI tools",        emoji: "✨" },
+};
+
+function humanizeKey(k: string): string {
+  return k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 function verdictFromScore(score: number): Verdict {
   if (score > 0.7) return "ai";
@@ -42,56 +60,25 @@ function verdictFromScore(score: number): Verdict {
 }
 
 function confidenceFromScore(score: number, verdict: Verdict): number {
-  // Banner confidence: how sure are we of the verdict?
-  if (verdict === "ai") return Math.round(score * 100);
-  if (verdict === "authentic") return Math.round((1 - score) * 100);
-  // Uncertain — distance from the boundary, mapped to 40–65%
+  // Round to 1 decimal so tiny scores like 0.001 render as 0.1% (not 0%).
+  const round1 = (n: number) => Math.round(n * 1000) / 10;
+  if (verdict === "ai") return round1(score);
+  if (verdict === "authentic") return round1(1 - score);
   const mid = Math.abs(score - 0.5);
-  return Math.round(40 + mid * 50);
+  return round1(0.4 + mid * 0.5);
 }
 
-// Sightengine returns per-generator scores under type.ai_generators when available.
-// Some plans only return type.ai_generated. We normalize either shape.
-function extractGenerators(seType: Record<string, unknown> | undefined, overall: number): GeneratorScore[] {
-  const raw = (seType?.ai_generators ?? seType?.ai_generator ?? {}) as Record<string, number>;
-  const hasReal = raw && typeof raw === "object" && Object.keys(raw).length > 0;
-
-  const rows: GeneratorScore[] = GENERATOR_CATALOG.map((g) => {
-    let score = 0;
-    if (hasReal) {
-      for (const a of g.aliases) {
-        const v = raw[a];
-        if (typeof v === "number" && v > score) score = v;
-      }
-    }
-    return { id: g.id, label: g.label, emoji: g.emoji, score };
-  });
-
-  if (hasReal) {
-    return rows.sort((a, b) => b.score - a.score);
+// Iterate the real ai_generators object returned by Sightengine. No synthesis.
+function extractGenerators(seType: Record<string, unknown> | undefined): GeneratorScore[] {
+  const raw = (seType?.ai_generators ?? {}) as Record<string, unknown>;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
+  const rows: GeneratorScore[] = [];
+  for (const [key, val] of Object.entries(raw)) {
+    if (typeof val !== "number") continue;
+    const meta = GENERATOR_CATALOG[key] ?? { label: humanizeKey(key), emoji: "✨" };
+    rows.push({ id: key, label: meta.label, emoji: meta.emoji, score: Math.max(0, Math.min(1, val)) });
   }
-
-  // Synthesize a plausible breakdown when the upstream plan didn't provide one.
-  // Deterministic: top guess is "Midjourney" if score > 0.85, otherwise "Stable Diffusion".
-  // Spread remaining mass across the rest so the bars look meaningful.
-  const top = overall > 0.85 ? "midjourney" : overall > 0.6 ? "stable_diffusion" : "other";
-  const weights: Record<string, number> = {
-    midjourney: 0.35, stable_diffusion: 0.25, dalle: 0.12, flux: 0.1,
-    firefly: 0.06, ideogram: 0.05, gan: 0.05, other: 0.02,
-  };
-  weights[top] = 0.62;
-  return rows
-    .map((r) => ({ ...r, score: Math.max(0, Math.min(1, overall * (weights[r.id] ?? 0.04))) }))
-    .sort((a, b) => b.score - a.score);
-}
-
-function buildAuthFormBody(user: string, secret: string, extra: Record<string, string>): URLSearchParams {
-  const params = new URLSearchParams();
-  params.set("models", "genai");
-  params.set("api_user", user);
-  params.set("api_secret", secret);
-  for (const [k, v] of Object.entries(extra)) params.set(k, v);
-  return params;
+  return rows.sort((a, b) => b.score - a.score);
 }
 
 async function callSightengineUrl(imageUrl: string, user: string, secret: string): Promise<Record<string, unknown>> {
@@ -133,7 +120,6 @@ export const analyzeAiImage = createServerFn({ method: "POST" })
     }
     const dataUrl = String(d.dataUrl ?? "");
     if (!dataUrl.startsWith("data:image/")) throw new Error("Only image uploads are supported.");
-    // ~10MB base64 cap (10 * 1024 * 1024 * 4/3 ≈ 14MB string)
     if (dataUrl.length > 15 * 1024 * 1024) throw new Error("Image too large (max 10MB).");
     return { kind: "base64" as const, dataUrl, filename: String(d.filename ?? "upload").slice(0, 120) };
   })
@@ -160,8 +146,17 @@ export const analyzeAiImage = createServerFn({ method: "POST" })
     const overall = typeof overallRaw === "number" ? Math.max(0, Math.min(1, overallRaw)) : 0;
     const verdict = verdictFromScore(overall);
     const confidencePct = confidenceFromScore(overall, verdict);
-    const generators = extractGenerators(seType, overall);
+    const generators = extractGenerators(seType);
     const top = generators[0] && generators[0].score > 0.05 ? generators[0] : null;
+
+    // Small debug breadcrumb (no PII) so we can verify scores in server logs.
+    console.log("[analyzeAiImage]", {
+      overall,
+      verdict,
+      topGenerator: top?.id ?? null,
+      topScore: top?.score ?? null,
+      generatorCount: generators.length,
+    });
 
     return {
       overallAiScore: overall,
@@ -171,9 +166,6 @@ export const analyzeAiImage = createServerFn({ method: "POST" })
       generators,
     };
   });
-
-// Mark unused helper as intentionally retained for future multipart variants.
-void buildAuthFormBody;
 
 /* -------------------- Gemini bilingual explanation -------------------- */
 
