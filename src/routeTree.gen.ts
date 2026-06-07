@@ -21,6 +21,7 @@ import { Route as HelpRouteImport } from './routes/help'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as DocsRouteImport } from './routes/docs'
+import { Route as DetectImageAiRouteImport } from './routes/detect-image-ai'
 import { Route as DetectRouteImport } from './routes/detect'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as CommunityRouteImport } from './routes/community'
@@ -89,6 +90,11 @@ const DocsRoute = DocsRouteImport.update({
   path: '/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DetectImageAiRoute = DetectImageAiRouteImport.update({
+  id: '/detect-image-ai',
+  path: '/detect-image-ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DetectRoute = DetectRouteImport.update({
   id: '/detect',
   path: '/detect',
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/community': typeof CommunityRoute
   '/dashboard': typeof DashboardRoute
   '/detect': typeof DetectRoute
+  '/detect-image-ai': typeof DetectImageAiRoute
   '/docs': typeof DocsRoute
   '/faq': typeof FaqRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -152,6 +159,7 @@ export interface FileRoutesByTo {
   '/community': typeof CommunityRoute
   '/dashboard': typeof DashboardRoute
   '/detect': typeof DetectRoute
+  '/detect-image-ai': typeof DetectImageAiRoute
   '/docs': typeof DocsRoute
   '/faq': typeof FaqRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -174,6 +182,7 @@ export interface FileRoutesById {
   '/community': typeof CommunityRoute
   '/dashboard': typeof DashboardRoute
   '/detect': typeof DetectRoute
+  '/detect-image-ai': typeof DetectImageAiRoute
   '/docs': typeof DocsRoute
   '/faq': typeof FaqRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -197,6 +206,7 @@ export interface FileRouteTypes {
     | '/community'
     | '/dashboard'
     | '/detect'
+    | '/detect-image-ai'
     | '/docs'
     | '/faq'
     | '/forgot-password'
@@ -218,6 +228,7 @@ export interface FileRouteTypes {
     | '/community'
     | '/dashboard'
     | '/detect'
+    | '/detect-image-ai'
     | '/docs'
     | '/faq'
     | '/forgot-password'
@@ -239,6 +250,7 @@ export interface FileRouteTypes {
     | '/community'
     | '/dashboard'
     | '/detect'
+    | '/detect-image-ai'
     | '/docs'
     | '/faq'
     | '/forgot-password'
@@ -261,6 +273,7 @@ export interface RootRouteChildren {
   CommunityRoute: typeof CommunityRoute
   DashboardRoute: typeof DashboardRoute
   DetectRoute: typeof DetectRoute
+  DetectImageAiRoute: typeof DetectImageAiRoute
   DocsRoute: typeof DocsRoute
   FaqRoute: typeof FaqRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
@@ -363,6 +376,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/detect-image-ai': {
+      id: '/detect-image-ai'
+      path: '/detect-image-ai'
+      fullPath: '/detect-image-ai'
+      preLoaderRoute: typeof DetectImageAiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/detect': {
       id: '/detect'
       path: '/detect'
@@ -421,6 +441,7 @@ const rootRouteChildren: RootRouteChildren = {
   CommunityRoute: CommunityRoute,
   DashboardRoute: DashboardRoute,
   DetectRoute: DetectRoute,
+  DetectImageAiRoute: DetectImageAiRoute,
   DocsRoute: DocsRoute,
   FaqRoute: FaqRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
@@ -439,13 +460,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
