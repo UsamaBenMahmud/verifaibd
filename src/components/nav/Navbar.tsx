@@ -10,6 +10,7 @@ import { AdminSessionTimer } from "@/components/nav/AdminSessionTimer";
 
 const desktopLinks = [
   { to: "/detect", label: "Detect" },
+  { to: "/detect-image-ai", label: "AI Image Check" },
   { to: "/dashboard", label: "Dashboard" },
   { to: "/laws", label: "Laws" },
   { to: "/community", label: "Community" },
@@ -17,6 +18,7 @@ const desktopLinks = [
 
 const drawerLinks = [
   { to: "/detect", label: "Detect" },
+  { to: "/detect-image-ai", label: "🆕 AI Image Check" },
   { to: "/dashboard", label: "Dashboard" },
   { to: "/laws", label: "Laws" },
   { to: "/community", label: "Community" },

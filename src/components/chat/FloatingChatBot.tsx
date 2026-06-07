@@ -23,6 +23,13 @@ export function FloatingChatBot() {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
   }, [msgs, open, busy]);
 
+  // Allow other components to programmatically open the chat panel.
+  useEffect(() => {
+    const handler = () => setOpen(true);
+    window.addEventListener("verifai:open-chat", handler);
+    return () => window.removeEventListener("verifai:open-chat", handler);
+  }, []);
+
   const send = async () => {
     const text = input.trim();
     if (!text || busy) return;
