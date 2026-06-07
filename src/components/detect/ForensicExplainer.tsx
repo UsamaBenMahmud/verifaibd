@@ -15,7 +15,7 @@ export function ForensicExplainer({ trust, m1, m2 }: { trust: number; m1: number
     let cancel = false;
     setBusy(true);
     ask({ data: { trust, m1, m2 } })
-      .then((r) => { if (!cancel) { setBn(r.bn); setEn(r.en); } })
+      .then((r: { bn: string; en: string }) => { if (!cancel) { setBn(r.bn); setEn(r.en); } })
       .catch((e: any) => { if (!cancel) setErr(e?.message ?? "Could not generate explanation"); })
       .finally(() => { if (!cancel) setBusy(false); });
     return () => { cancel = true; };
