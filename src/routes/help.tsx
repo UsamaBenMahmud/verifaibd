@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ChevronDown, Phone } from "lucide-react";
 import { useLang, t } from "@/lib/i18n";
 import { AiAssistant } from "@/components/help/AiAssistant";
+import { VictimAssistant } from "@/components/help/VictimAssistant";
 
 export const Route = createFileRoute("/help")({
   head: () => ({ meta: [
@@ -84,6 +85,10 @@ function HelpPage() {
         <a href="#faq" className="px-3 py-1.5 rounded-full border border-cyan/40 text-cyan hover:bg-cyan/10">{t("FAQ", "প্রশ্নোত্তর", lang)}</a>
         <Link to="/laws" className="px-3 py-1.5 rounded-full border border-cyan/40 text-cyan hover:bg-cyan/10">{t("Cyber Laws", "সাইবার আইন", lang)}</Link>
       </nav>
+
+      <div className="mt-8">
+        <VictimAssistant />
+      </div>
 
       <div className="mt-8">
         <AiAssistant />
