@@ -1,88 +1,99 @@
+## New page: /detect-image-ai (AI Image Detector)
 
-# VerifAI Targeted Upgrades
+A standalone route that lets users upload an image (or paste a URL), runs Sightengine's `genai` model to detect AI-generated images, breaks down likely generator (Midjourney / DALL-E / SD / Flux / Firefly / Ideogram / GAN / other), and uses Gemini to write a short bilingual (Bangla + English) explanation. Styling stays on-brand: dark navy `#0A192F` surface, electric blue `#00D4FF` accents, card surface `#161B22`, verdict colors red `#FF3860` / green `#00FF88` / amber `#FFB800`.
 
-Strictly additive/fix-only. No redesign. Keep dark navy `#0A192F` + electric blue `#00D4FF`. All Bangla text preserved. Gemini calls go through existing TanStack server functions (`src/lib/aiAssist.functions.ts` pattern) using the `GEMINI_API_KEY` secret — never hardcoded.
+### 1. Backend (TanStack server functions, not Supabase Edge Functions)
 
----
+`src/lib/imageAi.functions.ts` — two functions, both server-only, keys read inside `.handler()`:
 
-## FIX 1 — Navbar (`src/components/nav/Navbar.tsx`)
+- `analyzeAiImage` — input: `{ kind: "url", url: string } | { kind: "base64", dataUrl: string, filename?: string }`. Calls Sightengine `https://api.sightengine.com/1.0/check.json` with `models=genai`. For URL → GET with `url` param. For base64 → POST `multipart/form-data` with `media` (decoded from data URL). Reads `SIGHTENGINE_USER` / `SIGHTENGINE_SECRET` from `process.env`. Returns a normalized DTO:
+  ```ts
+  {
+    overallAiScore: number,           // 0..1 from response.type.ai_generated
+    verdict: "ai" | "authentic" | "uncertain",
+    confidencePct: number,            // 0..100 shown on banner
+    topGenerator: { id: string; label: string; score: number } | null,
+    generators: Array<{ id: string; label: string; emoji: string; score: number }>, // sorted desc, padded with 0s so all 8 rows render
+    raw: unknown,                     // for debug, not displayed
+  }
+  ```
+  Sightengine returns per-generator scores under `type.ai_generators.*` (midjourney, dalle, stable_diffusion, flux, firefly, ideogram, gan, other). The function maps those keys → labels/emojis.
 
-- Desktop links reduced to: **Detect, Dashboard, Laws, Community** + `🚨 Report` button + `Try Free →` CTA.
-- Remove FAQ/Docs/Scoring/Help from navbar (keep in footer).
-- Mobile: only logo + `☰`. Hamburger opens right-side full-height drawer (shadcn `Sheet`, `side="right"`) bg `#0A192F`, slide 250ms.
-- Drawer items: Detect, Dashboard, Laws, Community, 🚨 Report Rumor, Help, FAQ, then `Try Free →` button + top-right `✕`.
-- 48px tap targets, 18px white links.
+- `explainAiImage` — input: `{ overallAiScore: number; topGenerator: string | null; topScore: number; verdict: "ai"|"authentic"|"uncertain" }`. Calls Gemini (`GEMINI_API_KEY`, model `gemini-2.5-flash` to match existing `aiAssist.functions.ts`) with the prompt from the brief (one Bangla paragraph, one English paragraph, ≤80 words total, advice tuned to Bangladesh). Returns `{ bn: string; en: string }`.
 
-## FIX 2 — Homepage (`src/routes/index.tsx`)
+Both functions return plain DTOs (no streams/Responses), so `createServerFn` is the right primitive.
 
-**A. Live counters** — replace 0/0/0 with animated count-up using existing `useCountUp` hook: 1247 Scans, 389 Detected, 842 Users (2s rAF).
+### 2. New secrets needed
 
-**B. News Feed** — replace current broken `NewsFeed` with new `src/components/home/NewsCards.tsx`: 6 hardcoded cards (exact copy from request), 3-col desktop / 1-col mobile. Filter pills above: ALL · POLITICS · FINANCE · SPORTS · TECHNOLOGY · EDUCATION. Click filters visible cards. Each card: source badge + date + headline + category pill + Read → link.
+- `SIGHTENGINE_USER`
+- `SIGHTENGINE_SECRET`
 
-**C. Floating AI Chat** — new `src/components/chat/FloatingChatBot.tsx` mounted in `src/routes/__root.tsx` so it shows on every page. Circular electric blue 🤖 button fixed bottom-right 20px. Click → slide-up panel 350×500. Header "🤖 VerifAI Assistant" + "Powered by Gemini" badge + ✕. Scrollable messages (user bubbles right, AI bubbles left), input + Send. Starter message in Bangla+English. Wired to a new `chatAssistant` server function in `src/lib/aiAssist.functions.ts` using Gemini with the supplied system prompt.
+Will request via `secrets--add_secret` at the start of the build. `GEMINI_API_KEY` is already set.
 
-## FIX 3 — `/detect` Results Pipeline (`src/routes/detect.tsx`)
+### 3. Route file: `src/routes/detect-image-ai.tsx`
 
-Mode tabs already exist (Video/Image/Audio) — keep, ensure all three accept upload.
+States: `idle → analyzing → result | error`. Single card (`max-w-[600px] mx-auto`) on dark navy.
 
-After Run Analysis, run the existing 5-step `PipelineSteps` for ~4s, then auto-scroll to a new `DetectionResults` component (`src/components/detect/DetectionResults.tsx`) showing:
+- **Header**: title, English subtitle, Bangla subtitle, badge `Powered by Sightengine · Detects Midjourney, DALL-E, Stable Diffusion, Flux, Firefly & more`.
+- **Upload card** (idle): shadcn `Tabs` with two tabs — `📁 Upload File`, `🔗 Paste URL`.
+  - Upload tab: drag-and-drop zone (hooks into `onDragOver/onDrop` + hidden `<input type=file accept="image/jpeg,image/png,image/webp,image/gif">`). Validates ≤10MB. Shows 100×100 rounded thumbnail (object-URL), filename, formatted size.
+  - URL tab: text input + inline `Analyze →`.
+  - Below tabs: full-width `Analyze Image` button (52px, blue gradient, disabled until input ready), and privacy note.
+- **Processing animation**: 3 steps with spinner → green check, ~0.8s/1.2s/1.0s using `setTimeout`. The server call runs in parallel; results only render after the last step resolves AND the fetch completes.
+- **Result card** (replaces upload card with 0.4s fade-in):
+  - **A. Verdict banner**: color from `verdict`. Includes confidence %, `Most likely created by:` line when AI, Bangla line per brief.
+  - **B. Generator breakdown** (only when `verdict === "ai"`): 8 rows with emoji + label + CSS bar (`width: score*100%`). Top scorer = electric blue + ⭐ Most Likely badge; rest = muted grey.
+  - **C. What this means**: 3 bullets, copy switches on AI vs authentic (uncertain reuses AI copy with a softer lead).
+  - **D. Action buttons**: 
+    - `Download Detection Report` → reuses existing `src/lib/generatePdf.ts` (jsPDF already in deps); embeds thumbnail, verdict, confidence, generator table.
+    - `Report as Misinformation` → `<Link to="/submit-rumor" search={{ type: "ai-image" }}>`. Will add a small read of that search param in `submit-rumor.tsx` to preselect the type (single line change, no UI rework).
+    - `Analyze Another Image` → resets state.
+    - `Ask AI Assistant` → dispatches a `window` custom event `verifai:open-chat` that `FloatingChatBot` listens for (small addition to that component to open on event).
+  - **E. Gemini explanation card**: dark surface, 2px left border in electric blue. Loading spinner while `explainAiImage` runs (kicked off as soon as the Sightengine result arrives). Renders Bangla paragraph, divider, English paragraph. Badge: `Powered by Gemini`.
 
-- **Section A — Detection Path** (3 cols → 1 on mobile): Original Frames (6 placeholder boxes 2×3), Cropped Faces (red-tint 6 boxes), Analysis Output (mock player with CSS red bbox + `⚠ FAKE | 94.3%`).
-- **Section B — Dual Model Cards** (2 cols → stack): EfficientNet-B2 (PRIMARY, 91.2%, periocular GAN artifacts note, FF++/CelebDF v2) + ViT (ATTENTION, 96.8%, blink/asymmetry note).
-- **Section C — Final Verdict Banner**: full-width red bg, ⚠️ DEEPFAKE DETECTED, CRITICAL bar, Trust 6/100, Ensemble 94.0%, "47 frames · 3 faces", model breakdown. Green variant if authentic.
-- **Section D — Frame Table** (10 rows exactly as specified), horizontal scroll on mobile.
-- **Section E — Actions**: Download PDF (existing `generatePdf`), Submit to Community (link `/community`), View Legal Options (link `/laws`).
+All sections are mobile-responsive: card is `w-full` under `sm`, bars shrink text to `text-xs`, action buttons stack.
 
-**D. Gemini Forensic Explainer** — new component below results, calls new `explainVerdict` server function with the supplied prompt; renders Bangla then English in a card with loading spinner. "Powered by Google Gemini" badge.
+### 4. Navbar + mobile menu
 
-## FIX 4 — `/community` (`src/routes/community.tsx`)
+Edit `src/components/nav/Navbar.tsx`: insert `{ to: "/detect-image-ai", label: "AI Image Check" }` between Detect and Dashboard in both the desktop link array and the mobile `Sheet` drawer list. No other navbar changes.
 
-- Add 6 hardcoded seed posts (exact text from request) rendered immediately. Supabase posts render above; if empty, only seeds.
-- Top stats row: "847 posts this month · 62 countries · 1,247 incidents reported".
-- Desktop right sidebar (hidden mobile): 🔥 Trending list (#PoliticianDeepfake 142, #VoiceClone 87, #NCIIBangladesh 63, #FinancialFraud 41).
-- Below post input: "Posts are scanned by AI for harmful content before publishing."
+### 5. Homepage teaser (inside AI Stack section)
 
-## FIX 5 — `/help` AI Victim Assistant (`src/routes/help.tsx`)
+Edit `src/components/home/AiStack.tsx` to add a highlighted card at the top of that section:
+- Title `🆕 AI Image Detector`
+- English copy + Bangla copy from brief
+- `Try AI Image Detector →` button → `<Link to="/detect-image-ai">`
+- Uses existing card surface + electric-blue ring so it stands out without redesigning the section.
 
-New section above "5 Steps", below page header. Title "🤖 AI Victim Assistant — Get Personalized Guidance" + Gemini badge + subtitle. Textarea (4 rows) + Country dropdown (Bangladesh default, India, USA, UK, Other) + `🚀 Get AI Guidance` button.
+Nothing else on the homepage changes.
 
-On submit: spinner, then call new `victimGuidanceStructured` server function returning JSON `{immediate_steps, legal_options, contacts, evidence_tips}`. Render 4 icon sections (📋 ⚖️ 📞 🔒), clickable phone cards (109/999/02-9512382), then `📄 Download Advice as PDF` (reuse `generatePdf`). Keep all existing help content intact.
+### 6. Route tree
 
-## FIX 6 — `/submit-rumor` stats
+`src/routeTree.gen.ts` is auto-generated by the TanStack Router plugin. New route file alone is enough — the file will regenerate on build/dev with `/detect-image-ai` registered.
 
-Replace "0 this week · 0 verified · 0 confirmed deepfakes" with "47 this week · 31 verified · 28 confirmed deepfakes". One-line edit in `src/routes/submit-rumor.tsx`.
+### Files touched
 
-## FIX 7 — Mobile Responsiveness (global)
+Created:
+- `src/routes/detect-image-ai.tsx`
+- `src/lib/imageAi.functions.ts`
+- `src/components/detect-image/UploadCard.tsx`
+- `src/components/detect-image/ProcessingSteps.tsx`
+- `src/components/detect-image/ResultPanel.tsx`
+- `src/components/detect-image/GeneratorBars.tsx`
+- `src/components/detect-image/GeminiExplanation.tsx`
 
-Tailwind utility passes on:
-1. Hero h1: `text-[32px] md:text-[…]`; CTA buttons `flex-col md:flex-row`.
-2. Stats row: `grid-cols-1 md:grid-cols-3` centered.
-3. All card grids → `grid-cols-1` on mobile.
-4. Tables wrapped in `overflow-x-auto` div.
-5. Dual model cards: `flex-col md:flex-row`.
-6. Community sidebar `hidden lg:block`.
-7. Buttons `min-h-[44px]` on mobile.
-8. Footer `grid-cols-1 md:grid-cols-3`.
-9. Detect 3-col path stacks on mobile.
-10. Page sections `px-4` on mobile.
+Edited:
+- `src/components/nav/Navbar.tsx` (one nav item, desktop + mobile)
+- `src/components/home/AiStack.tsx` (add teaser card)
+- `src/components/chat/FloatingChatBot.tsx` (listen for `verifai:open-chat` event)
+- `src/routes/submit-rumor.tsx` (read `?type=ai-image` search param to preselect type)
 
-## FIX 8 — Homepage "Our AI Stack" section
+### Out of scope (won't touch)
 
-New `src/components/home/AiStack.tsx` placed between "Built for trust, not hype" and footer. Title + subtitle. 4 cards (2×2 mobile, 4×1 desktop) with exact icons/badges/copy: FaceForensics++ (📊 TRAINING DATA blue), CelebDF v2 (🎭 TRAINING DATA purple), EfficientNet-B2 (⚡ DETECTION MODEL green), ViT (🔬 DETECTION MODEL orange).
+Existing colors, fonts, copy on other pages, `/detect` flow, community, help, laws, navbar styling beyond the new link, AI Stack visuals beyond adding one card.
 
-Pipeline diagram below: Upload → Frame Split → Face Detect → EfficientNet-B2 → ViT → Ensemble → Trust Score. Flexbox with cyan arrows; vertical stack on mobile.
+### Verification before sign-off
 
----
-
-## Technical Notes
-
-- **Gemini**: all calls through `createServerFn` in `src/lib/aiAssist.functions.ts` reading `process.env.GEMINI_API_KEY`. No edge function needed (TanStack server fn already avoids CORS). Three new fns: `chatAssistant`, `explainVerdict`, `victimGuidanceStructured`.
-- **Floating chat** mounted once in `__root.tsx` so it appears on every route including auth pages.
-- **No deletions** of existing content — only replace dead placeholders and add new sections.
-- **No schema changes**, no migrations.
-
-## Files
-
-**Created**: `src/components/chat/FloatingChatBot.tsx`, `src/components/home/NewsCards.tsx`, `src/components/home/AiStack.tsx`, `src/components/detect/DetectionResults.tsx`, `src/components/detect/ForensicExplainer.tsx`, `src/components/help/VictimAssistant.tsx`, `src/components/community/TrendingSidebar.tsx`.
-
-**Edited**: `src/components/nav/Navbar.tsx`, `src/components/nav/Footer.tsx` (mobile cols), `src/routes/__root.tsx` (mount chatbot), `src/routes/index.tsx` (counters, news swap, AI Stack), `src/routes/detect.tsx` (wire results + explainer), `src/routes/community.tsx` (seeds, stats, sidebar, mod note), `src/routes/help.tsx` (victim assistant), `src/routes/submit-rumor.tsx` (stats), `src/lib/aiAssist.functions.ts` (3 new fns).
+- Hit `/detect-image-ai` in preview with a sample URL → verify processing animation → result card → Gemini paragraphs render.
+- Verify navbar shows new link on desktop and inside the mobile drawer.
+- Confirm `Report as Misinformation` lands on `/submit-rumor` with type preselected.
