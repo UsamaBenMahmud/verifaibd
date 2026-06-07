@@ -574,7 +574,9 @@ function Results({ result, lang, preview, onReset, showAbout, setShowAbout, show
               </table>
             </div>
           </div>
+        )}
       </div>
+
 
       {/* Storyboard + Forensic Explanation */}
       <DetectionResults result={result} onPdf={downloadPDF} />
