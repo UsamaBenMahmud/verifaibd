@@ -103,6 +103,7 @@ function CommunityPage() {
   const onSupport = async (p: CommunityPost) => {
     const next = p.support_count + 1;
     setPosts((cur) => cur.map((x) => (x.id === p.id ? { ...x, support_count: next } : x)));
+    if (p.id.startsWith("seed-")) return;
     try {
       await supportPost(p.id, p.support_count);
     } catch (e: any) {
@@ -110,6 +111,7 @@ function CommunityPage() {
       toast.error("Could not register support");
     }
   };
+
 
   const trending = (() => {
     const counts = new Map<string, number>();
