@@ -3,7 +3,11 @@
 // Falls back to a deterministic local template with verified BD official sources.
 import { createServerFn } from "@tanstack/react-start";
 
-const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent";
+const GEMINI_MODELS = ["gemini-2.0-flash", "gemini-1.5-flash"];
+
+function geminiUrl(model: string) {
+  return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+}
 
 export type Source = { title: string; url: string; type?: "law" | "news" | "gov" | "ngo" };
 export type GuidanceContact = { name: string; number: string; note?: string };
@@ -92,7 +96,7 @@ async function callGeminiJson(userPrompt: string, system: string): Promise<strin
       responseMimeType: "application/json",
     },
   };
-  const res = await fetch(`${GEMINI_URL}?key=${key}`, {
+  const res = await fetch(`${geminiUrl(GEMINI_MODELS[0])}?key=${key}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -190,14 +194,51 @@ async function callGeminiText(history: ChatTurn[], system: string): Promise<stri
     contents,
     generationConfig: { temperature: 0.6, maxOutputTokens: 400 },
   };
-  const res = await fetch(`${GEMINI_URL}?key=${key}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error(`Gemini ${res.status}`);
-  const j = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
-  return j.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ?? "";
+  let lastError = "Gemini unavailable";
+  for (const model of GEMINI_MODELS) {
+    const res = await fetch(`${geminiUrl(model)}?key=${key}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(() => "");
+      lastError = `Gemini ${model} ${res.status}: ${txt.slice(0, 180)}`;
+      if (res.status !== 429) break;
+      continue;
+    }
+    const j = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+    return j.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ?? "";
+  }
+  throw new Error(lastError);
+}
+
+function fallbackChatReply(text: string): string {
+  const q = text.toLowerCase();
+  const isBangla = /[\u0980-\u09FF]/.test(text);
+  const isCrisis = /(victim|blackmail|threat|nude|intimate|abuse|suicide|help me|ভুক্তভোগী|ব্ল্যাকমেইল|হুমকি|অন্তরঙ্গ|আত্মহত্যা)/i.test(text);
+
+  if (isCrisis) {
+    return isBangla
+      ? "প্রথমে প্রমাণ সংরক্ষণ করুন: URL, স্ক্রিনশট, সময়, অ্যাকাউন্ট নাম। কনটেন্ট মুছবেন না। প্ল্যাটফর্মে রিপোর্ট করুন এবং জরুরি হলে ৯৯৯, নারী হেল্পলাইন ১০৯, বা সাইবার ক্রাইম ইউনিট ০২-৯৫১২৩৮২-এ যোগাযোগ করুন।"
+      : "First preserve evidence: URLs, screenshots, timestamps, and account names. Don’t delete the original file. Report it on the platform, and for urgent help contact Emergency 999, Women Helpline 109, or Cyber Crime Unit 02-9512382.";
+  }
+
+  if (q.includes("deepfake") || q.includes("ডিপফেক")) {
+    return isBangla
+      ? "ডিপফেক হলো AI দিয়ে তৈরি বা পরিবর্তিত ছবি, ভিডিও বা অডিও যেখানে কাউকে এমন কিছু বলতে বা করতে দেখানো হয় যা তিনি আসলে করেননি। সাধারণ লক্ষণ: অস্বাভাবিক চোখের পলক, ঠোঁট-শব্দ মিল না থাকা, ত্বকের অতিরিক্ত মসৃণতা, আলো/ছায়ার অসঙ্গতি, এবং অডিওতে রোবটিক টোন। সন্দেহ হলে VerifAI Detect-এ আপলোড করে স্কোর দেখুন।"
+      : "A deepfake is AI-generated or AI-manipulated image, video, or audio that makes a person appear to say or do something they never did. Warning signs include odd blinking, lip-sync mismatch, overly smooth skin, inconsistent lighting/shadows, and robotic or unnatural voice patterns. If you’re unsure, upload it to VerifAI Detect for a trust score.";
+  }
+
+  if (q.includes("law") || q.includes("legal") || q.includes("আইন")) {
+    return isBangla
+      ? "বাংলাদেশে ডিপফেক/AI-ভিত্তিক মিথ্যা বা ক্ষতিকর কনটেন্টের ক্ষেত্রে Cyber Security Act 2023 এবং অন্তরঙ্গ/অশ্লীল কনটেন্টে Pornography Control Act 2012 প্রযোজ্য হতে পারে। প্রমাণসহ সাইবার ক্রাইম ইউনিটে রিপোর্ট করুন। আনুষ্ঠানিক আইনি পরামর্শের জন্য আইনজীবীর সাথে কথা বলুন।"
+      : "In Bangladesh, harmful AI-generated false content may fall under the Cyber Security Act 2023, and non-consensual intimate content may fall under the Pornography Control Act 2012. Preserve evidence and report to the Cyber Crime Unit. For formal legal advice, consult a licensed lawyer.";
+  }
+
+  return isBangla
+    ? "আমি VerifAI সহকারী। ডিপফেক কী, কীভাবে শনাক্ত করবেন, বাংলাদেশি সাইবার আইন, অথবা ভুক্তভোগী হলে কী করবেন — এসব বিষয়ে প্রশ্ন করুন।"
+    : "I’m the VerifAI assistant. Ask me about what deepfakes are, how to detect them, Bangladesh cyber laws, or what to do if someone becomes a victim.";
 }
 
 export const chatAssistant = createServerFn({ method: "POST" })
@@ -220,12 +261,7 @@ export const chatAssistant = createServerFn({ method: "POST" })
     } catch (err) {
       console.error("[chatAssistant] fallback:", err);
       const last = data.history[data.history.length - 1]?.text ?? "";
-      const isBangla = /[\u0980-\u09FF]/.test(last);
-      return {
-        reply: isBangla
-          ? "আমি এখন উত্তর দিতে পারছি না। জরুরি প্রয়োজনে: নারী হেল্পলাইন ১০৯, জরুরি ৯৯৯, সাইবার ক্রাইম ইউনিট ০২-৯৫১২৩৮২।"
-          : "I can't respond right now. For urgent help: Women Helpline 109, Emergency 999, Cyber Crime Unit 02-9512382.",
-      };
+      return { reply: fallbackChatReply(last) };
     }
   });
 
