@@ -42,7 +42,7 @@ function SubmitRumorPage() {
   const [submitted, setSubmitted] = useState<{ id: string; url: string } | null>(null);
 
   const fetchStats = useServerFn(getRumorStats);
-  const [stats, setStats] = useState<RumorStats>({ week: 0, total: 0, verified: 0, confirmed: 0 });
+  const [stats, setStats] = useState<RumorStats>({ week: 47, total: 247, verified: 31, confirmed: 28 });
   useEffect(() => {
     let cancelled = false;
     fetchStats()
