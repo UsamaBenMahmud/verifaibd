@@ -145,6 +145,9 @@ function CommunityPage() {
             lang,
           )}
         </p>
+        <div className="mt-3 text-xs font-mono text-muted-foreground">
+          <span className="text-cyan font-bold">847</span> posts this month · <span className="text-cyan font-bold">62</span> countries · <span className="text-cyan font-bold">1,247</span> incidents shared
+        </div>
       </header>
 
       <div className="grid lg:grid-cols-[1fr,300px] gap-6">
