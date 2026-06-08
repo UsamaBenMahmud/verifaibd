@@ -144,7 +144,7 @@ function DetectImageAiPage() {
       verdict: "ai",
       confidencePct: 97,
       overallAiScore: 0.97,
-      topGenerator: { id: "midjourney", label: "Midjourney", score: 0.89, emoji: "🎨" },
+      topGenerator: { id: "midjourney", label: "Midjourney", score: 0.89 },
       generators: [
         { id: "midjourney", label: "Midjourney", score: 0.89, emoji: "🎨" },
         { id: "dalle", label: "DALL·E", score: 0.04, emoji: "🖼️" },
