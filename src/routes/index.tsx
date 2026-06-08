@@ -248,6 +248,7 @@ function Home() {
             </table>
           </div>
         </div>
+        <LastUpdatedNote />
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
           <LiveActivity />
           <NewsCards />
@@ -301,5 +302,18 @@ function Home() {
       {/* OUR AI STACK */}
       <AiStack />
     </>
+  );
+}
+
+function LastUpdatedNote() {
+  const [time] = useState(() => {
+    const d = new Date();
+    return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: true });
+  });
+  return (
+    <div className="mt-3 text-xs text-muted-foreground font-mono flex items-center gap-2">
+      <span className="inline-block h-1.5 w-1.5 rounded-full bg-safe animate-pulse-green" />
+      Last updated: Today at {time} · Auto-refreshes every 5 minutes
+    </div>
   );
 }

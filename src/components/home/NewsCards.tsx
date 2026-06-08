@@ -2,19 +2,19 @@
 import { useState } from "react";
 import { Newspaper, ExternalLink } from "lucide-react";
 
-type Cat = "POLITICS" | "FINANCE" | "SPORTS" | "TECHNOLOGY" | "EDUCATION";
+type Cat = "POLITICS" | "FINANCE" | "SPORTS" | "TECHNOLOGY";
 type Card = { title: string; source: string; date: string; cat: Cat; icon: string; url: string };
 
 const CARDS: Card[] = [
-  { title: "Biden AI Voice Clone Used in NH Robocalls", source: "BBC", date: "Jan 2024", cat: "POLITICS", icon: "🏛", url: "https://www.bbc.com/news/world-us-canada-68064247" },
-  { title: "Hong Kong Worker Loses $25M in AI Video Call Scam", source: "CNN", date: "Feb 2024", cat: "FINANCE", icon: "💰", url: "https://edition.cnn.com/2024/02/04/asia/deepfake-cfo-scam-hong-kong-intl-hnk/index.html" },
-  { title: "Taylor Swift Deepfake Images Spread on X", source: "Guardian", date: "Jan 2024", cat: "TECHNOLOGY", icon: "💻", url: "https://www.theguardian.com/technology/2024/jan/26/taylor-swift-deepfake-x-twitter" },
-  { title: "Bangladesh MP Deepfake Video Goes Viral Before Election", source: "Prothom Alo", date: "2024", cat: "POLITICS", icon: "🏛", url: "https://en.prothomalo.com/bangladesh" },
-  { title: "Fake Messi Crypto Endorsement Circulates on WhatsApp", source: "ESPN", date: "2024", cat: "SPORTS", icon: "⚽", url: "https://www.espn.com/" },
-  { title: "AI-Generated Teacher Abuse Video Shocks Spanish School", source: "El País", date: "2024", cat: "EDUCATION", icon: "📚", url: "https://english.elpais.com/" },
+  { title: "Biden AI Voice Clone Used in New Hampshire Primary Robocalls", source: "BBC", date: "Jan 22, 2024", cat: "POLITICS", icon: "🏛", url: "https://www.bbc.com/news/world-us-canada-68064247" },
+  { title: "Hong Kong Finance Worker Loses $25M in AI Video Call Scam", source: "CNN", date: "Feb 4, 2024", cat: "FINANCE", icon: "💰", url: "https://edition.cnn.com/2024/02/04/asia/deepfake-cfo-scam-hong-kong-intl-hnk/index.html" },
+  { title: "Taylor Swift Deepfake Images Flood X (Twitter) Before Super Bowl", source: "The Guardian", date: "Jan 26, 2024", cat: "TECHNOLOGY", icon: "💻", url: "https://www.theguardian.com/technology/2024/jan/26/taylor-swift-deepfake-x-twitter" },
+  { title: "South Korea Deepfake Porn Crisis: Thousands of Victims in Telegram Channels", source: "Reuters", date: "Sep 2, 2024", cat: "TECHNOLOGY", icon: "💻", url: "https://www.reuters.com/technology/south-korea-deepfake-porn-2024-09-02" },
+  { title: "Fake Lionel Messi Crypto Endorsement Video Circulates on WhatsApp", source: "ESPN", date: "Mar 2024", cat: "SPORTS", icon: "⚽", url: "https://www.espn.com/" },
+  { title: "Fake Zelensky Surrender Video Broadcast on Ukrainian TV", source: "AP News", date: "Mar 2022", cat: "POLITICS", icon: "🏛", url: "https://apnews.com/article/russia-ukraine-zelenskyy-fake-video-surrender" },
 ];
 
-const FILTERS: Array<"ALL" | Cat> = ["ALL", "POLITICS", "FINANCE", "SPORTS", "TECHNOLOGY", "EDUCATION"];
+const FILTERS: Array<"ALL" | Cat> = ["ALL", "POLITICS", "FINANCE", "SPORTS", "TECHNOLOGY"];
 
 export function NewsCards() {
   const [f, setF] = useState<"ALL" | Cat>("ALL");
@@ -30,7 +30,7 @@ export function NewsCards() {
             <button
               key={c}
               onClick={() => setF(c)}
-              className={`text-[10px] uppercase tracking-widest font-mono px-2 py-1 rounded border transition min-h-[28px] ${f === c ? "border-cyan bg-cyan/15 text-cyan" : "border-[color:var(--border)] text-muted-foreground hover:border-cyan/40"}`}
+              className={`text-[10px] uppercase tracking-widest font-mono px-2.5 py-1 rounded-full border transition min-h-[28px] ${f === c ? "border-cyan bg-cyan/15 text-cyan" : "border-[color:var(--border)] text-muted-foreground hover:border-cyan/40"}`}
             >
               {c}
             </button>
@@ -51,7 +51,7 @@ export function NewsCards() {
               <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-cyan/40 text-cyan">{n.icon} {n.cat}</span>
             </div>
             <div className="text-sm font-semibold leading-snug">{n.title}</div>
-            <div className="mt-3 text-xs text-cyan inline-flex items-center gap-1">Read <ExternalLink className="h-3 w-3" /></div>
+            <div className="mt-3 text-xs text-cyan inline-flex items-center gap-1">Read → <ExternalLink className="h-3 w-3" /></div>
           </a>
         ))}
       </div>
