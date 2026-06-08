@@ -12,19 +12,17 @@ const desktopLinks = [
   { to: "/detect", label: "Detect" },
   { to: "/detect-image-ai", label: "AI Image Check" },
   { to: "/dashboard", label: "Dashboard" },
-  { to: "/laws", label: "Laws" },
   { to: "/community", label: "Community" },
+  { to: "/laws", label: "Laws" },
 ] as const;
 
 const drawerLinks = [
   { to: "/detect", label: "Detect" },
-  { to: "/detect-image-ai", label: "🆕 AI Image Check" },
+  { to: "/detect-image-ai", label: "AI Image Check" },
   { to: "/dashboard", label: "Dashboard" },
-  { to: "/laws", label: "Laws" },
   { to: "/community", label: "Community" },
+  { to: "/laws", label: "Laws" },
   { to: "/submit-rumor", label: "🚨 Report Rumor", danger: true },
-  { to: "/help", label: "Help" },
-  { to: "/faq", label: "FAQ" },
 ] as const;
 
 export function Navbar() {
