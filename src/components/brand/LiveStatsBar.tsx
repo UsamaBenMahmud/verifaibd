@@ -1,16 +1,9 @@
-import { useEffect, useState } from "react";
-import { bumpAndGetLiveStats } from "@/lib/localStore";
 import { useCountUp } from "@/lib/useCountUp";
 
 export function LiveStatsBar() {
-  const [stats, setStats] = useState(() => bumpAndGetLiveStats());
-  useEffect(() => {
-    const id = setInterval(() => setStats(bumpAndGetLiveStats()), 5000);
-    return () => clearInterval(id);
-  }, []);
-  const scans = useCountUp(stats.analyses);
-  const detected = useCountUp(stats.deepfakes);
-  const users = useCountUp(stats.citizens);
+  const scans = useCountUp(1247, 2000);
+  const detected = useCountUp(389, 2000);
+  const users = useCountUp(842, 2000);
   return (
     <div className="mt-8 grid grid-cols-3 gap-4 max-w-md">
       <Stat label="Scans" value={scans} />
