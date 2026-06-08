@@ -129,6 +129,40 @@ function DetectImageAiPage() {
     setStage("idle"); setStepIdx(0); setTab("upload");
   };
 
+  const runDemo = async () => {
+    setStage("analyzing");
+    setStepIdx(0);
+    setResult(null);
+    setExplanation(null);
+    setErrorMsg(null);
+    for (let i = 0; i < STEPS.length; i++) {
+      setStepIdx(i);
+      await new Promise((r) => setTimeout(r, STEPS[i].ms));
+    }
+    setStepIdx(STEPS.length);
+    const demo: ImageAnalysis = {
+      verdict: "ai",
+      confidencePct: 97,
+      overallAiScore: 0.97,
+      topGenerator: { id: "midjourney", label: "Midjourney", score: 0.89 },
+      generators: [
+        { id: "midjourney", label: "Midjourney", score: 0.89, emoji: "🎨" },
+        { id: "dalle", label: "DALL·E", score: 0.04, emoji: "🖼️" },
+        { id: "sd", label: "Stable Diffusion", score: 0.03, emoji: "🌀" },
+        { id: "flux", label: "Flux", score: 0.02, emoji: "⚡" },
+        { id: "firefly", label: "Adobe Firefly", score: 0.01, emoji: "🔥" },
+        { id: "gan", label: "GAN (other)", score: 0.01, emoji: "🧬" },
+      ],
+    } as ImageAnalysis;
+    setResult(demo);
+    setStage("result");
+    setExplanation({
+      bn: "এই ছবিটি প্রায় নিশ্চিতভাবে AI দিয়ে তৈরি, সম্ভবত Midjourney মডেল ব্যবহার করে (৮৯% মিল)। ত্বকের অতিরিক্ত মসৃণতা, প্রতিসম আলো এবং পটভূমির অস্বাভাবিক প্যাটার্ন নির্দেশ করে এটি একটি জেনারেটেড ছবি।",
+      en: "This image is almost certainly AI-generated, most likely created with Midjourney (89% signature match). Tell-tale signs include over-smooth skin texture, perfectly symmetric lighting, and subtle artifacting in the background — classic Midjourney v6 fingerprints.",
+    });
+  };
+
+
   const downloadReport = async () => {
     if (!result) return;
     try {
@@ -257,6 +291,14 @@ function DetectImageAiPage() {
             >
               🔍 Analyze Image
             </button>
+
+            <button
+              onClick={runDemo}
+              className="mt-2 w-full rounded-lg border border-cyan/50 text-cyan font-semibold text-sm py-2.5 hover:bg-cyan/10 transition"
+            >
+              ▶ Try Demo (no upload needed)
+            </button>
+
 
             <p className="mt-3 text-center text-xs text-muted-foreground">
               🔒 Images are analyzed and immediately discarded. Never stored.

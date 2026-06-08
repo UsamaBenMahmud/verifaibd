@@ -201,13 +201,20 @@ function CommunityPage() {
 
           {/* Feed */}
           <div className="mt-6 space-y-3">
+            {tagFilter && (
+              <div className="flex items-center justify-between rounded-md border border-cyan/30 bg-cyan/5 px-3 py-2 text-xs">
+                <span>Filtering by <span className="text-cyan font-bold">#{tagFilter}</span> · {visiblePosts.length} posts</span>
+                <button onClick={() => setTagFilter(null)} className="text-cyan hover:underline">Clear ✕</button>
+              </div>
+            )}
             {loading && <div className="text-sm text-muted-foreground">Loading…</div>}
-            {!loading && posts.length === 0 && (
+            {!loading && visiblePosts.length === 0 && (
               <div className="glass rounded-xl p-6 text-sm text-muted-foreground text-center">
                 {t("Be the first to share.", "প্রথম শেয়ার করুন।", lang)}
               </div>
             )}
-            {posts.map((p) => (
+            {visiblePosts.map((p) => (
+
               <article key={p.id} className="glass rounded-xl p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -245,15 +252,19 @@ function CommunityPage() {
         <aside className="space-y-4">
           <div className="glass rounded-xl p-4">
             <h3 className="font-display font-semibold text-sm flex items-center gap-2"><TrendingUp className="h-4 w-4 text-cyan" /> {t("Trending tags", "ট্রেন্ডিং ট্যাগ", lang)}</h3>
-            <div className="mt-3 space-y-1.5 text-sm">
+            <div className="mt-3 flex flex-wrap gap-1.5">
               {trending.length === 0 && <div className="text-xs text-muted-foreground">No tags yet.</div>}
               {trending.map(([tg, n]) => (
-                <div key={tg} className="flex items-center justify-between">
-                  <span className="text-cyan">#{tg}</span>
-                  <span className="text-xs font-mono text-muted-foreground">{n}</span>
-                </div>
+                <button
+                  key={tg}
+                  onClick={() => setTagFilter(tagFilter === tg ? null : tg)}
+                  className={`rounded-full border px-2.5 py-1 text-xs transition ${tagFilter === tg ? "border-cyan bg-cyan/15 text-cyan" : "border-[color:var(--border)] text-cyan/80 hover:border-cyan/50"}`}
+                >
+                  #{tg} <span className="font-mono text-muted-foreground">{n}</span>
+                </button>
               ))}
             </div>
+
           </div>
           <div className="glass rounded-xl p-4">
             <h3 className="font-display font-semibold text-sm">{t("Need urgent help?", "জরুরি সাহায্য?", lang)}</h3>
