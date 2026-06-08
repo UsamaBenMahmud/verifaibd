@@ -103,6 +103,10 @@
     animation: shimmer 1.6s infinite linear;
     border-radius: 6px;
   }
+  .animate-scroll-x { animation: scroll-x 30s linear infinite; }
+  .animate-pulse-green { animation: pulse-green 2s ease-in-out infinite; }
+  .animate-pulse-red-dot { animation: pulse-red-dot 2s ease-in-out infinite; }
+  .animate-flash-highlight { animation: flash-highlight 1.5s ease-out; }
 }
 
 :root, .dark {
