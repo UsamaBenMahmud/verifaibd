@@ -56,14 +56,15 @@ const HARDCODED_TRENDING: Array<[string, number]> = [
 
 function CommunityPage() {
   const { lang } = useLang();
-  const [posts, setPosts] = useState<CommunityPost[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [posts, setPosts] = useState<CommunityPost[]>(SEED_POSTS);
+  const [loading, setLoading] = useState(false);
   const [body, setBody] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [anonymous, setAnonymous] = useState(true);
   const [posting, setPosting] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [userInitial, setUserInitial] = useState<string | null>(null);
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
 
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => {
@@ -74,18 +75,15 @@ function CommunityPage() {
   }, []);
 
   const load = async () => {
-    setLoading(true);
     try {
       const live = await listCommunityPosts();
+      if (live.length === 0) return;
       const liveIds = new Set(live.map((p) => p.id));
       const merged = [...live, ...SEED_POSTS.filter((s) => !liveIds.has(s.id))];
       merged.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
       setPosts(merged);
-    } catch (e: any) {
-      setPosts(SEED_POSTS);
-      toast.error(e?.message ?? "Could not load posts");
-    } finally {
-      setLoading(false);
+    } catch {
+      // keep seed posts; no error toast
     }
   };
 
