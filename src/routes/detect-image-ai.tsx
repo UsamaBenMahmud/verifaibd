@@ -258,6 +258,14 @@ function DetectImageAiPage() {
               🔍 Analyze Image
             </button>
 
+            <button
+              onClick={runDemo}
+              className="mt-2 w-full rounded-lg border border-cyan/50 text-cyan font-semibold text-sm py-2.5 hover:bg-cyan/10 transition"
+            >
+              ▶ Try Demo (no upload needed)
+            </button>
+
+
             <p className="mt-3 text-center text-xs text-muted-foreground">
               🔒 Images are analyzed and immediately discarded. Never stored.
             </p>
