@@ -14,6 +14,7 @@ const desktopLinks = [
   { to: "/dashboard", label: "Dashboard" },
   { to: "/community", label: "Community" },
   { to: "/laws", label: "Laws" },
+  { to: "/docs", label: "Docs" },
 ] as const;
 
 const drawerLinks = [
@@ -22,6 +23,7 @@ const drawerLinks = [
   { to: "/dashboard", label: "Dashboard" },
   { to: "/community", label: "Community" },
   { to: "/laws", label: "Laws" },
+  { to: "/docs", label: "Docs" },
   { to: "/submit-rumor", label: "🚨 Report Rumor", danger: true },
 ] as const;
 
