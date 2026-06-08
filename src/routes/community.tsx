@@ -201,13 +201,20 @@ function CommunityPage() {
 
           {/* Feed */}
           <div className="mt-6 space-y-3">
+            {tagFilter && (
+              <div className="flex items-center justify-between rounded-md border border-cyan/30 bg-cyan/5 px-3 py-2 text-xs">
+                <span>Filtering by <span className="text-cyan font-bold">#{tagFilter}</span> · {visiblePosts.length} posts</span>
+                <button onClick={() => setTagFilter(null)} className="text-cyan hover:underline">Clear ✕</button>
+              </div>
+            )}
             {loading && <div className="text-sm text-muted-foreground">Loading…</div>}
-            {!loading && posts.length === 0 && (
+            {!loading && visiblePosts.length === 0 && (
               <div className="glass rounded-xl p-6 text-sm text-muted-foreground text-center">
                 {t("Be the first to share.", "প্রথম শেয়ার করুন।", lang)}
               </div>
             )}
-            {posts.map((p) => (
+            {visiblePosts.map((p) => (
+
               <article key={p.id} className="glass rounded-xl p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
