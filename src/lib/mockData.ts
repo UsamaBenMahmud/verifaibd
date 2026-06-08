@@ -23,10 +23,11 @@ export const trendingDeepfakes: TrendingItem[] = [
   { id: "VAI-2026-0838", title: "Cloned voice scam targeting elderly", titleBn: "প্রবীণদের লক্ষ্য করে ক্লোন কণ্ঠ প্রতারণা", category: "Commercial", trustScore: 11, source: "voip-unknown", sourceCredibility: 6, detectedAt: "9 hr ago", status: "Verified Deepfake" },
 ];
 
-export const dailyDetections = Array.from({ length: 30 }, (_, i) => ({
-  day: `D-${30 - i}`,
-  detected: Math.round(20 + Math.sin(i / 3) * 12 + Math.random() * 18),
-  authentic: Math.round(40 + Math.cos(i / 4) * 10 + Math.random() * 14),
+const DAILY_VALUES = [67,71,58,83,79,92,88,94,87,103,98,112,107,119,108,124,131,118,143,138,156,149,163,171,158,182,175,191,203,247];
+export const dailyDetections = DAILY_VALUES.map((detected, i) => ({
+  day: `Day ${i + 1}`,
+  detected,
+  authentic: Math.round(detected * 1.4 + 20),
 }));
 
 export const categoryBreakdown = [
