@@ -119,11 +119,15 @@ function CommunityPage() {
   };
 
 
-  const trending = (() => {
+  const trendingMap = (() => {
     const counts = new Map<string, number>();
     for (const p of posts) for (const tg of p.tags ?? []) counts.set(tg, (counts.get(tg) ?? 0) + 1);
-    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+    return counts;
   })();
+  const trending: Array<[string, number]> = trendingMap.size > 0
+    ? HARDCODED_TRENDING.map(([tg, base]) => [tg, base + (trendingMap.get(tg) ?? 0)] as [string, number])
+    : HARDCODED_TRENDING;
+  const visiblePosts = tagFilter ? posts.filter((p) => p.tags?.includes(tagFilter)) : posts;
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
