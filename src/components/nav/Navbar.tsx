@@ -124,15 +124,8 @@ export function Navbar() {
           )}
         </div>
 
-        {/* MOBILE — language + hamburger */}
-        <div className="flex lg:hidden items-center gap-2">
-          <button
-            onClick={toggle}
-            className="rounded-md border border-[color:var(--border)] px-2 py-1.5 text-xs font-mono"
-            aria-label="Toggle language"
-          >
-            {lang === "bn" ? "🇧🇩" : "🇬🇧"}
-          </button>
+        {/* MOBILE — hamburger only */}
+        <div className="flex lg:hidden items-center">
           <button
             className="p-2 text-foreground"
             onClick={() => setOpen(true)}
