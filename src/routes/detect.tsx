@@ -11,6 +11,7 @@ import { ReportDialog } from "@/components/detect/ReportDialog";
 import { generateAnalysisPDF } from "@/lib/generatePdf";
 import { DetectionResults } from "@/components/detect/DetectionResults";
 import { ForensicExplainer } from "@/components/detect/ForensicExplainer";
+import { FrameProbabilityChart } from "@/components/detect/FrameProbabilityChart";
 
 
 
@@ -580,6 +581,14 @@ function Results({ result, lang, preview, onReset, showAbout, setShowAbout, show
 
       {/* Storyboard + Forensic Explanation */}
       <DetectionResults result={result} onPdf={downloadPDF} />
+      {result.frameProbabilities && result.frameProbabilities.length > 0 && (
+        <div className="space-y-2">
+          <FrameProbabilityChart probabilities={result.frameProbabilities} />
+          {result.frameProbabilitiesAreDemo && (
+            <div className="text-[10px] text-muted-foreground">† Demo data — per-frame probabilities synthesized from aggregate verdict. Live frame stream lands with the Edge Function rollout.</div>
+          )}
+        </div>
+      )}
       <ForensicExplainer
         trust={result.score}
         m1={result.modelResults?.[0]?.score ?? result.score}
