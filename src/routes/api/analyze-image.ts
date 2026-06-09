@@ -141,6 +141,7 @@ type ModelResult = {
   real_probability: number;
   verdict: string;
   verdict_bn: string;
+  verdict_label: "FAKE" | "REAL";
   confidence: number;
   model_version: string;
 };
