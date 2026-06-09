@@ -85,21 +85,46 @@ function fallbackGuidance(country: string): Guidance {
 }
 
 async function callGeminiJson(userPrompt: string, system: string): Promise<string> {
+  // Prefer Lovable AI Gateway (auto-provisioned LOVABLE_API_KEY). Fall back to
+  // direct Google Gemini if a GEMINI_API_KEY is set. This avoids hard failures
+  // when the direct Gemini key is quota-exhausted (HTTP 429).
+  const lovableKey = process.env.LOVABLE_API_KEY;
+  if (lovableKey) {
+    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Lovable-API-Key": lovableKey,
+      },
+      body: JSON.stringify({
+        model: "google/gemini-3-flash-preview",
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: userPrompt },
+        ],
+        temperature: 0.4,
+        max_tokens: 900,
+        response_format: { type: "json_object" },
+      }),
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(() => "");
+      throw new Error(`Lovable AI ${res.status}: ${txt.slice(0, 200)}`);
+    }
+    const j = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+    return j.choices?.[0]?.message?.content ?? "";
+  }
+
   const key = process.env.GEMINI_API_KEY;
-  if (!key) throw new Error("GEMINI_API_KEY not configured");
-  const body = {
-    systemInstruction: { parts: [{ text: system }] },
-    contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-    generationConfig: {
-      temperature: 0.4,
-      maxOutputTokens: 900,
-      responseMimeType: "application/json",
-    },
-  };
+  if (!key) throw new Error("No AI key configured (LOVABLE_API_KEY or GEMINI_API_KEY)");
   const res = await fetch(`${geminiUrl(GEMINI_MODELS[0])}?key=${key}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+      generationConfig: { temperature: 0.4, maxOutputTokens: 900, responseMimeType: "application/json" },
+    }),
   });
   if (!res.ok) {
     const txt = await res.text().catch(() => "");
