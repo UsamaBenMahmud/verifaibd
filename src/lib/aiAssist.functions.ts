@@ -267,26 +267,40 @@ export const chatAssistant = createServerFn({ method: "POST" })
 
 /* -------------------- Verdict explainer (bilingual) -------------------- */
 
-const VERDICT_SYSTEM = `You are VerifAI's forensic explainer. Given a deepfake analysis result, write a bilingual explanation. Respond ONLY with valid JSON:
+const VERDICT_SYSTEM = `You are VerifAI's forensic explainer for Bangladesh's deepfake detection platform. Respond ONLY with valid JSON (no markdown, no commentary):
 {
-  "bn": "Bangla explanation in 3 short paragraphs separated by \\n\\n",
-  "en": "English explanation in 3 short paragraphs separated by \\n\\n"
+  "bn": "Bangla paragraph — what the AI detected and what this verdict means. Max 60 words.",
+  "en": "English paragraph — what the person who found this video should do next. Max 60 words. If verdict is FAKE, mention reporting to Bangladesh Cyber Crime Unit (02-9512382) and the Cyber Security Act 2023."
 }
 Rules:
-- Paragraph 1: what was detected technically (mention EfficientNet-B2 + ViT findings).
-- Paragraph 2: what risk this poses.
-- Paragraph 3: what the person should do next.
-- Each paragraph under 60 words.
-- Practical, warm, non-alarmist.`;
+- Plain language, no jargon.
+- Never claim 100% certainty.
+- Exactly two paragraphs total (one Bangla, one English).`;
 
 export const explainVerdict = createServerFn({ method: "POST" })
-  .inputValidator((d: { trust: number; m1: number; m2: number }) => ({
-    trust: Math.max(0, Math.min(100, Math.round(Number(d?.trust ?? 0)))),
-    m1: Math.max(0, Math.min(100, Number(d?.m1 ?? 0))),
-    m2: Math.max(0, Math.min(100, Number(d?.m2 ?? 0))),
-  }))
+  .inputValidator((d: { verdict?: string; fakePercent?: number; realPercent?: number; trustScore?: number; trust?: number; m1?: number; m2?: number }) => {
+    const v = String(d?.verdict ?? "").toUpperCase();
+    const verdict: "FAKE" | "REAL" =
+      v === "FAKE" || v === "REAL"
+        ? (v as "FAKE" | "REAL")
+        : Number(d?.trust ?? 50) < 50
+          ? "FAKE"
+          : "REAL";
+    const fakePercent = Math.max(0, Math.min(100, Number(d?.fakePercent ?? d?.m1 ?? 0)));
+    const realPercent = Math.max(0, Math.min(100, Number(d?.realPercent ?? 100 - fakePercent)));
+    const trustScore = Math.max(0, Math.min(100, Math.round(Number(d?.trustScore ?? d?.trust ?? realPercent))));
+    return { verdict, fakePercent, realPercent, trustScore };
+  })
   .handler(async ({ data }): Promise<{ bn: string; en: string }> => {
-    const prompt = `A deepfake video was analyzed. EfficientNet-B2 gave ${data.m1.toFixed(1)}% fake confidence. ViT gave ${data.m2.toFixed(1)}% fake confidence. Final ensemble trust score: ${data.trust}/100. Generate the bilingual explanation now.`;
+    const prompt = `A video was analyzed by a deepfake detector.
+Verdict: ${data.verdict}
+Fake confidence: ${data.fakePercent.toFixed(1)}%
+Real confidence: ${data.realPercent.toFixed(1)}%
+Trust score: ${data.trustScore}/100
+
+Write exactly 2 short paragraphs:
+Paragraph 1 (Bangla, max 60 words): What this result means — what the AI detected.
+Paragraph 2 (English, max 60 words): What the person who found this video should do next. If verdict is FAKE, mention reporting to Bangladesh Cyber Crime Unit (02-9512382) and the Cyber Security Act 2023.`;
     try {
       const text = await callGeminiJson(prompt, VERDICT_SYSTEM);
       const match = text.match(/\{[\s\S]*\}/);
@@ -297,15 +311,7 @@ export const explainVerdict = createServerFn({ method: "POST" })
       if (!bn || !en) throw new Error("Empty");
       return { bn, en };
     } catch (err) {
-      console.error("[explainVerdict] fallback:", err);
-      const isFake = data.trust < 50;
-      return {
-        bn: isFake
-          ? `EfficientNet-B2 মডেল ${data.m1.toFixed(1)}% এবং ViT মডেল ${data.m2.toFixed(1)}% সম্ভাবনায় এটিকে ডিপফেক হিসেবে চিহ্নিত করেছে। দুটি মডেলই চোখের চারপাশের অস্বাভাবিকতা ও মুখের সীমানার অসামঞ্জস্যতা ধরেছে।\n\nট্রাস্ট স্কোর ${data.trust}/১০০ — এটি গুরুতর। শেয়ার করলে ভুল তথ্য ছড়াতে পারে, ব্যক্তির সম্মানহানি ঘটতে পারে, এবং আইনগত পরিণতি আসতে পারে।\n\nএখনই করণীয়: স্ক্রিনশট সংরক্ষণ করুন, PDF রিপোর্ট ডাউনলোড করুন, সাইবার ক্রাইম ইউনিটে (০২-৯৫১২৩৮২) অভিযোগ জানান। প্রয়োজনে নারী হেল্পলাইন ১০৯ এ কল করুন।`
-          : `EfficientNet-B2 ও ViT — দুটি মডেলই ভিডিওটিকে প্রকৃত হিসেবে চিহ্নিত করেছে। কোনো GAN আর্টিফ্যাক্ট বা অস্বাভাবিক ব্লিঙ্ক প্যাটার্ন পাওয়া যায়নি।\n\nট্রাস্ট স্কোর ${data.trust}/১০০ ভালো, তবে কন্টেক্সট যাচাই করা উচিত।\n\nউৎস যাচাই করুন, একাধিক সংবাদ মাধ্যমে নিশ্চিত করুন।`,
-        en: isFake
-          ? `EfficientNet-B2 flagged this at ${data.m1.toFixed(1)}% fake probability and ViT at ${data.m2.toFixed(1)}%. Both models detected periocular GAN artifacts and asymmetric face boundaries across the analyzed frames.\n\nThe trust score of ${data.trust}/100 is critical. Sharing this could spread misinformation, defame the subject, and trigger legal consequences under Bangladesh Cyber Security Act 2023.\n\nDo this now: save screenshots, download the PDF report, file a complaint with the BD Cyber Crime Unit at 02-9512382. For personal distress, call Women Helpline 109 or Emergency 999.`
-          : `Both EfficientNet-B2 and ViT classified this video as authentic. No GAN artifacts or unnatural blink patterns were detected.\n\nThe trust score of ${data.trust}/100 is favorable, but always verify context.\n\nCross-check the source and confirm with multiple outlets before sharing widely.`,
-      };
+      console.error("[explainVerdict] failed:", err);
+      throw new Error("AI explanation unavailable. See raw data above.");
     }
   });
