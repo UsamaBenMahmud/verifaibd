@@ -337,6 +337,13 @@ Paragraph 2 (English, max 60 words): What the person who found this video should
       return { bn, en };
     } catch (err) {
       console.error("[explainVerdict] failed:", err);
-      throw new Error("AI explanation unavailable. See raw data above.");
+      const isFake = data.verdict === "FAKE";
+      const bn = isFake
+        ? `এই ভিডিওটি ${data.fakePercent.toFixed(1)}% সম্ভাবনায় AI-নির্মিত (ডিপফেক) বলে শনাক্ত হয়েছে। ট্রাস্ট স্কোর ${data.trustScore}/100 — অর্থাৎ মডেলের আস্থা কম যে এটি আসল।`
+        : `এই ভিডিওটি ${data.realPercent.toFixed(1)}% সম্ভাবনায় আসল বলে শনাক্ত হয়েছে। ট্রাস্ট স্কোর ${data.trustScore}/100 — তবুও সম্পূর্ণ নিশ্চয়তার জন্য উৎস যাচাই করুন।`;
+      const en = isFake
+        ? `Treat this clip as likely manipulated. Preserve the original file, capture URLs/screenshots, and report to the Bangladesh Cyber Crime Unit (02-9512382) under the Cyber Security Act 2023. Do not reshare.`
+        : `The model leans real, but always cross-check the source, uploader, and context before sharing. Save the original file if you may need it as evidence later.`;
+      return { bn, en };
     }
   });
