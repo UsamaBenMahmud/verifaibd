@@ -130,11 +130,11 @@ function Home() {
       {/* HOW IT WORKS — honest 3-step pipeline */}
       <section className="mx-auto max-w-7xl px-6 py-16">
         <h2 className="font-display text-3xl sm:text-4xl font-bold text-center">How It Works</h2>
-        <p className="mt-2 text-center text-muted-foreground">ML deepfake detector + LLM forensic explainer. Bilingual output. Under 6 seconds.</p>
+        <p className="mt-2 text-center text-muted-foreground">Dual EfficientNet-B2 deepfake detector + Gemini explainer. Bilingual output.</p>
         <div className="mt-10 grid md:grid-cols-4 gap-4 relative">
           {[
             { icon: UploadIcon, title: "Input", desc: "Video upload, URL, or live camera capture" },
-            { icon: Brain, title: "EfficientNet-B2", desc: "Vision model trained on FaceForensics++ + Celeb-DF v2 returns fake/real probability" },
+            { icon: Brain, title: "Dual EfficientNet-B2", desc: "Dual EfficientNet-B2 encoders with Laplacian HF feature extraction, trained on 4 datasets (FaceForensics++, Celeb-DF v2, DFDC, DiffusionFace), return frame-wise probabilities averaged to final verdict" },
             { icon: Bot, title: "Gemini Explainer", desc: "LLM converts the score into bilingual verdict + risk factors" },
             { icon: Languages, title: "Verdict", desc: "Trust score 0–100, confidence interval, Bangla + English explanation" },
           ].map((step, i) => (
