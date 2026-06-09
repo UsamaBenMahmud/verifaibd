@@ -84,17 +84,18 @@ function Dashboard() {
           {[
             { n: "247", l: "Analyzed Today", icon: "📊", c: "text-cyan" },
             { n: "89", l: "Deepfakes Detected", icon: "🔴", c: "text-danger" },
-            { n: "36%", l: "Detection Rate", icon: "📈", c: "text-warning" },
-            { n: "4.2s", l: "Avg Speed", icon: "⚡", c: "text-cyan" },
-            { n: "৳1.84", l: "Avg Cost", icon: "💰", c: "text-safe" },
+            { n: "95%", l: "Model Accuracy", icon: "🎯", c: "text-warning" },
+            { n: "~6–60s", l: "Time to Verdict", icon: "⚡", c: "text-cyan" },
+            { n: "৳0.50 / $0.004", l: "Avg Cost / Scan", icon: "💰", c: "text-safe" },
           ].map((s) => (
             <div key={s.l} className="glass rounded-xl p-4">
               <div className="text-lg">{s.icon}</div>
-              <div className={`font-display text-2xl font-bold ${s.c}`}>{s.n}</div>
+              <div className={`font-display text-xl font-bold ${s.c}`}>{s.n}</div>
               <div className="text-[11px] uppercase tracking-widest text-muted-foreground">{s.l}</div>
             </div>
           ))}
         </div>
+        <div className="-mt-6 mb-6 text-[10px] text-muted-foreground">† Demo data — live metrics coming with public API</div>
 
         {/* Charts row */}
         <div className="grid lg:grid-cols-2 gap-4 mb-8">
