@@ -20,7 +20,23 @@ const ROWS: Row[] = [
 ];
 
 export function DetectionResults({ result, onPdf }: { result: AnalysisResult; onPdf: () => void }) {
-  const isFake = result.score < 50;
+  const verdictLabel = result.verdictLabel ?? (result.score < 50 ? "FAKE" : "REAL");
+  const isFake = verdictLabel === "FAKE";
+  const fakeScoreRaw = result.fakeScoreRaw ?? (isFake ? (100 - result.score) / 100 : result.score / 100);
+  const realScoreRaw = result.realScoreRaw ?? 1 - fakeScoreRaw;
+  const fakePercent = result.fakePercent ?? Math.round(fakeScoreRaw * 1000) / 10;
+  const realPercent = result.realPercent ?? Math.round(realScoreRaw * 1000) / 10;
+  const trustScore = result.trustScore ?? Math.round(realScoreRaw * 100);
+  const winningConfidence = result.winningConfidence ?? (isFake ? fakePercent : realPercent);
+  const rawHfObj = result.rawHf ?? {
+    label: verdictLabel,
+    confidences: [
+      { label: "FAKE", confidence: fakeScoreRaw },
+      { label: "REAL", confidence: realScoreRaw },
+    ],
+  };
+  const rawHfJson = JSON.stringify(rawHfObj, null, 2);
+  const [showRaw, setShowRaw] = useState(false);
   const verdictBg = isFake ? "bg-danger/15 border-danger/60" : "bg-safe/15 border-safe/60";
   const verdictText = isFake ? "text-danger" : "text-safe";
 
