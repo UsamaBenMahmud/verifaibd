@@ -157,6 +157,52 @@ export function generateAnalysisPDF(result: AnalysisResult, analysisId?: string 
     pageFooter(doc, 4);
   });
 
+  // ---------- Page 5: Raw HF model output ----------
+  doc.addPage();
+  page(() => {
+    doc.setFillColor(255, 255, 255);
+    doc.rect(0, 0, pw, ph, "F");
+    sectionHeader(doc, "Raw HuggingFace Output", 5);
+    const rawHf = (result as any).rawHf ?? {
+      label: result.verdictLabel ?? null,
+      confidences: [
+        { label: "FAKE", confidence: result.fakeScoreRaw ?? null },
+        { label: "REAL", confidence: result.realScoreRaw ?? null },
+      ],
+    };
+    const json = JSON.stringify(rawHf, null, 2);
+    doc.setFont("courier", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(20, 20, 30);
+    const lines = wrap(doc, json, pw - 112);
+    doc.text(lines, 56, 130);
+
+    // Filename + timestamp + verdict block
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.setTextColor(20, 20, 30);
+    let y = ph - 200;
+    doc.text("Analysis Details", 56, y);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(60, 60, 80);
+    y += 14;
+    doc.text(`Date: ${now.toLocaleString()}`, 56, y); y += 12;
+    doc.text(`Verdict: ${result.verdictLabel ?? "—"}`, 56, y); y += 12;
+    doc.text(`Fake confidence: ${(result.fakePercent ?? 0).toFixed(1)}%`, 56, y); y += 12;
+    doc.text(`Real confidence: ${(result.realPercent ?? 0).toFixed(1)}%`, 56, y); y += 12;
+    doc.text(`Trust score: ${result.trustScore ?? result.score}/100`, 56, y); y += 18;
+
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(20, 20, 30);
+    doc.text("Bangladesh reporting hotlines", 56, y); y += 14;
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(60, 60, 80);
+    doc.text("Women & Children Helpline: 109   ·   National Emergency: 999   ·   Cyber Crime Unit: 02-9512382", 56, y);
+
+    pageFooter(doc, 5);
+  });
+
   doc.save(`verifai-report-${analysisId ?? Date.now()}.pdf`);
 }
 
