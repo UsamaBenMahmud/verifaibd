@@ -32,6 +32,8 @@ export type AnalysisResult = {
   source: "huggingface" | "demo";
   mediaUrl?: string;
   mediaIsVideo?: boolean;
+  frameProbabilities?: number[]; // per-frame fake probability 0..1
+  frameProbabilitiesAreDemo?: boolean; // true when synthesized
 };
 
 export type AnalyzeInput = { kind: "video"; file: File };
