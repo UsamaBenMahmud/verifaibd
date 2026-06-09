@@ -127,6 +127,25 @@ export async function analyze(input: AnalyzeInput, signal?: AbortSignal): Promis
         },
       ];
 
+  const rawFrames: unknown = d.frame_probabilities ?? d.frame_probs ?? null;
+  let frameProbabilities: number[] | undefined;
+  let frameProbabilitiesAreDemo = false;
+  if (Array.isArray(rawFrames) && rawFrames.length > 0) {
+    frameProbabilities = rawFrames
+      .map((v) => Number(v))
+      .filter((v) => !Number.isNaN(v))
+      .map((v) => Math.max(0, Math.min(1, v > 1 ? v / 100 : v)));
+  } else {
+    // Synthesize a plausible curve around the mean fake probability so the
+    // chart always renders. Marked as demo data in the UI.
+    const mean = fakePct / 100;
+    frameProbabilities = Array.from({ length: 16 }, (_, i) => {
+      const wobble = Math.sin(i * 0.7) * 0.08 + (Math.random() - 0.5) * 0.05;
+      return Math.max(0.02, Math.min(0.98, mean + wobble));
+    });
+    frameProbabilitiesAreDemo = true;
+  }
+
   return {
     id: d.id ?? null,
     score,
@@ -144,6 +163,8 @@ export async function analyze(input: AnalyzeInput, signal?: AbortSignal): Promis
     source: "huggingface",
     mediaUrl: d.image_url,
     mediaIsVideo: true,
+    frameProbabilities,
+    frameProbabilitiesAreDemo,
   };
 }
 
