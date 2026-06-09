@@ -1,1 +1,7 @@
 project_id = "obnyfzjqdqpuugbqphmj"
+
+[functions.analyze-video]
+verify_jwt = false
+
+[functions.forensic-explain]
+verify_jwt = false
