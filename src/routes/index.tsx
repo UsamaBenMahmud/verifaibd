@@ -88,19 +88,21 @@ function Home() {
       <DemoWidget />
 
       {/* STATS */}
-      <section className="mx-auto max-w-7xl px-6 py-16 grid grid-cols-2 md:grid-cols-4 gap-4">
-        {[
-          { icon: "🎯", n: "85%", l: "Detection Accuracy" },
-          { icon: "⚡", n: "<6s", l: "Average Analysis" },
-          { icon: "💰", n: "<৳2", l: "Per Scan Cost" },
-          { icon: "🌐", n: "BN+EN", l: "Native Languages" },
-        ].map((s) => (
-          <div key={s.l} className="glass rounded-xl p-6 text-center hover:border-cyan/40 transition">
-            <div className="text-2xl mb-2">{s.icon}</div>
-            <div className="font-display text-4xl font-bold text-cyan text-glow-cyan">{s.n}</div>
-            <div className="mt-1 text-xs uppercase tracking-widest text-muted-foreground">{s.l}</div>
+      <section className="mx-auto max-w-7xl px-6 py-16">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <StatCard icon="🎯" n="95%" l="Detection Accuracy" />
+          <StatCard icon="⚡" n="~6–60s" l="Average Analysis" tip="6s warm / ~60s first request (free tier cold start)" />
+          <div className="glass rounded-xl p-6 text-center hover:border-cyan/40 transition">
+            <div className="text-2xl mb-2">💰</div>
+            <div className="font-display text-xl font-bold text-cyan text-glow-cyan leading-tight">🇧🇩 ~৳0.50</div>
+            <div className="text-[10px] text-muted-foreground">subsidized for public interest</div>
+            <div className="font-display text-xl font-bold text-cyan text-glow-cyan leading-tight mt-1">🌍 ~$0.004</div>
+            <div className="text-[10px] text-muted-foreground">commercial API at scale</div>
+            <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">Per Scan Cost</div>
           </div>
-        ))}
+          <StatCard icon="🌐" n="BN+EN" l="Native Languages" />
+        </div>
+        <p className="mt-3 text-center text-[11px] text-muted-foreground font-mono">† Cost covers HuggingFace inference + Gemini explanation. Free for citizens. Organizational API pricing on request.</p>
       </section>
 
       {/* PROBLEM */}
