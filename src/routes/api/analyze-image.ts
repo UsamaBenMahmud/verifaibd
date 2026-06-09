@@ -109,9 +109,10 @@ export const Route = createFileRoute("/api/analyze-image")({
           return json({ ...analysis, risk_factors: ai.risk_factors, sub_scores });
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
-          console.error("[analyze-image]", message);
-          if (message.startsWith("HF_SLEEPING:")) {
-            return json({ error: "Model is waking up, try again in ~30s" }, 503);
+          const name = err instanceof Error ? err.name : "";
+          console.error("[analyze-image]", name, message);
+          if (message.startsWith("HF_SLEEPING:") || name === "AbortError" || /aborted|timeout/i.test(message)) {
+            return json({ error: "Model is waking up — HuggingFace free Spaces sleep after inactivity. First request can take 30-60s. Please try again in ~30s." }, 503);
           }
           return json({ error: message }, 500);
         }
