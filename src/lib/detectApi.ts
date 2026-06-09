@@ -34,7 +34,47 @@ export type AnalysisResult = {
   mediaIsVideo?: boolean;
   frameProbabilities?: number[]; // per-frame fake probability 0..1
   frameProbabilitiesAreDemo?: boolean; // true when synthesized
+  // Raw HuggingFace values + display-ready percentages (transparency panel)
+  verdictLabel?: "FAKE" | "REAL";
+  fakeScoreRaw?: number;       // 0..1
+  realScoreRaw?: number;       // 0..1
+  fakePercent?: number;        // 1-decimal
+  realPercent?: number;        // 1-decimal
+  trustScore?: number;         // == score, kept for clarity
+  winningConfidence?: number;  // 1-decimal of the verdict label
+  rawHf?: unknown;             // exact data[0] from HF for the transparency JSON
 };
+
+// Parse the canonical HuggingFace Gradio response shape into the fields used
+// in the UI. Finds entries by label NAME (case-insensitive), never by index.
+export function parseHfShape(hfRaw: unknown): {
+  verdictLabel: "FAKE" | "REAL";
+  fakeScoreRaw: number;
+  realScoreRaw: number;
+  fakePercent: number;
+  realPercent: number;
+  trustScore: number;
+  winningConfidence: number;
+  rawHf: unknown;
+} {
+  const root = (hfRaw as any)?.data?.[0] ?? hfRaw;
+  const topLabel = String((root as any)?.label ?? "").toUpperCase();
+  const confs: Array<{ label?: string; confidence?: number }> = Array.isArray((root as any)?.confidences) ? (root as any).confidences : [];
+  const fakeEntry = confs.find((c) => String(c?.label ?? "").toUpperCase() === "FAKE");
+  const realEntry = confs.find((c) => String(c?.label ?? "").toUpperCase() === "REAL");
+  let fakeScoreRaw = Math.max(0, Math.min(1, Number(fakeEntry?.confidence ?? 0)));
+  let realScoreRaw = Math.max(0, Math.min(1, Number(realEntry?.confidence ?? 0)));
+  if (fakeScoreRaw > 0 && realScoreRaw === 0) realScoreRaw = 1 - fakeScoreRaw;
+  if (realScoreRaw > 0 && fakeScoreRaw === 0) fakeScoreRaw = 1 - realScoreRaw;
+  const verdictLabel: "FAKE" | "REAL" = topLabel === "FAKE" || topLabel === "REAL"
+    ? (topLabel as "FAKE" | "REAL")
+    : (fakeScoreRaw >= 0.5 ? "FAKE" : "REAL");
+  const fakePercent = Math.round(fakeScoreRaw * 1000) / 10;
+  const realPercent = Math.round(realScoreRaw * 1000) / 10;
+  const trustScore = Math.round(realScoreRaw * 100);
+  const winningConfidence = verdictLabel === "FAKE" ? fakePercent : realPercent;
+  return { verdictLabel, fakeScoreRaw, realScoreRaw, fakePercent, realPercent, trustScore, winningConfidence, rawHf: root };
+}
 
 export type AnalyzeInput = { kind: "video"; file: File };
 
