@@ -188,8 +188,8 @@ function Home() {
             {
               icon: "🔬",
               h: "How VerifAI Detects Them",
-              p: "EfficientNet-B0 analyzes 847 facial landmarks for GAN artifacts. Frequency analysis finds invisible manipulation signatures. Our model is trained on FaceForensics++ and Celeb-DF v2 — the gold standard deepfake datasets.",
-              bn: "EfficientNet মডেল ৮৪৭টি ফেসিয়াল ল্যান্ডমার্ক বিশ্লেষণ করে।",
+              p: "Dual EfficientNet-B2 encoders analyze RGB + Laplacian high-frequency features in parallel, then a gated fusion layer combines them. Trained on 4 datasets — FaceForensics++, Celeb-DF v2, DFDC, and DiffusionFace — to catch both GAN and diffusion-generated faces.",
+              bn: "Dual EfficientNet-B2 মডেল RGB + Laplacian ফিচার সমান্তরালে বিশ্লেষণ করে।",
             },
           ].map((c) => (
             <div key={c.h} className="glass rounded-xl p-6 hover:border-cyan/40 transition">
