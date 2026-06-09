@@ -61,9 +61,9 @@ function Home() {
               <span>The Infinity AI BuildFest 2026 · Track 5: InfoTech · Bangladesh</span>
             </div>
             <h1 className="mt-6 font-display font-bold text-5xl sm:text-6xl lg:text-7xl leading-[1.05] tracking-tight">
-              Detect Deepfakes<br /><span className="text-cyan text-glow-cyan">in 6 Seconds</span>
+              Detect Deepfakes<br /><span className="text-cyan text-glow-cyan">in Seconds</span>
             </h1>
-            <p className="mt-5 text-2xl sm:text-3xl text-cyan/90 font-bangla">৬ সেকেন্ডে ডিপফেক শনাক্ত করুন</p>
+            <p className="mt-5 text-2xl sm:text-3xl text-cyan/90 font-bangla">সেকেন্ডেই ডিপফেক শনাক্ত করুন</p>
             <p className="mt-6 text-base text-muted-foreground max-w-xl leading-relaxed">
               Bangladesh's first AI-native deepfake detection platform. Built for journalists, fact-checkers, and 60 million citizens.
             </p>
