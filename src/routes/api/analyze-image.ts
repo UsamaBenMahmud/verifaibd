@@ -64,7 +64,7 @@ export const Route = createFileRoute("/api/analyze-image")({
 
           // 3. Run HF Space (video deepfake detector, Gradio 4 queue flow)
           const hfStart = Date.now();
-          const modelResult = await callDeepfakeModel(file, buffer, normalizeHfSpaceUrl(HF_MODEL_URL));
+          const { result: modelResult, rawHf } = await callDeepfakeModel(file, buffer, normalizeHfSpaceUrl(HF_MODEL_URL));
           const hfLatency = Date.now() - hfStart;
 
           // 4. Generate bilingual explanation + risk factors via Lovable AI
@@ -106,7 +106,20 @@ export const Route = createFileRoute("/api/analyze-image")({
             .single();
           if (dbError) throw new Error(`DB insert failed: ${dbError.message}`);
 
-          return json({ ...analysis, risk_factors: ai.risk_factors, sub_scores });
+          const fakePct = Math.round(modelResult.fake_probability * 1000) / 10;
+          const realPct = Math.round(modelResult.real_probability * 1000) / 10;
+          const winningConfidence = modelResult.verdict_label === "FAKE" ? fakePct : realPct;
+
+          return json({
+            ...analysis,
+            risk_factors: ai.risk_factors,
+            sub_scores,
+            raw_hf: rawHf,
+            verdict_label: modelResult.verdict_label,
+            fake_percent: fakePct,
+            real_percent: realPct,
+            winning_confidence: winningConfidence,
+          });
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
           const name = err instanceof Error ? err.name : "";
@@ -128,6 +141,7 @@ type ModelResult = {
   real_probability: number;
   verdict: string;
   verdict_bn: string;
+  verdict_label: "FAKE" | "REAL";
   confidence: number;
   model_version: string;
 };
@@ -136,7 +150,7 @@ async function callDeepfakeModel(
   file: File,
   buffer: ArrayBuffer,
   hfUrl: string,
-): Promise<ModelResult> {
+): Promise<{ result: ModelResult; rawHf: unknown }> {
   const base = hfUrl.replace(/\/$/, "");
   const ctrl = new AbortController();
   const timeout = setTimeout(() => ctrl.abort(), 60_000);
@@ -234,49 +248,76 @@ async function callDeepfakeModel(
     }
     if (!sawComplete) throw new Error("HF stream ended without complete event");
 
-    return parseVerdict(result);
+    const parsed = parseVerdict(result);
+    return { result: parsed, rawHf: result };
   } finally {
     clearTimeout(timeout);
   }
 }
 
 // HF Space may return:
-//   "FAKE (87.2%) ⚠️"            (single label + pct)
-//   "REAL: 0.56% | FAKE: 99.44%"  (both labels)
-//   { label: "FAKE", confidence: 0.872 }  (structured)
-// Always derive fake_probability directly from a FAKE match when present.
+//   { label: "FAKE", confidences: [{label:"FAKE", confidence:0.94}, {label:"REAL", confidence:0.06}] }
+//   "FAKE (87.2%) ⚠️"
+//   "REAL: 0.56% | FAKE: 99.44%"
+// Always find scores by label NAME (case-insensitive), never by array index.
 function parseVerdict(payload: unknown): ModelResult {
-  const raw = typeof payload === "string" ? payload : JSON.stringify(payload ?? "");
-  console.log("[analyze-image] HF raw verdict:", raw.slice(0, 500));
+  console.log("[analyze-image] HF raw payload:", JSON.stringify(payload).slice(0, 500));
 
-  // Find every label→number pair in the string
-  const pairs: Array<{ label: "REAL" | "FAKE"; pct: number }> = [];
-  const re = /(REAL|FAKE)[^\d-]*?(\d+(?:\.\d+)?)/gi;
-  let mm: RegExpExecArray | null;
-  while ((mm = re.exec(raw)) !== null) {
-    const label = mm[1].toUpperCase() as "REAL" | "FAKE";
-    let n = parseFloat(mm[2]);
-    if (n <= 1) n = n * 100; // decimal probability → percent
-    pairs.push({ label, pct: Math.max(0, Math.min(100, n)) });
+  let fakeProb = 0;
+  let realProb = 0;
+  let verdictLabel: "FAKE" | "REAL" | null = null;
+
+  // Path A: structured Gradio Label output {label, confidences:[{label, confidence}]}
+  if (payload && typeof payload === "object" && !Array.isArray(payload)) {
+    const obj = payload as Record<string, unknown>;
+    const topLabel = typeof obj.label === "string" ? obj.label.toUpperCase() : null;
+    if (topLabel === "FAKE" || topLabel === "REAL") verdictLabel = topLabel;
+    const confs = obj.confidences;
+    if (Array.isArray(confs)) {
+      const fakeEntry = confs.find((c: any) => typeof c?.label === "string" && c.label.toUpperCase() === "FAKE");
+      const realEntry = confs.find((c: any) => typeof c?.label === "string" && c.label.toUpperCase() === "REAL");
+      if (fakeEntry && typeof fakeEntry.confidence === "number") fakeProb = fakeEntry.confidence;
+      if (realEntry && typeof realEntry.confidence === "number") realProb = realEntry.confidence;
+    }
+    if (typeof obj.frame_probabilities !== "undefined") {
+      console.log("[analyze-image] frame_probabilities raw:", JSON.stringify(obj.frame_probabilities).slice(0, 200));
+    }
   }
-  if (pairs.length === 0) throw new Error(`Could not parse HF verdict: ${raw.slice(0, 200)}`);
 
-  // Prefer the FAKE pair if we have one; else infer from REAL.
-  const fakePair = pairs.find((p) => p.label === "FAKE");
-  const realPair = pairs.find((p) => p.label === "REAL");
-  const fakePct = fakePair ? fakePair.pct : 100 - (realPair?.pct ?? 0);
+  // Path B: legacy string fallback
+  if (fakeProb === 0 && realProb === 0) {
+    const raw = typeof payload === "string" ? payload : JSON.stringify(payload ?? "");
+    const re = /(REAL|FAKE)[^\d-]*?(\d+(?:\.\d+)?)/gi;
+    let mm: RegExpExecArray | null;
+    const pairs: Array<{ label: "REAL" | "FAKE"; pct: number }> = [];
+    while ((mm = re.exec(raw)) !== null) {
+      const label = mm[1].toUpperCase() as "REAL" | "FAKE";
+      let n = parseFloat(mm[2]);
+      if (n <= 1) n = n * 100;
+      pairs.push({ label, pct: Math.max(0, Math.min(100, n)) });
+    }
+    if (pairs.length === 0) throw new Error(`Could not parse HF verdict: ${raw.slice(0, 200)}`);
+    const fp = pairs.find((p) => p.label === "FAKE");
+    const rp = pairs.find((p) => p.label === "REAL");
+    fakeProb = fp ? fp.pct / 100 : (rp ? 1 - rp.pct / 100 : 0);
+    realProb = rp ? rp.pct / 100 : 1 - fakeProb;
+  }
 
-  const fakeProb = fakePct / 100;
-  const realProb = 1 - fakeProb;
-  const isFake = fakeProb >= 0.5;
+  // Normalize complementary probability if only one came through
+  if (fakeProb > 0 && realProb === 0) realProb = 1 - fakeProb;
+  if (realProb > 0 && fakeProb === 0) fakeProb = 1 - realProb;
+  if (!verdictLabel) verdictLabel = fakeProb >= 0.5 ? "FAKE" : "REAL";
+
+  const isFake = verdictLabel === "FAKE";
   const trustScore = Math.round(realProb * 100);
-  const confidence = Math.round(Math.max(fakePct, 100 - fakePct));
+  const confidence = Math.round((isFake ? fakeProb : realProb) * 100);
   return {
     trust_score: trustScore,
     fake_probability: Number(fakeProb.toFixed(4)),
     real_probability: Number(realProb.toFixed(4)),
     verdict: isFake ? "Likely Deepfake" : "Likely Authentic",
     verdict_bn: isFake ? "সম্ভবত ডিপফেক" : "সম্ভবত আসল",
+    verdict_label: verdictLabel,
     confidence,
     model_version: "efficientnet-b2-6ch-v1",
   };

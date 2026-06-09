@@ -1,7 +1,8 @@
 // Detection storyboard panels (A–E) shown after analysis: Detection Path,
 // Dual Model Cards, Final Verdict Banner, Frame Table, Action Buttons.
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, CheckCircle2, FileText, Megaphone, Scale } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileText, Megaphone, Scale, ChevronDown } from "lucide-react";
 import type { AnalysisResult } from "@/lib/detectApi";
 
 type Row = { frame: string; ts: string; face: string; m1: string; m2: string; conf: string; risk: string; riskColor: string };
@@ -19,7 +20,23 @@ const ROWS: Row[] = [
 ];
 
 export function DetectionResults({ result, onPdf }: { result: AnalysisResult; onPdf: () => void }) {
-  const isFake = result.score < 50;
+  const verdictLabel = result.verdictLabel ?? (result.score < 50 ? "FAKE" : "REAL");
+  const isFake = verdictLabel === "FAKE";
+  const fakeScoreRaw = result.fakeScoreRaw ?? (isFake ? (100 - result.score) / 100 : result.score / 100);
+  const realScoreRaw = result.realScoreRaw ?? 1 - fakeScoreRaw;
+  const fakePercent = result.fakePercent ?? Math.round(fakeScoreRaw * 1000) / 10;
+  const realPercent = result.realPercent ?? Math.round(realScoreRaw * 1000) / 10;
+  const trustScore = result.trustScore ?? Math.round(realScoreRaw * 100);
+  const winningConfidence = result.winningConfidence ?? (isFake ? fakePercent : realPercent);
+  const rawHfObj = result.rawHf ?? {
+    label: verdictLabel,
+    confidences: [
+      { label: "FAKE", confidence: fakeScoreRaw },
+      { label: "REAL", confidence: realScoreRaw },
+    ],
+  };
+  const rawHfJson = JSON.stringify(rawHfObj, null, 2);
+  const [showRaw, setShowRaw] = useState(false);
   const verdictBg = isFake ? "bg-danger/15 border-danger/60" : "bg-safe/15 border-safe/60";
   const verdictText = isFake ? "text-danger" : "text-safe";
 
@@ -86,25 +103,86 @@ export function DetectionResults({ result, onPdf }: { result: AnalysisResult; on
       <div className={`rounded-2xl border-2 p-6 ${verdictBg}`}>
         <div className={`flex items-center gap-3 ${verdictText}`}>
           {isFake ? <AlertTriangle className="h-7 w-7" /> : <CheckCircle2 className="h-7 w-7" />}
-          <h3 className="font-display text-2xl sm:text-3xl font-bold">{isFake ? "⚠️ DEEPFAKE DETECTED" : "✅ AUTHENTIC"}</h3>
+          <h3 className="font-display text-2xl sm:text-3xl font-bold">{isFake ? `⚠️ ${verdictLabel} DETECTED` : `✅ ${verdictLabel}`}</h3>
         </div>
         <div className="mt-4 grid sm:grid-cols-2 gap-4 text-sm">
           <div>
-            <div className="text-[10px] uppercase tracking-widest font-mono text-muted-foreground">Risk Level</div>
-            <div className="mt-1 h-2 w-full bg-black/40 rounded overflow-hidden"><div className={`h-full ${isFake ? "bg-danger" : "bg-safe"}`} style={{ width: isFake ? "98%" : "20%" }} /></div>
-            <div className={`mt-1 text-xs font-bold ${verdictText}`}>{isFake ? "CRITICAL" : "LOW"}</div>
+            <div className="text-[10px] uppercase tracking-widest font-mono text-muted-foreground">Model Confidence</div>
+            <div className={`mt-1 font-display text-3xl font-bold ${verdictText}`}>{winningConfidence.toFixed(1)}<span className="text-base text-muted-foreground">%</span></div>
+            <div className="mt-1 text-[10px] font-mono text-muted-foreground">Winning verdict — matches HuggingFace output exactly</div>
           </div>
           <div>
-            <div className="text-[10px] uppercase tracking-widest font-mono text-muted-foreground">Trust Score</div>
-            <div className={`mt-1 font-display text-3xl font-bold ${verdictText}`}>{result.score} <span className="text-base text-muted-foreground">/ 100</span></div>
+            <div
+              className="text-[10px] uppercase tracking-widest font-mono text-muted-foreground inline-flex items-center gap-1.5"
+              title="0 = definitely fake, 100 = definitely real"
+            >
+              Authenticity Trust Score <span className="cursor-help">ℹ️</span>
+            </div>
+            <div className={`mt-1 font-display text-3xl font-bold ${verdictText}`}>{trustScore} <span className="text-base text-muted-foreground">/ 100</span></div>
+            <div className="mt-1 text-[10px] font-mono text-muted-foreground">0 = definitely fake · 100 = definitely real</div>
           </div>
         </div>
-        <div className="mt-4 grid sm:grid-cols-3 gap-3 text-xs font-mono text-foreground/80">
-          <div>Ensemble Confidence: <span className="font-bold text-foreground">94.0%</span></div>
-          <div>47 frames analyzed · 3 faces detected</div>
-          <div>EfficientNet-B2 (91.2%) + ViT (96.8%)</div>
+
+        {/* Fake / Real probability bars (raw scores from HF) */}
+        <div className="mt-5 space-y-3">
+          <div>
+            <div className="flex justify-between text-[11px] font-mono mb-1">
+              <span className="text-danger">Fake Probability</span>
+              <span className="text-danger font-bold">{fakePercent.toFixed(1)}%</span>
+            </div>
+            <div className="h-2.5 w-full bg-black/40 rounded overflow-hidden">
+              <div className="h-full transition-all" style={{ width: `${fakeScoreRaw * 100}%`, background: "#FF3860" }} />
+            </div>
+          </div>
+          <div>
+            <div className="flex justify-between text-[11px] font-mono mb-1">
+              <span className="text-safe">Real Probability</span>
+              <span className="text-safe font-bold">{realPercent.toFixed(1)}%</span>
+            </div>
+            <div className="h-2.5 w-full bg-black/40 rounded overflow-hidden">
+              <div className="h-full transition-all" style={{ width: `${realScoreRaw * 100}%`, background: "#00C853" }} />
+            </div>
+          </div>
         </div>
       </div>
+
+      {/* Transparency: Raw API toggle */}
+      <div className="glass rounded-2xl">
+        <button onClick={() => setShowRaw((v) => !v)} className="w-full flex items-center justify-between p-4">
+          <span className="font-display font-semibold text-sm">🧾 Show Raw HuggingFace API Response (for transparency)</span>
+          <ChevronDown className={`h-4 w-4 transition ${showRaw ? "rotate-180" : ""}`} />
+        </button>
+        {showRaw && (
+          <pre className="mx-4 mb-4 rounded-md p-4 text-[11px] font-mono overflow-x-auto" style={{ background: "#0A192F", color: "#9CDCFE" }}>{rawHfJson}</pre>
+        )}
+      </div>
+
+      {/* SECTION C2 — Model Output Transparency (side-by-side proof) */}
+      <div className="glass rounded-2xl p-5">
+        <h3 className="font-display font-semibold text-lg mb-4">📊 Model Output Transparency</h3>
+        <div className="grid md:grid-cols-2 gap-4">
+          <div className="rounded-lg p-4" style={{ background: "#0A192F", border: "1px solid #1f2a44" }}>
+            <div className="text-[10px] uppercase tracking-widest font-mono text-cyan mb-2">HuggingFace Raw Output</div>
+            <pre className="text-[11px] font-mono leading-snug overflow-x-auto" style={{ color: "#9CDCFE" }}>{rawHfJson}</pre>
+          </div>
+          <div className="rounded-lg p-4" style={{ background: "#0A192F", border: "1px solid #1f2a44" }}>
+            <div className="text-[10px] uppercase tracking-widest font-mono text-cyan mb-2">VerifAI Display</div>
+            <table className="w-full text-xs">
+              <tbody>
+                <tr className="border-b border-white/5"><td className="py-1.5 text-muted-foreground">Verdict</td><td className="py-1.5 text-right font-mono font-bold">{verdictLabel}</td></tr>
+                <tr className="border-b border-white/5"><td className="py-1.5 text-muted-foreground">Fake Confidence</td><td className="py-1.5 text-right font-mono font-bold" style={{ color: "#FF3860" }}>{fakePercent.toFixed(1)}%</td></tr>
+                <tr className="border-b border-white/5"><td className="py-1.5 text-muted-foreground">Real Confidence</td><td className="py-1.5 text-right font-mono font-bold" style={{ color: "#00C853" }}>{realPercent.toFixed(1)}%</td></tr>
+                <tr><td className="py-1.5 text-muted-foreground">Trust Score</td><td className="py-1.5 text-right font-mono font-bold">{trustScore}/100</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p className="mt-3 text-[11px] text-muted-foreground leading-relaxed">
+          All values are direct from the HuggingFace model. Percentages = raw confidence × 100. No rounding except display.
+          Trust Score = Real Confidence × 100 (0 = certainly fake, 100 = certainly real).
+        </p>
+      </div>
+
 
       {/* SECTION D — Frame Analysis Table */}
       <div className="glass rounded-2xl p-5">

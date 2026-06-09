@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Upload, FileText, Share2, Flag, Code2, ChevronDown, Beaker, Download, X, Image as ImageIcon, Play, Sparkles, Link2, Camera, Layers, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useLang, t } from "@/lib/i18n";
-import { analyze, bandFor, calibrateScore, isValidUrl, MAX_BYTES, ACCEPT, rehydrateFromDb, type AnalysisResult, type AnalyzeInput, type Severity } from "@/lib/detectApi";
+import { analyze, bandFor, calibrateScore, isValidUrl, MAX_BYTES, ACCEPT, rehydrateFromDb, parseHfShape, type AnalysisResult, type AnalyzeInput, type Severity } from "@/lib/detectApi";
 import { pushHistory } from "@/lib/localStore";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { CameraRecorder } from "@/components/detect/CameraRecorder";
@@ -204,26 +204,45 @@ function DetectPage() {
     const timers = [600, 1500, 3000, 5000, 7000].map((ms, i) => setTimeout(() => setStep(i + 1), ms));
     await new Promise(r => setTimeout(r, 7500));
     const presets = {
-      fake: { score: 12, fp: 0.88, vEn: "Likely Deepfake", vBn: "সম্ভবত ডিপফেক" },
-      uncertain: { score: 47, fp: 0.53, vEn: "Uncertain", vBn: "অনিশ্চিত" },
-      authentic: { score: 82, fp: 0.18, vEn: "Likely Authentic", vBn: "সম্ভবত আসল" },
+      fake:      { fakeConf: 0.9431, vEn: "Likely Deepfake",  vBn: "সম্ভবত ডিপফেক" },
+      uncertain: { fakeConf: 0.5300, vEn: "Uncertain",        vBn: "অনিশ্চিত" },
+      authentic: { fakeConf: 0.0892, vEn: "Likely Authentic", vBn: "সম্ভবত আসল" },
     } as const;
     const p = presets[kind];
-    const sev: Severity = p.score <= 30 ? "HIGH" : p.score <= 69 ? "MED" : "SAFE";
-    const conf = Math.min(p.score > 50 ? p.score : 100 - p.score, 95);
+    const demoHFResponse = {
+      data: [{
+        label: p.fakeConf >= 0.5 ? "FAKE" : "REAL",
+        confidences: [
+          { label: "FAKE", confidence: p.fakeConf },
+          { label: "REAL", confidence: 1 - p.fakeConf },
+        ],
+      }],
+    };
+    const parsed = parseHfShape(demoHFResponse);
+    const score = parsed.trustScore;
+    const sev: Severity = score <= 30 ? "HIGH" : score <= 69 ? "MED" : "SAFE";
+    const conf = Math.round(parsed.winningConfidence);
     const demo: AnalysisResult = {
-      score: p.score, rawScore: p.score, confidence: conf, confidenceMargin: Math.max(3, Math.floor((100 - conf) / 8)),
+      score, rawScore: score, confidence: conf, confidenceMargin: Math.max(3, Math.floor((100 - conf) / 8)),
       subScores: {
-        vision: p.score < 40 ? 12 : p.score > 70 ? 82 : 47,
+        vision: Math.round(parsed.realScoreRaw * 100),
         confidence: conf,
       },
       riskFactors: [
-        { severity: sev, titleEn: p.vEn, titleBn: p.vBn, detailEn: `Demo case: trust score ${p.score}/100, fake probability ${(p.fp*100).toFixed(0)}%.`, detailBn: `ডেমো: ট্রাস্ট ${p.score}/১০০।` },
+        { severity: sev, titleEn: p.vEn, titleBn: p.vBn, detailEn: `Demo case: trust score ${score}/100, fake probability ${parsed.fakePercent}%.`, detailBn: `ডেমো: ট্রাস্ট ${score}/১০০।` },
       ],
-      modelResults: [{ name: "EfficientNet-B0 (demo)", score: p.score, speedSec: 4.2, confidence: conf }],
+      modelResults: [{ name: "EfficientNet-B2 (demo)", score, speedSec: 4.2, confidence: conf }],
       source: "demo",
       mediaUrl: undefined,
       mediaIsVideo: false,
+      verdictLabel: parsed.verdictLabel,
+      fakeScoreRaw: parsed.fakeScoreRaw,
+      realScoreRaw: parsed.realScoreRaw,
+      fakePercent: parsed.fakePercent,
+      realPercent: parsed.realPercent,
+      trustScore: parsed.trustScore,
+      winningConfidence: parsed.winningConfidence,
+      rawHf: parsed.rawHf,
     };
     setStep(5);
     timers.forEach(clearTimeout);

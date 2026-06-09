@@ -34,7 +34,47 @@ export type AnalysisResult = {
   mediaIsVideo?: boolean;
   frameProbabilities?: number[]; // per-frame fake probability 0..1
   frameProbabilitiesAreDemo?: boolean; // true when synthesized
+  // Raw HuggingFace values + display-ready percentages (transparency panel)
+  verdictLabel?: "FAKE" | "REAL";
+  fakeScoreRaw?: number;       // 0..1
+  realScoreRaw?: number;       // 0..1
+  fakePercent?: number;        // 1-decimal
+  realPercent?: number;        // 1-decimal
+  trustScore?: number;         // == score, kept for clarity
+  winningConfidence?: number;  // 1-decimal of the verdict label
+  rawHf?: unknown;             // exact data[0] from HF for the transparency JSON
 };
+
+// Parse the canonical HuggingFace Gradio response shape into the fields used
+// in the UI. Finds entries by label NAME (case-insensitive), never by index.
+export function parseHfShape(hfRaw: unknown): {
+  verdictLabel: "FAKE" | "REAL";
+  fakeScoreRaw: number;
+  realScoreRaw: number;
+  fakePercent: number;
+  realPercent: number;
+  trustScore: number;
+  winningConfidence: number;
+  rawHf: unknown;
+} {
+  const root = (hfRaw as any)?.data?.[0] ?? hfRaw;
+  const topLabel = String((root as any)?.label ?? "").toUpperCase();
+  const confs: Array<{ label?: string; confidence?: number }> = Array.isArray((root as any)?.confidences) ? (root as any).confidences : [];
+  const fakeEntry = confs.find((c) => String(c?.label ?? "").toUpperCase() === "FAKE");
+  const realEntry = confs.find((c) => String(c?.label ?? "").toUpperCase() === "REAL");
+  let fakeScoreRaw = Math.max(0, Math.min(1, Number(fakeEntry?.confidence ?? 0)));
+  let realScoreRaw = Math.max(0, Math.min(1, Number(realEntry?.confidence ?? 0)));
+  if (fakeScoreRaw > 0 && realScoreRaw === 0) realScoreRaw = 1 - fakeScoreRaw;
+  if (realScoreRaw > 0 && fakeScoreRaw === 0) fakeScoreRaw = 1 - realScoreRaw;
+  const verdictLabel: "FAKE" | "REAL" = topLabel === "FAKE" || topLabel === "REAL"
+    ? (topLabel as "FAKE" | "REAL")
+    : (fakeScoreRaw >= 0.5 ? "FAKE" : "REAL");
+  const fakePercent = Math.round(fakeScoreRaw * 1000) / 10;
+  const realPercent = Math.round(realScoreRaw * 1000) / 10;
+  const trustScore = Math.round(realScoreRaw * 100);
+  const winningConfidence = verdictLabel === "FAKE" ? fakePercent : realPercent;
+  return { verdictLabel, fakeScoreRaw, realScoreRaw, fakePercent, realPercent, trustScore, winningConfidence, rawHf: root };
+}
 
 export type AnalyzeInput = { kind: "video"; file: File };
 
@@ -146,6 +186,27 @@ export async function analyze(input: AnalyzeInput, signal?: AbortSignal): Promis
     frameProbabilitiesAreDemo = true;
   }
 
+  // Trust the server when it parsed by-label; otherwise reparse from raw_hf.
+  let verdictLabel: "FAKE" | "REAL" = (d.verdict_label === "FAKE" || d.verdict_label === "REAL")
+    ? d.verdict_label
+    : (score < 50 ? "FAKE" : "REAL");
+  let fakeScoreRaw = Number(d.fake_probability ?? (100 - score) / 100);
+  let realScoreRaw = Number(d.real_probability ?? score / 100);
+  let fakePercent = typeof d.fake_percent === "number" ? d.fake_percent : Math.round(fakeScoreRaw * 1000) / 10;
+  let realPercent = typeof d.real_percent === "number" ? d.real_percent : Math.round(realScoreRaw * 1000) / 10;
+  let winningConfidence = typeof d.winning_confidence === "number"
+    ? d.winning_confidence
+    : (verdictLabel === "FAKE" ? fakePercent : realPercent);
+  if (d.raw_hf) {
+    const reparsed = parseHfShape(d.raw_hf);
+    verdictLabel = reparsed.verdictLabel;
+    fakeScoreRaw = reparsed.fakeScoreRaw;
+    realScoreRaw = reparsed.realScoreRaw;
+    fakePercent = reparsed.fakePercent;
+    realPercent = reparsed.realPercent;
+    winningConfidence = reparsed.winningConfidence;
+  }
+
   return {
     id: d.id ?? null,
     score,
@@ -165,6 +226,14 @@ export async function analyze(input: AnalyzeInput, signal?: AbortSignal): Promis
     mediaIsVideo: true,
     frameProbabilities,
     frameProbabilitiesAreDemo,
+    verdictLabel,
+    fakeScoreRaw,
+    realScoreRaw,
+    fakePercent,
+    realPercent,
+    trustScore: Math.round(realScoreRaw * 100),
+    winningConfidence,
+    rawHf: d.raw_hf,
   };
 }
 
@@ -197,8 +266,13 @@ export async function rehydrateFromDb(id: string): Promise<AnalysisResult> {
   const rawScore = Math.max(0, Math.min(100, Math.round(Number(data.trust_score ?? 50))));
   const score = calibrateScore(rawScore, data.fake_probability != null ? Number(data.fake_probability) : undefined);
   const conf = Math.max(0, Math.min(100, Number(data.confidence ?? Math.min(score > 50 ? score : 100 - score, 95))));
-  const fakePct = Math.round(Number(data.fake_probability ?? (100 - score) / 100) * 100);
-  const visionVal = Math.max(0, Math.min(100, 100 - fakePct));
+  const fakeScoreRaw = Math.max(0, Math.min(1, Number(data.fake_probability ?? (100 - score) / 100)));
+  const realScoreRaw = 1 - fakeScoreRaw;
+  const fakePercent = Math.round(fakeScoreRaw * 1000) / 10;
+  const realPercent = Math.round(realScoreRaw * 1000) / 10;
+  const verdictLabel: "FAKE" | "REAL" = fakeScoreRaw >= 0.5 ? "FAKE" : "REAL";
+  const winningConfidence = verdictLabel === "FAKE" ? fakePercent : realPercent;
+  const visionVal = Math.max(0, Math.min(100, Math.round(realScoreRaw * 100)));
 
   return {
     id: data.id,
@@ -223,5 +297,19 @@ export async function rehydrateFromDb(id: string): Promise<AnalysisResult> {
     source: "huggingface",
     mediaUrl: data.image_url ?? undefined,
     mediaIsVideo: true,
+    verdictLabel,
+    fakeScoreRaw,
+    realScoreRaw,
+    fakePercent,
+    realPercent,
+    trustScore: Math.round(realScoreRaw * 100),
+    winningConfidence,
+    rawHf: {
+      label: verdictLabel,
+      confidences: [
+        { label: "FAKE", confidence: fakeScoreRaw },
+        { label: "REAL", confidence: realScoreRaw },
+      ],
+    },
   };
 }
