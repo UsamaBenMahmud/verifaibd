@@ -200,18 +200,27 @@ function Home() {
             </div>
           ))}
         </div>
-        <div className="mt-8 glass-strong rounded-xl p-5 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-          {[
-            { n: "30s", l: "to make a deepfake" },
-            { n: "3 days", l: "for journalists to debunk" },
-            { n: "6s", l: "with VerifAI" },
-            { n: "৳2", l: "per analysis" },
-          ].map((s) => (
-            <div key={s.l}>
-              <div className="font-display text-3xl font-bold text-cyan text-glow-cyan">{s.n}</div>
-              <div className="text-xs uppercase tracking-widest text-muted-foreground mt-1">{s.l}</div>
-            </div>
-          ))}
+        <div className="mt-10">
+          <h3 className="font-display text-xl font-bold text-center">Training Datasets</h3>
+          <p className="text-center text-xs text-muted-foreground mt-1">VerifAI is trained on 4 public deepfake datasets</p>
+          <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { icon: "📊", h: "FaceForensics++", badge: "TRAINING DATA", tone: "cyan", p: "World's most-cited facial manipulation benchmark — 1,000+ video sequences across 4 manipulation methods: Deepfakes, Face2Face, FaceSwap, NeuralTextures.", stat: "1,000+ videos · 4 manipulation types" },
+              { icon: "🎭", h: "Celeb-DF v2", badge: "TRAINING DATA", tone: "violet", p: "High-quality celebrity deepfake dataset designed to be harder to detect than FaceForensics++. Contains 590 real and 5,639 deepfake videos from YouTube.", stat: "590 real + 5,639 fake · YouTube-sourced" },
+              { icon: "🏆", h: "DFDC", badge: "TRAINING DATA · SAMPLE", tone: "warning", p: "Facebook AI's large-scale competition dataset — the largest publicly available deepfake dataset. VerifAI uses a representative sample due to the full dataset's 470GB size.", stat: "100,000+ videos · Sample used (470GB full)" },
+              { icon: "🌊", h: "DiffusionFace", badge: "TRAINING DATA · SAMPLE", tone: "safe", p: "Cutting-edge diffusion model deepfake dataset — covers DDPM, Stable Diffusion, and other modern AI image generators. Critical for detecting next-generation synthetic faces.", stat: "Diffusion models · DDPM · Stable Diffusion" },
+            ].map((d) => (
+              <div key={d.h} className="glass rounded-xl p-5 hover:border-cyan/40 transition">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="text-2xl">{d.icon}</div>
+                  <span className={`text-[9px] font-mono uppercase tracking-widest px-2 py-1 rounded border border-${d.tone}/40 text-${d.tone} bg-${d.tone}/10`}>{d.badge}</span>
+                </div>
+                <h4 className="font-display font-semibold">{d.h}</h4>
+                <p className="mt-2 text-xs text-muted-foreground leading-relaxed">{d.p}</p>
+                <p className="mt-2 text-[11px] font-mono text-cyan/80">{d.stat}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
