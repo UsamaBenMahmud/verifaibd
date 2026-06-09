@@ -311,6 +311,9 @@ function Home() {
         </div>
       </section>
 
+      {/* FUTURE ROADMAP */}
+      <FutureRoadmap />
+
       {/* OUR AI STACK */}
       <AiStack />
     </>
