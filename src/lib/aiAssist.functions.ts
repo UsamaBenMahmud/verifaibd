@@ -85,21 +85,46 @@ function fallbackGuidance(country: string): Guidance {
 }
 
 async function callGeminiJson(userPrompt: string, system: string): Promise<string> {
+  // Prefer Lovable AI Gateway (auto-provisioned LOVABLE_API_KEY). Fall back to
+  // direct Google Gemini if a GEMINI_API_KEY is set. This avoids hard failures
+  // when the direct Gemini key is quota-exhausted (HTTP 429).
+  const lovableKey = process.env.LOVABLE_API_KEY;
+  if (lovableKey) {
+    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Lovable-API-Key": lovableKey,
+      },
+      body: JSON.stringify({
+        model: "google/gemini-3-flash-preview",
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: userPrompt },
+        ],
+        temperature: 0.4,
+        max_tokens: 900,
+        response_format: { type: "json_object" },
+      }),
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(() => "");
+      throw new Error(`Lovable AI ${res.status}: ${txt.slice(0, 200)}`);
+    }
+    const j = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+    return j.choices?.[0]?.message?.content ?? "";
+  }
+
   const key = process.env.GEMINI_API_KEY;
-  if (!key) throw new Error("GEMINI_API_KEY not configured");
-  const body = {
-    systemInstruction: { parts: [{ text: system }] },
-    contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-    generationConfig: {
-      temperature: 0.4,
-      maxOutputTokens: 900,
-      responseMimeType: "application/json",
-    },
-  };
+  if (!key) throw new Error("No AI key configured (LOVABLE_API_KEY or GEMINI_API_KEY)");
   const res = await fetch(`${geminiUrl(GEMINI_MODELS[0])}?key=${key}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+      generationConfig: { temperature: 0.4, maxOutputTokens: 900, responseMimeType: "application/json" },
+    }),
   });
   if (!res.ok) {
     const txt = await res.text().catch(() => "");
@@ -312,6 +337,13 @@ Paragraph 2 (English, max 60 words): What the person who found this video should
       return { bn, en };
     } catch (err) {
       console.error("[explainVerdict] failed:", err);
-      throw new Error("AI explanation unavailable. See raw data above.");
+      const isFake = data.verdict === "FAKE";
+      const bn = isFake
+        ? `এই ভিডিওটি ${data.fakePercent.toFixed(1)}% সম্ভাবনায় AI-নির্মিত (ডিপফেক) বলে শনাক্ত হয়েছে। ট্রাস্ট স্কোর ${data.trustScore}/100 — অর্থাৎ মডেলের আস্থা কম যে এটি আসল।`
+        : `এই ভিডিওটি ${data.realPercent.toFixed(1)}% সম্ভাবনায় আসল বলে শনাক্ত হয়েছে। ট্রাস্ট স্কোর ${data.trustScore}/100 — তবুও সম্পূর্ণ নিশ্চয়তার জন্য উৎস যাচাই করুন।`;
+      const en = isFake
+        ? `Treat this clip as likely manipulated. Preserve the original file, capture URLs/screenshots, and report to the Bangladesh Cyber Crime Unit (02-9512382) under the Cyber Security Act 2023. Do not reshare.`
+        : `The model leans real, but always cross-check the source, uploader, and context before sharing. Save the original file if you may need it as evidence later.`;
+      return { bn, en };
     }
   });
