@@ -1,7 +1,8 @@
 // Detection storyboard panels (A–E) shown after analysis: Detection Path,
 // Dual Model Cards, Final Verdict Banner, Frame Table, Action Buttons.
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, CheckCircle2, FileText, Megaphone, Scale } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileText, Megaphone, Scale, ChevronDown } from "lucide-react";
 import type { AnalysisResult } from "@/lib/detectApi";
 
 type Row = { frame: string; ts: string; face: string; m1: string; m2: string; conf: string; risk: string; riskColor: string };
