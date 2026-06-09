@@ -1,73 +1,92 @@
-# 7 Targeted Fixes — VerifAI
 
-Keep dark navy #0A192F + electric blue #00D4FF. Keep all Bangla. No new packages (Recharts already installed). Only modify what's listed; no redesign.
+## Goal
+Wire `/detect` to the real HuggingFace "fuse" deepfake model through a new Supabase Edge Function, overhaul the detect UI with a 5-stage animated pipeline + frame-probability Recharts BarChart + Gemini forensic explanation, and correct accuracy/dataset/model/cost claims sitewide. Add an 8-card Future Roadmap section to the home page and refresh dashboard stat cards.
 
-## Fix 1 — Unify Navbar (`src/components/nav/Navbar.tsx`)
+Dark navy `#0A192F` + electric blue `#00D4FF`, all existing Bangla preserved, no working feature removed.
 
-The Navbar component is already imported by `__root.tsx`, so it already shows on every page. Changes:
+---
 
-- Desktop links → `Detect, AI Image Check, Dashboard, Community, Laws` (Community moved before Laws).
-- Drawer links → same 5 + `🚨 Report Rumor` + `Try Free →` at the bottom (drop Docs/Scoring/Help from main nav; remove `Help` and `FAQ` from drawer top list — they stay in the footer only).
-- Mobile top bar: keep logo + hamburger (already correct). Drop the inline language toggle from the mobile bar; move language toggle inside the drawer footer so the mobile top is logo + ☰ only.
-- Verify nothing else imports a different navbar; `src/components/nav/Footer.tsx` already carries Docs/Scoring/Help (will confirm and add any missing).
+## Part 1 — Real HF integration on `/detect`
 
-## Fix 2 — Homepage (`src/routes/index.tsx`, `src/components/brand/LiveStatsBar.tsx`, `src/components/home/NewsCards.tsx`)
+### A. New Edge Function `supabase/functions/analyze-video/index.ts`
+- Accepts either `multipart/form-data` (file) or `application/json { url }`.
+- File path: read Blob, base64-encode, POST to `${HF_SPACE_URL}/run/predict` with `{ data: [{ name, data: "data:video/mp4;base64,..." }] }`.
+- URL path: server-side `fetch(url)`; if `content-type` is not `video/*`, return the "social URL not supported" error from the spec; otherwise base64 + same HF POST.
+- 30s `AbortController` timeout; on timeout/5xx return `{ success: false, error: "Model is loading…", fallback: true }`.
+- Parse HF Gradio response → normalize to the exact shape in the spec (`verdict`, `confidence`, `fake_score`, `real_score`, `frame_probabilities`, `frames_analyzed`, `processing_time_ms`, `source: "huggingface_fuse_model"`).
+- CORS headers; `verify_jwt = false` (citizen-facing).
+- Secrets: `HF_SPACE_URL` (new — will prompt user). `GEMINI_API_KEY` already present.
 
-A. Stats counters: replace LiveStatsBar values with `useCountUp(1247)`, `useCountUp(389)`, `useCountUp(842)` over ~2000ms (the existing `useCountUp` hook already uses `requestAnimationFrame`); labels: Scans / Detected / Users.
+### B. New Edge Function `supabase/functions/forensic-explain/index.ts`
+- POST `{ verdict, confidence, frame_probabilities }` → calls Gemini 2.0 Flash with the bilingual prompt from the spec → returns `{ bangla, english }`. Falls back to local templated text on Gemini failure.
 
-B. News feed:
-- Remove `<NewsFeed />` usage if present anywhere on home (home already uses `<NewsCards />`, good). Update `NewsCards.tsx` to render the exact 6 cards specified (BBC Biden, CNN HK, Guardian Swift, Reuters Korea, ESPN Messi, AP Zelensky) with proper dates, links, category badges, and `[Read →]` link. Filter pills: ALL | POLITICS | FINANCE | SPORTS | TECHNOLOGY (drop EDUCATION). 3-column responsive grid (already `md:grid-cols-2 lg:grid-cols-3`).
+### C. `/detect` UI rebuild (`src/routes/detect.tsx`)
+Keep existing imports/route shell; replace the body with:
 
-C. Recent Verified Deepfakes table: add small footer below table:
-"Last updated: Today at HH:MM AM/PM · Auto-refreshes every 5 minutes" (compute time on mount with `new Date()`).
+1. **Top tabs**: 🎬 VIDEO (active flow) · 🖼️ IMAGE (link to `/detect-image-ai`) · 🔊 AUDIO ("Coming Soon — Voice clone detection. চলছে…").
+2. **Video input** sub-tabs:
+   - 📁 Upload File: drag-drop zone, MP4/MOV/WebM/AVI ≤200MB, privacy line.
+   - 🔗 Paste URL: input + supported/unsupported hint list.
+   - Three sample buttons → trigger demo mode.
+   - Full-width gradient `Analyze Video` button (52px).
+3. **Animated 5-stage pipeline** (`PipelineStages.tsx` new component): Upload → Frame Sampling (animated counter) → Feature Extraction → Dual Encoder → Aggregation. ~5s total. Real API call fires in parallel with animation; results wait for `Promise.all([apiPromise, animationPromise])`.
+4. **Results panel** (new `DetectResults.tsx`):
+   - **A. Verdict banner** — red/green/amber gradient by score, bilingual headline, trust score, confidence bar, frames analyzed, processing time. Yellow "⚡ Demo Mode" badge when applicable.
+   - **B. Frame chart** — Recharts `BarChart` with per-bar color (red >70 / amber 40–70 / green <40), dashed `ReferenceLine` at 70% labeled "Fake threshold".
+   - **C. Pipeline diagram** — flexbox boxes with `→` arrows, two parallel branches (RGB+Laplacian, Encoder 1+Encoder 2), trained-on caption.
+   - **D. Gemini forensic explanation** — left-blue-border card, two paragraphs (Bangla + English), typing cursor while streaming. Demo mode uses the hardcoded spec text.
+   - **E. Actions** — Download PDF (extend existing `generatePdf.ts`), Submit to Community, View Legal Options.
 
-## Fix 3 — Dashboard (`src/routes/dashboard.tsx`)
+### D. Client API helper `src/lib/analyzeVideoApi.ts`
+Single `analyzeVideo({ file?, url? })` that calls the edge function via `supabase.functions.invoke` and returns the normalized shape (or demo data when `demo: true`).
 
-A. Title row: add pulsing green `🟢 Live` dot beside H1 (CSS `animate-pulse-dot` already exists; ensure green variant). Add subtitle line with `useState(new Date())` + `setInterval(30000)` → "Last refreshed: HH:MM:SS · Auto-updates every 30s".
+---
 
-B. Replace the empty LineChart data import (`dailyDetections`) by either editing `src/lib/mockData.ts` to export the new 30-point array OR overriding inline. Use the 30 hardcoded values listed; chart line color `#00D4FF`, smooth (`type="monotone"`), no grid, dots on hover (`activeDot`). X-axis labels Day 1–Day 30.
+## Part 2 — Sitewide copy/info corrections
+Targeted search-replace edits, no layout changes:
 
-C. Category Breakdown: replace plain percentage cards with Recharts `PieChart` (donut: `innerRadius=60 outerRadius=90`). Data: Political 34 #FF3860, Harassment/NCII 28 #FF6B35, Commercial 22 #FFB800, Unclassified 16 #8B949E. Legend with color dots below.
+- `src/routes/index.tsx`:
+  - Title/hero `"6 Seconds"` → `"in Seconds"`; meta title updated.
+  - Stat `85%` → `95%`, `<6s` stays but tooltip "(warm) / ~60s cold start", `<৳2` card replaced with the dual-cost layout (🇧🇩 ~৳0.50 + 🌍 ~$0.004 + footnote).
+  - "How It Works" step 2 description rewritten per spec.
+  - "ML + LLM pipeline" description → "Dual EfficientNet-B2 encoders with gated feature fusion feed Gemini AI".
+  - 2-dataset block replaced with **4 dataset cards** (FaceForensics++, Celeb-DF v2, DFDC, DiffusionFace) per spec.
+  - Add `† Demo data` footnote under any seeded counter.
+- `src/routes/help.tsx`, `src/routes/docs.tsx`, `src/lib/aiAssist.functions.ts`, `src/lib/generatePdf.ts`, `src/lib/detectApi.ts`, `src/lib/scoringData.ts`: every `EfficientNet-B0` / `85%` / `ensemble (... B0 + ResNet + ViT)` → `EfficientNet-B2 · Dual Encoder` / `95%` / dual-encoder phrasing. Bangla strings retained; only model name/percentage swapped.
+- Detect page badge `HF EfficientNet-B0` → `EfficientNet-B2 · Dual Encoder`.
 
-D. Live AI Activity: replace `<LiveActivity />` (or update it) with a hardcoded ticker of the 8 items. Auto-rotate (every 3s shift first→last). Every 45s prepend a new generated item with brief yellow-flash class (`animate-fade-in` + temporary `bg-yellow-500/20` removed after 1500ms).
+---
 
-E. Knowledge Graph: replace the existing SVG with the spec'd diagram — center "VerifAI Claim" (cyan), 4 source nodes BBC/Reuters/Prothom Alo/AP News, each with 2 evidence nodes (Video/Article). Label below.
+## Part 3 — Future Roadmap section (home)
+New component `src/components/home/FutureRoadmap.tsx`, inserted in `src/routes/index.tsx` between "Built for trust" and `<Footer/>`.
+- Title + bilingual subtitle.
+- 2×4 grid (desktop) / 1-col (mobile) of 8 cards: Audio Deepfake, Multilingual, Browser Extension, Telegram Bot, Diffusion Upgrade, Newsroom API, On-Device, Federated Learning — copy verbatim from spec.
+- Card surface `#161B22`, hover: 1px cyan border + `translateY(-4px)` + shadow.
+- Status badge top-right, status-colored icon circle.
 
-F. Add new section "🌍 Global Deepfake Incidents — Last 7 Days":
-- Inline simplified world map SVG (low-detail outline, hardcoded path data — keep small ~400 lines or load from `react-simple-maps` if not present; per "no new packages" I'll inline a basic continents-only path). Project lat/lng → x,y with simple equirectangular formula. 6 pulsing red dots with title tooltips. Footer "67 countries affected · 4,231 incidents this month".
+---
 
-G. News ticker bar at top of dashboard (below navbar, above title): full-width dark bar, electric blue text, `@keyframes scroll-x { from {translateX(100%)} to {translateX(-100%)} } animation: scroll-x 30s linear infinite`. Add keyframes to `src/styles.css`.
+## Part 4 — Dashboard stat updates
+`src/routes/dashboard.tsx`:
+- `85%` → `95%` (Detection Accuracy).
+- `<6s` → `~6–60s` with tooltip "6s warm / ~60s first request (free tier cold start)".
+- `৳1.84` → `৳0.50 / $0.004` dual currency.
+- Append new card: 🗂️ `4` / "Training Datasets" / "FF++ · Celeb-DF v2 · DFDC · DiffusionFace".
 
-## Fix 4 — Community (`src/routes/community.tsx`)
+---
 
-- Initialize `posts` state with `SEED_POSTS` directly so feed renders instantly (no "Loading…").
-- Keep the Supabase merge — prepend real posts when they arrive.
-- Update seed tags to the spec: Post 1 `["Financial Fraud","Other"]`, Post 2 `["Political","Other"]`, Post 3 `["NCII","Harassment"]`, Post 4 `["Political","Other"]`, Post 5 `["Financial Fraud","Other"]`, Post 6 `["Other"]`.
-- Trending tags: if `trending.length===0`, render hardcoded list `NCII (201) · Political (231) · Financial Fraud (128) · Harassment (89) · Other (156)` as clickable pills. Clicking sets a `tagFilter` state that filters the feed.
-- Add stats bar below subtitle: "847 posts this month · 62 countries · 1,247 incidents shared".
+## Technical notes
+- Recharts already in deps — no new packages.
+- Edge functions use `Deno.serve`; HF call uses `fetch` with `AbortController(30000)`.
+- Demo button path: `runDemo()` skips fetch, plays pipeline, returns spec's hardcoded `frame_probabilities` + Gemini text.
+- All API keys server-side; frontend only ever calls `supabase.functions.invoke('analyze-video' | 'forensic-explain')`.
+- Tag any static/seeded number with `† Demo data` footnote.
+- PDF report extended with frame table + Gemini text + hotlines (109/999/02-9512382).
 
-## Fix 5 — /detect demo (`src/routes/detect.tsx`)
+## Secrets to add
+`HF_SPACE_URL` = `https://aahsann-4-teachers-fuse-deepfake-detector.hf.space` — I'll prompt via `add_secret` once you switch to build mode.
 
-- Add "▶ Run Demo Analysis (No upload needed)" outlined-cyan button next to the upload box (idle stage).
-- Wire it (and the existing sample links) to a new `runFullDemo()` that animates the existing 5-step pipeline (reuse `STEPS` with renamed labels in the demo branch) then sets a hardcoded `AnalysisResult` matching the spec (8/100 trust, dual model 91.2% / 96.8%, 47 frames). 
-- Add a frame analysis table component below the existing `DetectionResults` when `result.source === "demo-full"`: 10 rows as specified.
-- Hardcode the Gemini explanation card with the provided BN/EN paragraphs when in this demo mode (skip API).
-- Keep existing actions bar (PDF/Submit/Legal).
-
-## Fix 6 — /detect-image-ai demo (`src/routes/detect-image-ai.tsx`)
-
-- Add "▶ Try Demo" outlined-cyan button below the Analyze Image button.
-- On click: skip API. Run the 3-step animation, then set hardcoded `ImageAnalysis` with verdict `ai`, confidencePct 97, topGenerator Midjourney 0.89, generators list (Midjourney 89, DALL-E 4, SD 3, Flux 2, Firefly 1, GAN 1).
-- Override `explanation` state with the hardcoded BN/EN paragraphs (don't call `explainAiImage`).
-- "What this means" card already exists; ensure it renders the 3 bullets when in demo.
-
-## Fix 7 — /submit-rumor (`src/routes/submit-rumor.tsx`)
-
-Initialize `stats` state to `{ week: 47, total: 247, verified: 31, confirmed: 28 }` (instead of zeros). The existing server fetch already replaces with max(), so initial render shows the live numbers immediately.
-
-## Cross-cutting
-
-- Mobile responsive: all new sections use existing `grid` + `flex-wrap` patterns.
-- Add `@keyframes scroll-x` and any new pulse keyframes to `src/styles.css`.
-- No new npm packages. World map = inline SVG path data.
-- Verify build after edits.
+## Out of scope
+- No new npm packages.
+- No redesign of nav, community, docs, admin, or auth pages.
+- No removal of existing detect history/permalink behavior — old `detectApi.ts` left in place for legacy `/detect/$id` permalinks; new flow uses the new client helper.
