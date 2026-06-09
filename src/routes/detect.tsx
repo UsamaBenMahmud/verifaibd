@@ -11,6 +11,7 @@ import { ReportDialog } from "@/components/detect/ReportDialog";
 import { generateAnalysisPDF } from "@/lib/generatePdf";
 import { DetectionResults } from "@/components/detect/DetectionResults";
 import { ForensicExplainer } from "@/components/detect/ForensicExplainer";
+import { FrameProbabilityChart } from "@/components/detect/FrameProbabilityChart";
 
 
 
