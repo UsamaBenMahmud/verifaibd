@@ -319,3 +319,14 @@ function LastUpdatedNote() {
     </div>
   );
 }
+
+function StatCard({ icon, n, l, tip }: { icon: string; n: string; l: string; tip?: string }) {
+  return (
+    <div className="glass rounded-xl p-6 text-center hover:border-cyan/40 transition" title={tip}>
+      <div className="text-2xl mb-2">{icon}</div>
+      <div className="font-display text-4xl font-bold text-cyan text-glow-cyan">{n}</div>
+      <div className="mt-1 text-xs uppercase tracking-widest text-muted-foreground">{l}</div>
+      {tip && <div className="mt-1 text-[10px] text-muted-foreground">{tip}</div>}
+    </div>
+  );
+}
