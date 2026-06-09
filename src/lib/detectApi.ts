@@ -186,6 +186,27 @@ export async function analyze(input: AnalyzeInput, signal?: AbortSignal): Promis
     frameProbabilitiesAreDemo = true;
   }
 
+  // Trust the server when it parsed by-label; otherwise reparse from raw_hf.
+  let verdictLabel: "FAKE" | "REAL" = (d.verdict_label === "FAKE" || d.verdict_label === "REAL")
+    ? d.verdict_label
+    : (score < 50 ? "FAKE" : "REAL");
+  let fakeScoreRaw = Number(d.fake_probability ?? (100 - score) / 100);
+  let realScoreRaw = Number(d.real_probability ?? score / 100);
+  let fakePercent = typeof d.fake_percent === "number" ? d.fake_percent : Math.round(fakeScoreRaw * 1000) / 10;
+  let realPercent = typeof d.real_percent === "number" ? d.real_percent : Math.round(realScoreRaw * 1000) / 10;
+  let winningConfidence = typeof d.winning_confidence === "number"
+    ? d.winning_confidence
+    : (verdictLabel === "FAKE" ? fakePercent : realPercent);
+  if (d.raw_hf) {
+    const reparsed = parseHfShape(d.raw_hf);
+    verdictLabel = reparsed.verdictLabel;
+    fakeScoreRaw = reparsed.fakeScoreRaw;
+    realScoreRaw = reparsed.realScoreRaw;
+    fakePercent = reparsed.fakePercent;
+    realPercent = reparsed.realPercent;
+    winningConfidence = reparsed.winningConfidence;
+  }
+
   return {
     id: d.id ?? null,
     score,
@@ -205,6 +226,14 @@ export async function analyze(input: AnalyzeInput, signal?: AbortSignal): Promis
     mediaIsVideo: true,
     frameProbabilities,
     frameProbabilitiesAreDemo,
+    verdictLabel,
+    fakeScoreRaw,
+    realScoreRaw,
+    fakePercent,
+    realPercent,
+    trustScore: Math.round(realScoreRaw * 100),
+    winningConfidence,
+    rawHf: d.raw_hf,
   };
 }
 
