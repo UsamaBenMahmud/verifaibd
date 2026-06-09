@@ -13,6 +13,7 @@ import { AiStack } from "@/components/home/AiStack";
 import { NewsTicker } from "@/components/home/NewsTicker";
 import { LiveActivity } from "@/components/home/LiveActivity";
 import { DemoWidget } from "@/components/home/DemoWidget";
+import { FutureRoadmap } from "@/components/home/FutureRoadmap";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
