@@ -64,7 +64,7 @@ export const Route = createFileRoute("/api/analyze-image")({
 
           // 3. Run HF Space (video deepfake detector, Gradio 4 queue flow)
           const hfStart = Date.now();
-          const modelResult = await callDeepfakeModel(file, buffer, normalizeHfSpaceUrl(HF_MODEL_URL));
+          const { result: modelResult, rawHf } = await callDeepfakeModel(file, buffer, normalizeHfSpaceUrl(HF_MODEL_URL));
           const hfLatency = Date.now() - hfStart;
 
           // 4. Generate bilingual explanation + risk factors via Lovable AI
@@ -106,7 +106,20 @@ export const Route = createFileRoute("/api/analyze-image")({
             .single();
           if (dbError) throw new Error(`DB insert failed: ${dbError.message}`);
 
-          return json({ ...analysis, risk_factors: ai.risk_factors, sub_scores });
+          const fakePct = Math.round(modelResult.fake_probability * 1000) / 10;
+          const realPct = Math.round(modelResult.real_probability * 1000) / 10;
+          const winningConfidence = modelResult.verdict_label === "FAKE" ? fakePct : realPct;
+
+          return json({
+            ...analysis,
+            risk_factors: ai.risk_factors,
+            sub_scores,
+            raw_hf: rawHf,
+            verdict_label: modelResult.verdict_label,
+            fake_percent: fakePct,
+            real_percent: realPct,
+            winning_confidence: winningConfidence,
+          });
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
           const name = err instanceof Error ? err.name : "";
