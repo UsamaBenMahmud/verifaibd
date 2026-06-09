@@ -16,10 +16,10 @@ import { DemoWidget } from "@/components/home/DemoWidget";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
-    { title: "VerifAI — Detect Deepfakes in 6 Seconds" },
-    { name: "description", content: "Bangladesh's first AI-native deepfake detection. Multi-agent verification in Bangla and English." },
+    { title: "VerifAI — Detect Deepfakes in Seconds" },
+    { name: "description", content: "Bangladesh's first AI-native deepfake detection. Dual EfficientNet-B2 encoders + Gemini explainer in Bangla and English." },
     { property: "og:title", content: "VerifAI — Bangla-First Deepfake Detection" },
-    { property: "og:description", content: "Multi-agent AI deepfake detection for journalists, fact-checkers, and 60 million citizens." },
+    { property: "og:description", content: "Dual EfficientNet-B2 deepfake detection for journalists, fact-checkers, and 60 million citizens." },
   ]}),
   component: Home,
 });
