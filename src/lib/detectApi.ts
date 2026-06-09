@@ -266,8 +266,13 @@ export async function rehydrateFromDb(id: string): Promise<AnalysisResult> {
   const rawScore = Math.max(0, Math.min(100, Math.round(Number(data.trust_score ?? 50))));
   const score = calibrateScore(rawScore, data.fake_probability != null ? Number(data.fake_probability) : undefined);
   const conf = Math.max(0, Math.min(100, Number(data.confidence ?? Math.min(score > 50 ? score : 100 - score, 95))));
-  const fakePct = Math.round(Number(data.fake_probability ?? (100 - score) / 100) * 100);
-  const visionVal = Math.max(0, Math.min(100, 100 - fakePct));
+  const fakeScoreRaw = Math.max(0, Math.min(1, Number(data.fake_probability ?? (100 - score) / 100)));
+  const realScoreRaw = 1 - fakeScoreRaw;
+  const fakePercent = Math.round(fakeScoreRaw * 1000) / 10;
+  const realPercent = Math.round(realScoreRaw * 1000) / 10;
+  const verdictLabel: "FAKE" | "REAL" = fakeScoreRaw >= 0.5 ? "FAKE" : "REAL";
+  const winningConfidence = verdictLabel === "FAKE" ? fakePercent : realPercent;
+  const visionVal = Math.max(0, Math.min(100, Math.round(realScoreRaw * 100)));
 
   return {
     id: data.id,
@@ -292,5 +297,19 @@ export async function rehydrateFromDb(id: string): Promise<AnalysisResult> {
     source: "huggingface",
     mediaUrl: data.image_url ?? undefined,
     mediaIsVideo: true,
+    verdictLabel,
+    fakeScoreRaw,
+    realScoreRaw,
+    fakePercent,
+    realPercent,
+    trustScore: Math.round(realScoreRaw * 100),
+    winningConfidence,
+    rawHf: {
+      label: verdictLabel,
+      confidences: [
+        { label: "FAKE", confidence: fakeScoreRaw },
+        { label: "REAL", confidence: realScoreRaw },
+      ],
+    },
   };
 }
