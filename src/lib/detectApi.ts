@@ -266,6 +266,15 @@ function extractNumberField(obj: unknown, keys: string[]): number | null {
   return null;
 }
 
+function dataUrlToBlob(dataUrl: string): Blob {
+  const [meta, b64] = dataUrl.split(",");
+  const mime = /data:([^;]+);base64/.exec(meta)?.[1] || "image/jpeg";
+  const bin = atob(b64);
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new Blob([u8], { type: mime });
+}
+
 export function bandFor(score: number): { color: string; key: "red" | "amber" | "green"; en: string; bn: string } {
   if (score <= 30) return { color: "#FF3B5C", key: "red", en: "⚠️ High Risk: Likely Deepfake", bn: "⚠️ উচ্চ ঝুঁকি: সম্ভবত ডিপফেক" };
   if (score <= 69) return { color: "#FFB830", key: "amber", en: "⚡ Suspicious: Needs Review", bn: "⚡ সন্দেহজনক: পর্যালোচনা প্রয়োজন" };
