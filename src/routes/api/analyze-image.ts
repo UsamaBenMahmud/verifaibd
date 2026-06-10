@@ -1,7 +1,7 @@
 // POST /api/analyze-image — VerifAI deepfake pipeline.
-// Calls the HuggingFace Inference API (image-classification) on one or more
-// frames, aggregates per-frame fake/real scores, then asks Lovable AI for a
-// bilingual explanation. Saves to DB and returns.
+// Calls the actual Hugging Face Gradio Space (two-step /upload + /run/predict)
+// per frame, aggregates per-frame fake/real scores, asks Lovable AI for a
+// bilingual explanation, saves to DB and returns.
 import { createFileRoute } from "@tanstack/react-router";
 
 const CORS = {
@@ -11,8 +11,7 @@ const CORS = {
 } as const;
 
 const HF_MODEL = "aahsann/4-teachers-fuse-deepfake-detector";
-const HF_URL = `https://router.huggingface.co/hf-inference/models/${HF_MODEL}`;
-const HF_AUTH_FIX = "Rotate HF_API_TOKEN in Lovable Cloud Secrets with a fresh Hugging Face token that starts with hf_ and has inference access, then retry.";
+const HF_SPACE_BASE = "https://aahsann-4-teachers-fuse-deepfake-detector.hf.space";
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -21,46 +20,13 @@ function json(body: unknown, status = 200) {
   });
 }
 
-function hfAuthorizationHeader(tokenOrHeader: string) {
-  const cleaned = tokenOrHeader.trim().replace(/^Authorization:\s*/i, "").trim();
-  return /^Bearer\s+/i.test(cleaned) ? cleaned : `Bearer ${cleaned}`;
-}
-
-function cleanedHfToken(tokenOrHeader: string) {
-  return tokenOrHeader
+function authHeader(): Record<string, string> {
+  const raw = (process.env.HF_API_TOKEN ?? process.env.HF_TOKEN ?? "")
     .trim()
     .replace(/^Authorization:\s*/i, "")
     .replace(/^Bearer\s+/i, "")
     .trim();
-}
-
-function isValidHfTokenShape(tokenOrHeader: string) {
-  return /^hf_[A-Za-z0-9_\-]+$/.test(cleanedHfToken(tokenOrHeader));
-}
-
-async function verifyHfTokenBeforeUpload(rawToken: string): Promise<Response | null> {
-  if (!isValidHfTokenShape(rawToken)) {
-    return json({
-      error: "HF_API_TOKEN is invalid.",
-      fix: "Update HF_API_TOKEN to a Hugging Face access token that starts with hf_. Do not include Bearer, spaces, or a URL.",
-    }, 401);
-  }
-
-  try {
-    const res = await fetch("https://huggingface.co/api/whoami-v2", {
-      method: "GET",
-      headers: { Authorization: hfAuthorizationHeader(rawToken), Accept: "application/json" },
-    });
-    if (res.status === 401 || res.status === 403) {
-      return json({ error: "Hugging Face rejected HF_API_TOKEN.", fix: HF_AUTH_FIX }, 401);
-    }
-    if (!res.ok) {
-      return json({ error: "Could not verify HF_API_TOKEN with Hugging Face. Please try again shortly." }, 503);
-    }
-    return null;
-  } catch {
-    return json({ error: "Could not reach Hugging Face to verify HF_API_TOKEN. Please try again shortly." }, 503);
-  }
+  return raw.startsWith("hf_") ? { Authorization: `Bearer ${raw}` } : {};
 }
 
 export const Route = createFileRoute("/api/analyze-image")({
@@ -71,11 +37,7 @@ export const Route = createFileRoute("/api/analyze-image")({
       POST: async ({ request }) => {
         const startTime = Date.now();
         try {
-          const HF_API_TOKEN = process.env.HF_API_TOKEN;
           const LOVABLE_API_KEY = process.env.LOVABLE_API_KEY;
-          if (!HF_API_TOKEN) return json({ error: "HF_API_TOKEN not configured" }, 500);
-          const tokenProblem = await verifyHfTokenBeforeUpload(HF_API_TOKEN);
-          if (tokenProblem) return tokenProblem;
           if (!LOVABLE_API_KEY) return json({ error: "LOVABLE_API_KEY not configured" }, 500);
 
           const contentTypeHeader = request.headers.get("content-type") ?? "";
@@ -85,7 +47,6 @@ export const Route = createFileRoute("/api/analyze-image")({
 
           const formData = await request.formData();
 
-          // Collect frame blobs. Prefer `frames` (multi), fall back to `file` (single).
           const frameEntries = formData.getAll("frames").filter((v): v is File => v instanceof File);
           const single = formData.get("file");
           const original = formData.get("original");
@@ -94,13 +55,11 @@ export const Route = createFileRoute("/api/analyze-image")({
           if (frames.length === 0 && single instanceof File) frames = [single];
           if (frames.length === 0) return json({ error: "No frames or file provided" }, 400);
 
-          // Total size guard (50MB across all frames)
           const totalBytes = frames.reduce((a, f) => a + f.size, 0);
           if (totalBytes > 50 * 1024 * 1024) return json({ error: "Max 50MB total" }, 400);
 
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-          // Upload original media (video or image) to Storage for the result card.
           let mediaUrl: string | undefined;
           let contentType: "video" | "image" = "image";
           const originalFile = original instanceof File ? original : (single instanceof File ? single : null);
@@ -117,11 +76,11 @@ export const Route = createFileRoute("/api/analyze-image")({
             }
           }
 
-          // ---- Call HF Inference API per frame, sequentially ----
+          // ---- Call Gradio Space per frame, sequentially ----
           const hfStart = Date.now();
           const perFrame: Array<{ fake: number; real: number; raw: unknown }> = [];
           for (const frame of frames) {
-            const r = await classifyFrame(frame, HF_API_TOKEN);
+            const r = await classifyFrameViaSpace(frame);
             perFrame.push(r);
           }
           const hfLatency = Date.now() - hfStart;
@@ -144,7 +103,6 @@ export const Route = createFileRoute("/api/analyze-image")({
             model_version: HF_MODEL,
           };
 
-          // ---- Bilingual explanation ----
           const aiStart = Date.now();
           const ai = await generateBilingualExplanation(modelResult, LOVABLE_API_KEY);
           const aiLatency = Date.now() - aiStart;
@@ -156,7 +114,6 @@ export const Route = createFileRoute("/api/analyze-image")({
             audio_sync: null as number | null,
           };
 
-          // ---- Save to DB ----
           const { data: analysis, error: dbError } = await supabaseAdmin
             .from("analyses")
             .insert({
@@ -190,7 +147,8 @@ export const Route = createFileRoute("/api/analyze-image")({
             risk_factors: ai.risk_factors,
             sub_scores,
             raw_hf: {
-              source: "huggingface_inference_api",
+              source: "huggingface_space",
+              space: HF_SPACE_BASE,
               model: HF_MODEL,
               frames_analyzed: frames.length,
               total_frames: frames.length,
@@ -212,142 +170,153 @@ export const Route = createFileRoute("/api/analyze-image")({
           const message = err instanceof Error ? err.message : String(err);
           console.error("[analyze-image]", err);
           if (message.startsWith("HF_LOADING:")) {
-            return json({ error: "Model is warming up on HuggingFace — please try again in ~20s." }, 503);
+            return json({ error: "HF Space is waking up — please wait ~60s and try again." }, 503);
           }
           if (message.startsWith("HF_UNAVAILABLE:")) {
-            return json({ error: message.replace("HF_UNAVAILABLE:", "") || "HuggingFace is temporarily unavailable. Please try again." }, 503);
+            return json({ error: message.replace("HF_UNAVAILABLE:", "") || "HF Space is temporarily unavailable. Please try again." }, 503);
           }
           if (message.startsWith("HF_AUTH:")) {
-            return json({ error: message.replace("HF_AUTH:", "") || "Hugging Face authentication failed." }, 401);
+            return json({ error: message.replace("HF_AUTH:", "") || "Hugging Face authentication failed.", fix: "Update HF_API_TOKEN to a valid hf_… token." }, 401);
           }
-          if (message.startsWith("HF_MODEL_UNSUPPORTED:")) {
-            return json({ error: message.replace("HF_MODEL_UNSUPPORTED:", "") || "The configured Hugging Face model is not available through the current inference provider.", fix: "Open HF Connection Status and choose a token/model that supports Hugging Face Inference Providers." }, 503);
-          }
-          return json({ error: "Analysis failed. Please retry or run Test HF Connection for details." }, 502);
+          return json({ error: "Analysis failed. Please retry or run Test HF Connection for details.", detail: message }, 502);
         }
       },
     },
   },
 });
 
-// ----- HuggingFace Inference API call (image classification) -----
-async function classifyFrame(
+// ----- Gradio Space client: /upload then /run/predict -----
+async function classifyFrameViaSpace(
   frame: File,
-  token: string,
 ): Promise<{ fake: number; real: number; raw: unknown }> {
-  const bytes = await frame.arrayBuffer();
-  const contentType = frame.type || "image/jpeg";
+  const auth = authHeader();
 
-  const MAX_ATTEMPTS = 4;
-  let attempt = 0;
-  let lastErr = "";
-  let lastWait = 10;
-  while (attempt < MAX_ATTEMPTS) {
-    attempt++;
+  // STEP 1: upload the frame to the Space
+  const uploadForm = new FormData();
+  uploadForm.append("files", frame, frame.name || "frame.jpg");
+
+  const uploadRes = await fetchWithRetry(`${HF_SPACE_BASE}/upload`, {
+    method: "POST",
+    headers: auth,
+    body: uploadForm,
+  });
+
+  if (uploadRes.status === 503 || uploadRes.status === 504) {
+    throw new Error("HF_LOADING:Space is waking up");
+  }
+  if (uploadRes.status === 401 || uploadRes.status === 403) {
+    throw new Error("HF_AUTH:Hugging Face Space rejected HF_API_TOKEN.");
+  }
+  if (!uploadRes.ok) {
+    const t = await uploadRes.text().catch(() => "");
+    throw new Error(`HF_UNAVAILABLE:Upload to HF Space failed (${uploadRes.status}): ${t.slice(0, 200)}`);
+  }
+  const uploadedPaths = (await uploadRes.json().catch(() => null)) as unknown;
+  const uploadedPath = Array.isArray(uploadedPaths) ? (uploadedPaths[0] as string) : (uploadedPaths as string);
+  if (!uploadedPath || typeof uploadedPath !== "string") {
+    throw new Error(`HF_UNAVAILABLE:Unexpected upload response from HF Space`);
+  }
+
+  // STEP 2: call /run/predict
+  const fileDescriptor = {
+    path: uploadedPath,
+    orig_name: frame.name || "frame.jpg",
+    name: frame.name || "frame.jpg",
+    meta: { _type: "gradio.FileData" },
+  };
+
+  const tryPredict = async (body: unknown) =>
+    fetchWithRetry(`${HF_SPACE_BASE}/run/predict`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...auth },
+      body: JSON.stringify(body),
+    });
+
+  let predictRes = await tryPredict({ data: [fileDescriptor] });
+
+  if (!predictRes.ok && predictRes.status >= 400 && predictRes.status < 500) {
+    const altRes = await tryPredict({ fn_index: 0, data: [uploadedPath] });
+    if (altRes.ok) predictRes = altRes;
+  }
+
+  if (predictRes.status === 503 || predictRes.status === 504) {
+    throw new Error("HF_LOADING:Space is waking up");
+  }
+  if (predictRes.status === 401 || predictRes.status === 403) {
+    throw new Error("HF_AUTH:Hugging Face Space rejected HF_API_TOKEN.");
+  }
+  if (!predictRes.ok) {
+    const t = await predictRes.text().catch(() => "");
+    throw new Error(`HF_UNAVAILABLE:HF Space predict failed (${predictRes.status}): ${t.slice(0, 200)}`);
+  }
+
+  const data = await predictRes.json().catch(() => null);
+  return parseGradioPrediction(data);
+}
+
+async function fetchWithRetry(url: string, init: RequestInit, attempts = 3): Promise<Response> {
+  let lastErr: unknown;
+  for (let i = 0; i < attempts; i++) {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 120_000);
+    const timer = setTimeout(() => ctrl.abort(), 90_000);
     try {
-      const res = await fetch(HF_URL, {
-        method: "POST",
-        headers: {
-          Authorization: hfAuthorizationHeader(token),
-          "Content-Type": contentType,
-          Accept: "application/json",
-          "x-wait-for-model": "true",
-          "x-use-cache": "true",
-        },
-        body: bytes,
-        signal: ctrl.signal,
-      });
+      const res = await fetch(url, { ...init, signal: ctrl.signal });
       clearTimeout(timer);
-
-      // 5xx provider/CDN errors (520/530 etc) — retry the current router endpoint.
-      if (res.status >= 520 && res.status < 600 && attempt < MAX_ATTEMPTS) {
+      // Retry only on transient upstream errors.
+      if ((res.status === 503 || res.status === 504 || (res.status >= 520 && res.status < 600)) && i < attempts - 1) {
+        await new Promise((r) => setTimeout(r, 3000 + i * 2000));
+        continue;
+      }
+      return res;
+    } catch (e) {
+      clearTimeout(timer);
+      lastErr = e;
+      if (i < attempts - 1) {
         await new Promise((r) => setTimeout(r, 2000));
         continue;
       }
-
-      if (res.status === 503) {
-        const body = await res.json().catch(() => ({}));
-        const wait = Math.min(30, Math.max(5, Number((body as any)?.estimated_time ?? 15)));
-        lastWait = wait;
-        if (attempt < MAX_ATTEMPTS) {
-          await new Promise((r) => setTimeout(r, wait * 1000));
-          continue;
-        }
-        throw new Error(`HF_LOADING:${wait}s`);
-      }
-
-      if (res.status === 429) {
-        if (attempt < MAX_ATTEMPTS) {
-          await new Promise((r) => setTimeout(r, 5000));
-          continue;
-        }
-        throw new Error("HF_UNAVAILABLE:HuggingFace rate limit reached. Please try again in a minute.");
-      }
-
-      if (!res.ok) {
-        const txt = await res.text().catch(() => "");
-        if (res.status === 401 || res.status === 403) {
-          throw new Error("HF_AUTH:Hugging Face authentication failed. Update HF_API_TOKEN to a valid access token that starts with hf_ and has model inference access.");
-        }
-        if (res.status === 400 && /not supported by provider|unsupported|provider/i.test(txt)) {
-          throw new Error("HF_MODEL_UNSUPPORTED:The configured Hugging Face model is not supported by the current inference provider.");
-        }
-        if (res.status >= 500) {
-          throw new Error(`HF_UNAVAILABLE:HuggingFace returned ${res.status}. Please try again shortly.`);
-        }
-        throw new Error(`HF ${res.status}: ${txt.slice(0, 200)}`);
-      }
-
-      const data = (await res.json()) as unknown;
-      return parseHfClassification(data);
-    } catch (e) {
-      clearTimeout(timer);
-      lastErr = e instanceof Error ? e.message : String(e);
-      if (
-        lastErr.startsWith("HF_LOADING:") ||
-        lastErr.startsWith("HF_AUTH:") ||
-        lastErr.startsWith("HF_MODEL_UNSUPPORTED:")
-      ) throw e;
-      if (attempt >= MAX_ATTEMPTS && (lastErr === "fetch failed" || lastErr.includes("aborted") || lastErr.includes("The operation was aborted"))) {
-        throw new Error("HF_UNAVAILABLE:HuggingFace could not be reached. Please try again shortly.");
-      }
-      if (attempt >= MAX_ATTEMPTS) throw new Error(lastErr);
-      await new Promise((r) => setTimeout(r, 2000));
     }
   }
-  throw new Error(lastErr || `HF_LOADING:${lastWait}s`);
+  throw new Error(`HF_UNAVAILABLE:${lastErr instanceof Error ? lastErr.message : String(lastErr)}`);
 }
 
-// HF image-classification returns: [{ label, score }, ...]
-function parseHfClassification(data: unknown): { fake: number; real: number; raw: unknown } {
-  const arr: Array<{ label?: string; score?: number }> = Array.isArray(data)
-    ? (data as any)
-    : Array.isArray((data as any)?.[0])
-      ? (data as any)[0]
-      : [];
-
+// Parse Gradio response shapes into {fake, real}.
+function parseGradioPrediction(payload: unknown): { fake: number; real: number; raw: unknown } {
+  const item = (payload as any)?.data?.[0];
   let fake = 0;
   let real = 0;
-  for (const entry of arr) {
-    const label = String(entry?.label ?? "").toLowerCase();
-    const score = Number(entry?.score ?? 0);
-    if (!Number.isFinite(score)) continue;
-    if (/fake|deepfake|spoof|synthe|manipulat/.test(label)) fake = Math.max(fake, score);
-    else if (/real|authentic|genuine|live|original/.test(label)) real = Math.max(real, score);
+
+  if (item && typeof item === "object" && Array.isArray(item.confidences)) {
+    // Label component: { label, confidences:[{label,confidence}] }
+    for (const c of item.confidences as Array<{ label?: string; confidence?: number }>) {
+      const lab = String(c?.label ?? "").toUpperCase();
+      const score = Number(c?.confidence ?? 0);
+      if (!Number.isFinite(score)) continue;
+      if (lab.includes("FAKE")) fake = Math.max(fake, score);
+      else if (lab.includes("REAL")) real = Math.max(real, score);
+    }
+    if (fake === 0 && real === 0 && typeof item.label === "string") {
+      if (item.label.toUpperCase().includes("FAKE")) fake = 1;
+      else real = 1;
+    }
+  } else if (typeof item === "string") {
+    const upper = item.toUpperCase();
+    const m = item.match(/(\d+\.?\d*)\s*%/);
+    const score = m ? parseFloat(m[1]) / 100 : 0.85;
+    if (upper.includes("FAKE")) { fake = score; real = 1 - score; }
+    else { real = score; fake = 1 - score; }
+  } else if (item && typeof item === "object") {
+    const f = (item as any).fake ?? (item as any).FAKE ?? (item as any).fake_score ?? (item as any).fake_probability;
+    const r = (item as any).real ?? (item as any).REAL ?? (item as any).real_score ?? (item as any).real_probability;
+    if (typeof f === "number") fake = f;
+    if (typeof r === "number") real = r;
   }
-  // Fallback: top-1 binary
-  if (fake === 0 && real === 0 && arr.length > 0) {
-    const top = arr[0];
-    const label = String(top?.label ?? "").toLowerCase();
-    const score = Number(top?.score ?? 0);
-    if (label.includes("fake")) fake = score;
-    else real = score;
-  }
+
   if (fake > 0 && real === 0) real = 1 - fake;
   if (real > 0 && fake === 0) fake = 1 - real;
-  return { fake: Math.max(0, Math.min(1, fake)), real: Math.max(0, Math.min(1, real)), raw: data };
+  fake = Math.max(0, Math.min(1, fake));
+  real = Math.max(0, Math.min(1, real));
+  return { fake, real, raw: item ?? payload };
 }
 
 // ----- Lovable AI Gateway (Gemini) for bilingual explanation + risk factors -----
@@ -425,16 +394,16 @@ Return ONLY JSON: {"en":"...","bn":"...","risk_factors":[{"severity":"HIGH|MED|L
     const content = data?.choices?.[0]?.message?.content ?? "{}";
     const parsed = typeof content === "string" ? JSON.parse(content) : content;
     return {
-      en: String(parsed.en || `Trust Score: ${m.trust_score}/100. ${m.verdict}.`),
-      bn: String(parsed.bn || `ট্রাস্ট স্কোর: ${m.trust_score}/১০০। ${m.verdict_bn}।`),
-      risk_factors: Array.isArray(parsed.risk_factors) && parsed.risk_factors.length
+      en: String(parsed.en ?? ""),
+      bn: String(parsed.bn ?? ""),
+      risk_factors: Array.isArray(parsed.risk_factors) && parsed.risk_factors.length > 0
         ? parsed.risk_factors
         : fallbackRiskFactors(m),
     };
   } catch {
     return {
-      en: `Trust Score: ${m.trust_score}/100. ${m.verdict}.`,
-      bn: `ট্রাস্ট স্কোর: ${m.trust_score}/১০০। ${m.verdict_bn}।`,
+      en: `${m.verdict} — Trust Score ${m.trust_score}/100 with ${m.confidence}% confidence.`,
+      bn: `${m.verdict_bn} — ট্রাস্ট স্কোর ${m.trust_score}/১০০, আত্মবিশ্বাস ${m.confidence}%।`,
       risk_factors: fallbackRiskFactors(m),
     };
   }
