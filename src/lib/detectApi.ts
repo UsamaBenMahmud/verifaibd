@@ -137,6 +137,16 @@ export async function analyze(input: AnalyzeInput, signal?: AbortSignal): Promis
   }
 
   const res = await fetch("/api/analyze-image", { method: "POST", body: fd, signal });
+  if (res.status === 401 || res.status === 403) {
+    let msg = "Hugging Face authentication failed.";
+    let fix = "Open the HF Connection Status page (admin) and rotate HF_API_TOKEN to a valid hf_… access token, then retry.";
+    try {
+      const j = await res.json();
+      if (j?.error) msg = String(j.error);
+      if (j?.fix) fix = String(j.fix);
+    } catch { /* ignore */ }
+    throw new HfAuthError(msg, fix);
+  }
   if (res.status === 503) {
     throw new HfSleepingError();
   }
