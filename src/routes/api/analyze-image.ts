@@ -187,27 +187,27 @@ export const Route = createFileRoute("/api/analyze-image")({
 });
 
 // ----- Gradio Space client: /upload then /run/predict -----
-async function classifyFrameViaSpace(
-  frame: File,
+// ----- Gradio v6 Space client: /gradio_api/upload + /gradio_api/call/predict -----
+// The Space exposes a single named endpoint `/predict` that accepts a video
+// (FileData) and returns a string verdict.
+async function classifyViaSpace(
+  file: File,
 ): Promise<{ fake: number; real: number; raw: unknown }> {
   const auth = authHeader();
+  const filename = file.name || (file.type.startsWith("video/") ? "video.mp4" : "frame.jpg");
 
-  // STEP 1: upload the frame to the Space
+  // STEP 1: upload the file to the Space (multipart)
   const uploadForm = new FormData();
-  uploadForm.append("files", frame, frame.name || "frame.jpg");
+  uploadForm.append("files", file, filename);
 
-  const uploadRes = await fetchWithRetry(`${HF_SPACE_BASE}/upload`, {
+  const uploadRes = await fetchWithRetry(`${HF_SPACE_BASE}/gradio_api/upload`, {
     method: "POST",
     headers: auth,
     body: uploadForm,
   });
 
-  if (uploadRes.status === 503 || uploadRes.status === 504) {
-    throw new Error("HF_LOADING:Space is waking up");
-  }
-  if (uploadRes.status === 401 || uploadRes.status === 403) {
-    throw new Error("HF_AUTH:Hugging Face Space rejected HF_API_TOKEN.");
-  }
+  if (uploadRes.status === 503 || uploadRes.status === 504) throw new Error("HF_LOADING:Space is waking up");
+  if (uploadRes.status === 401 || uploadRes.status === 403) throw new Error("HF_AUTH:Hugging Face Space rejected HF_API_TOKEN.");
   if (!uploadRes.ok) {
     const t = await uploadRes.text().catch(() => "");
     throw new Error(`HF_UNAVAILABLE:Upload to HF Space failed (${uploadRes.status}): ${t.slice(0, 200)}`);
@@ -218,42 +218,61 @@ async function classifyFrameViaSpace(
     throw new Error(`HF_UNAVAILABLE:Unexpected upload response from HF Space`);
   }
 
-  // STEP 2: call /run/predict
+  // STEP 2: POST /gradio_api/call/predict → { event_id }
   const fileDescriptor = {
     path: uploadedPath,
-    orig_name: frame.name || "frame.jpg",
-    name: frame.name || "frame.jpg",
+    orig_name: filename,
+    mime_type: file.type || (file.type.startsWith("video/") ? "video/mp4" : "image/jpeg"),
     meta: { _type: "gradio.FileData" },
   };
 
-  const tryPredict = async (body: unknown) =>
-    fetchWithRetry(`${HF_SPACE_BASE}/run/predict`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json", ...auth },
-      body: JSON.stringify(body),
-    });
+  const callRes = await fetchWithRetry(`${HF_SPACE_BASE}/gradio_api/call/predict`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json", ...auth },
+    body: JSON.stringify({ data: [fileDescriptor] }),
+  });
 
-  let predictRes = await tryPredict({ data: [fileDescriptor] });
+  if (callRes.status === 503 || callRes.status === 504) throw new Error("HF_LOADING:Space is waking up");
+  if (callRes.status === 401 || callRes.status === 403) throw new Error("HF_AUTH:Hugging Face Space rejected HF_API_TOKEN.");
+  if (!callRes.ok) {
+    const t = await callRes.text().catch(() => "");
+    throw new Error(`HF_UNAVAILABLE:HF Space call/predict failed (${callRes.status}): ${t.slice(0, 200)}`);
+  }
+  const callJson = (await callRes.json().catch(() => null)) as { event_id?: string } | null;
+  const eventId = callJson?.event_id;
+  if (!eventId) throw new Error("HF_UNAVAILABLE:HF Space did not return an event_id");
 
-  if (!predictRes.ok && predictRes.status >= 400 && predictRes.status < 500) {
-    const altRes = await tryPredict({ fn_index: 0, data: [uploadedPath] });
-    if (altRes.ok) predictRes = altRes;
+  // STEP 3: GET /gradio_api/call/predict/{event_id} (SSE) — read until "complete"
+  const streamRes = await fetchWithRetry(`${HF_SPACE_BASE}/gradio_api/call/predict/${eventId}`, {
+    method: "GET",
+    headers: { Accept: "text/event-stream", ...auth },
+  });
+  if (!streamRes.ok || !streamRes.body) {
+    const t = await streamRes.text().catch(() => "");
+    throw new Error(`HF_UNAVAILABLE:HF Space stream failed (${streamRes.status}): ${t.slice(0, 200)}`);
   }
 
-  if (predictRes.status === 503 || predictRes.status === 504) {
-    throw new Error("HF_LOADING:Space is waking up");
+  const text = await streamRes.text();
+  // SSE frames: "event: complete\ndata: [...]\n\n" or "event: error\ndata: ..."
+  let result: unknown = null;
+  let errored: string | null = null;
+  const blocks = text.split(/\n\n+/);
+  for (const block of blocks) {
+    const ev = /event:\s*(\w+)/.exec(block)?.[1];
+    const dataLine = /data:\s*(.*)/.exec(block)?.[1];
+    if (!ev || !dataLine) continue;
+    if (ev === "complete") {
+      try { result = JSON.parse(dataLine); } catch { result = dataLine; }
+    } else if (ev === "error") {
+      errored = dataLine;
+    }
   }
-  if (predictRes.status === 401 || predictRes.status === 403) {
-    throw new Error("HF_AUTH:Hugging Face Space rejected HF_API_TOKEN.");
-  }
-  if (!predictRes.ok) {
-    const t = await predictRes.text().catch(() => "");
-    throw new Error(`HF_UNAVAILABLE:HF Space predict failed (${predictRes.status}): ${t.slice(0, 200)}`);
-  }
+  if (errored) throw new Error(`HF_UNAVAILABLE:HF Space error: ${errored.slice(0, 200)}`);
+  if (result == null) throw new Error("HF_UNAVAILABLE:HF Space returned no result");
 
-  const data = await predictRes.json().catch(() => null);
-  return parseGradioPrediction(data);
+  return parseGradioPrediction({ data: Array.isArray(result) ? result : [result] });
 }
+
 
 async function fetchWithRetry(url: string, init: RequestInit, attempts = 3): Promise<Response> {
   let lastErr: unknown;
