@@ -47,6 +47,11 @@ function AdminPage() {
               </button>
             </li>
           ))}
+          <li className="pt-2 mt-2 border-t border-[color:var(--border)]">
+            <Link to="/hf-status" className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm text-left transition hover:bg-cyan/5 text-muted-foreground">
+              <Key className="h-4 w-4" /> HF Connection
+            </Link>
+          </li>
         </ul>
       </aside>
       <section>
