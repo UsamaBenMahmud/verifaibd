@@ -3,29 +3,29 @@ import { useState, useEffect } from "react";
 import { Menu, X, AlertTriangle } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { Logo } from "@/components/brand/Logo";
-import { useLang } from "@/lib/i18n";
+import { useLang, useT, type StringKey } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { UserMenu } from "@/components/nav/UserMenu";
 import { AdminSessionTimer } from "@/components/nav/AdminSessionTimer";
 
-const desktopLinks = [
-  { to: "/detect", label: "Detect" },
-  { to: "/detect-image-ai", label: "AI Image Check" },
-  { to: "/dashboard", label: "Dashboard" },
-  { to: "/community", label: "Community" },
-  { to: "/laws", label: "Laws" },
-  { to: "/docs", label: "Docs" },
-] as const;
+const desktopLinks: { to: string; key: StringKey }[] = [
+  { to: "/detect", key: "nav.detect" },
+  { to: "/detect-image-ai", key: "nav.imageAi" },
+  { to: "/dashboard", key: "nav.dashboard" },
+  { to: "/community", key: "nav.community" },
+  { to: "/laws", key: "nav.laws" },
+  { to: "/docs", key: "nav.docs" },
+];
 
-const drawerLinks = [
-  { to: "/detect", label: "Detect" },
-  { to: "/detect-image-ai", label: "AI Image Check" },
-  { to: "/dashboard", label: "Dashboard" },
-  { to: "/community", label: "Community" },
-  { to: "/laws", label: "Laws" },
-  { to: "/docs", label: "Docs" },
-  { to: "/submit-rumor", label: "🚨 Report Rumor", danger: true },
-] as const;
+const drawerLinks: { to: string; key: StringKey; danger?: boolean; fallback?: string }[] = [
+  { to: "/detect", key: "nav.detect" },
+  { to: "/detect-image-ai", key: "nav.imageAi" },
+  { to: "/dashboard", key: "nav.dashboard" },
+  { to: "/community", key: "nav.community" },
+  { to: "/laws", key: "nav.laws" },
+  { to: "/docs", key: "nav.docs" },
+  { to: "/submit-rumor", key: "nav.report", danger: true },
+];
 
 export function Navbar() {
   const { lang, toggle } = useLang();
