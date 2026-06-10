@@ -66,7 +66,7 @@ function Home() {
             </h1>
             <p className="mt-5 text-2xl sm:text-3xl text-cyan/90 font-bangla">সেকেন্ডেই ডিপফেক শনাক্ত করুন</p>
             <p className="mt-6 text-base text-muted-foreground max-w-xl leading-relaxed">
-              Bangladesh's first AI-native deepfake detection platform. Built for journalists, fact-checkers, and 60 million citizens.
+              Bangladesh's first AI-native deepfake detection platform. Built for journalists, fact-checkers, and users.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/detect" className="inline-flex items-center gap-2 rounded-md bg-cyan px-5 py-3 text-sm font-semibold text-[color:var(--bg-deep)] glow-cyan hover:glow-cyan-strong transition">
@@ -103,7 +103,7 @@ function Home() {
           </div>
           <StatCard icon="🌐" n="BN+EN" l="Native Languages" />
         </div>
-        <p className="mt-3 text-center text-[11px] text-muted-foreground font-mono">† Cost covers HuggingFace inference + Gemini explanation. Free for citizens. Organizational API pricing on request.</p>
+        <p className="mt-3 text-center text-[11px] text-muted-foreground font-mono">&nbsp;Cost covers HuggingFace inference + Gemini explanation. Free for citizens. Organizational API pricing on request.</p>
       </section>
 
       {/* PROBLEM */}
