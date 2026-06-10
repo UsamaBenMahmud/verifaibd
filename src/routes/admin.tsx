@@ -214,7 +214,7 @@ function Overview() {
         <KPI label="Authentic" value="796" sub="64%" />
         <KPI label="Avg Latency" value="4.2s" />
         <KPI label="Cost Today" value="$4.21" />
-        <KPI label="Active Users" value="89" />
+        <KPI label="Active Users" value="100" />
       </div>
       <div className="grid lg:grid-cols-2 gap-4">
         <div className="glass rounded-xl p-5">
