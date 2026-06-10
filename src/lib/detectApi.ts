@@ -148,7 +148,15 @@ export async function analyze(input: AnalyzeInput, signal?: AbortSignal): Promis
     throw new HfAuthError(msg, fix);
   }
   if (res.status === 503) {
-    throw new HfSleepingError();
+    let msg = "Hugging Face is temporarily unavailable.";
+    let fix = "Run Test HF Connection for details, then retry.";
+    try {
+      const j = await res.json();
+      if (j?.error) msg = String(j.error);
+      if (j?.fix) fix = String(j.fix);
+    } catch { /* ignore */ }
+    if (/sleep|starting|loading|waking|warming/i.test(msg)) throw new HfSleepingError(msg);
+    throw new Error(`${msg} ${fix}`.trim());
   }
   if (!res.ok) {
     let msg = `Server error ${res.status}`;
