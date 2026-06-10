@@ -25,6 +25,18 @@ function hfAuthorizationHeader(tokenOrHeader: string) {
   return /^Bearer\s+/i.test(cleaned) ? cleaned : `Bearer ${cleaned}`;
 }
 
+function cleanedHfToken(tokenOrHeader: string) {
+  return tokenOrHeader
+    .trim()
+    .replace(/^Authorization:\s*/i, "")
+    .replace(/^Bearer\s+/i, "")
+    .trim();
+}
+
+function isValidHfTokenShape(tokenOrHeader: string) {
+  return /^hf_[A-Za-z0-9_\-]+$/.test(cleanedHfToken(tokenOrHeader));
+}
+
 export const Route = createFileRoute("/api/analyze-image")({
   server: {
     handlers: {
@@ -37,6 +49,9 @@ export const Route = createFileRoute("/api/analyze-image")({
           const LOVABLE_API_KEY = process.env.LOVABLE_API_KEY;
           if (!HF_API_TOKEN) return json({ error: "HF_API_TOKEN not configured" }, 500);
           if (!LOVABLE_API_KEY) return json({ error: "LOVABLE_API_KEY not configured" }, 500);
+          if (!isValidHfTokenShape(HF_API_TOKEN)) {
+            return json({ error: "HF_API_TOKEN is invalid. Update it to a Hugging Face access token that starts with hf_." }, 401);
+          }
 
           const formData = await request.formData();
 
@@ -172,6 +187,9 @@ export const Route = createFileRoute("/api/analyze-image")({
           if (message.startsWith("HF_UNAVAILABLE:")) {
             return json({ error: message.replace("HF_UNAVAILABLE:", "") || "HuggingFace is temporarily unavailable. Please try again." }, 503);
           }
+          if (message.startsWith("HF_AUTH:")) {
+            return json({ error: message.replace("HF_AUTH:", "") || "Hugging Face authentication failed." }, 401);
+          }
           return json({ error: message }, 500);
         }
       },
@@ -237,6 +255,9 @@ async function classifyFrame(
 
       if (!res.ok) {
         const txt = await res.text().catch(() => "");
+        if (res.status === 401 || res.status === 403) {
+          throw new Error("HF_AUTH:Hugging Face authentication failed. Update HF_API_TOKEN to a valid access token that starts with hf_ and has model inference access.");
+        }
         if (res.status >= 500) {
           throw new Error(`HF_UNAVAILABLE:HuggingFace returned ${res.status}. Please try again shortly.`);
         }
