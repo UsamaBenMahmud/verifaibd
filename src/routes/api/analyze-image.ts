@@ -76,13 +76,14 @@ export const Route = createFileRoute("/api/analyze-image")({
             }
           }
 
-          // ---- Call Gradio Space per frame, sequentially ----
+          // ---- Call Gradio Space ONCE with the original video (the model
+          // is a video classifier; it takes a video, not individual frames) ----
           const hfStart = Date.now();
-          const perFrame: Array<{ fake: number; real: number; raw: unknown }> = [];
-          for (const frame of frames) {
-            const r = await classifyFrameViaSpace(frame);
-            perFrame.push(r);
-          }
+          const videoForSpace = originalFile && originalFile.type.startsWith("video/")
+            ? originalFile
+            : frames[0];
+          const spaceResult = await classifyViaSpace(videoForSpace);
+          const perFrame = [spaceResult];
           const hfLatency = Date.now() - hfStart;
 
           const fakeProbs = perFrame.map((p) => p.fake);
