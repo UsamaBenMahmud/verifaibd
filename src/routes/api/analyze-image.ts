@@ -11,7 +11,8 @@ const CORS = {
 } as const;
 
 const HF_MODEL = "aahsann/4-teachers-fuse-deepfake-detector";
-const HF_URL = `https://api-inference.huggingface.co/models/${HF_MODEL}`;
+const HF_URL = `https://router.huggingface.co/hf-inference/models/${HF_MODEL}`;
+const HF_URL_LEGACY = `https://api-inference.huggingface.co/models/${HF_MODEL}`;
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
