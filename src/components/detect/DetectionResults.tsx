@@ -111,6 +111,18 @@ export function DetectionResults({ result, onPdf }: { result: AnalysisResult; on
         )}
       </div>
 
+      {/* A2. AT-A-GLANCE STATS */}
+      <div className="glass rounded-2xl p-5 sm:p-6">
+        <h3 className="font-display font-semibold text-lg mb-4">Analysis Summary</h3>
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <Stat label="Verdict" value={hasVerdict ? verdictLabel : "—"} accent={isFake ? "#FF3860" : "#00C853"} />
+          <Stat label="Fake %" value={hasVerdict ? `${fakePercent.toFixed(1)}%` : "—"} accent="#FF3860" />
+          <Stat label="Real %" value={hasVerdict ? `${realPercent.toFixed(1)}%` : "—"} accent="#00C853" />
+          <Stat label="Total Frames" value={result.totalFrames != null ? String(result.totalFrames) : "—"} />
+          <Stat label="Frames Analyzed" value={result.framesAnalyzed != null ? String(result.framesAnalyzed) : "—"} />
+        </div>
+      </div>
+
       {/* B. CONFIDENCE BREAKDOWN */}
       {hasVerdict && (
         <div className="glass rounded-2xl p-5 sm:p-6">
@@ -201,6 +213,15 @@ export function DetectionResults({ result, onPdf }: { result: AnalysisResult; on
           <Scale className="h-4 w-4" /> ⚖️ View Legal Options
         </Link>
       </div>
+    </div>
+  );
+}
+
+function Stat({ label, value, accent }: { label: string; value: string; accent?: string }) {
+  return (
+    <div className="rounded-lg p-3" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}>
+      <div className="text-[10px] uppercase tracking-widest font-mono text-muted-foreground">{label}</div>
+      <div className="mt-1 font-display font-bold text-lg sm:text-xl truncate" style={accent ? { color: accent } : undefined}>{value}</div>
     </div>
   );
 }

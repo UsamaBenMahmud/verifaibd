@@ -155,6 +155,14 @@ async function callDeepfakeModel(
   const ctrl = new AbortController();
   const timeout = setTimeout(() => ctrl.abort(), 60_000);
 
+  // Gradio 4.44+ rejects cross-site POSTs unless Origin/Referer match the Space.
+  // Worker-side fetches don't naturally set these; spoof them to the Space base.
+  const hfHeaders = {
+    Origin: base,
+    Referer: `${base}/`,
+    "User-Agent": "VerifAI-Bot/1.0 (+https://verifaibd.lovable.app)",
+  } as const;
+
   try {
     // --- Step 1: upload the video file to Gradio's tmp storage ---
     const uploadForm = new FormData();
@@ -162,6 +170,7 @@ async function callDeepfakeModel(
     const uploadRes = await fetch(`${base}/gradio_api/upload`, {
       method: "POST",
       body: uploadForm,
+      headers: hfHeaders,
       signal: ctrl.signal,
     });
     if (uploadRes.status === 503) throw new Error("HF_SLEEPING:upload 503");
@@ -185,7 +194,7 @@ async function callDeepfakeModel(
     };
     const enqueueRes = await fetch(`${base}/gradio_api/call/predict`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...hfHeaders },
       body: JSON.stringify({ data: [fileDataPayload] }),
       signal: ctrl.signal,
     });
@@ -201,6 +210,7 @@ async function callDeepfakeModel(
     // --- Step 3: SSE-poll for the complete event ---
     const streamRes = await fetch(`${base}/gradio_api/call/predict/${eventId}`, {
       method: "GET",
+      headers: hfHeaders,
       signal: ctrl.signal,
     });
     if (streamRes.status === 503) throw new Error("HF_SLEEPING:stream 503");

@@ -43,6 +43,8 @@ export type AnalysisResult = {
   trustScore?: number;         // == score, kept for clarity
   winningConfidence?: number;  // 1-decimal of the verdict label
   rawHf?: unknown;             // exact data[0] from HF for the transparency JSON
+  totalFrames?: number | null; // extracted from rawHf if present
+  framesAnalyzed?: number | null;
 };
 
 // Parse the canonical HuggingFace Gradio response shape into the fields used
@@ -234,7 +236,20 @@ export async function analyze(input: AnalyzeInput, signal?: AbortSignal): Promis
     trustScore: Math.round(realScoreRaw * 100),
     winningConfidence,
     rawHf: d.raw_hf,
+    totalFrames: extractNumberField(d.raw_hf, ["total_frames", "totalFrames", "frame_count", "frames_total"]),
+    framesAnalyzed: extractNumberField(d.raw_hf, ["frames_analyzed", "analyzed_frames", "frames_processed", "num_frames"]) ?? (Array.isArray(frameProbabilities) ? frameProbabilities.length : null),
   };
+}
+
+function extractNumberField(obj: unknown, keys: string[]): number | null {
+  if (!obj || typeof obj !== "object") return null;
+  const root = (obj as any).data?.[0] ?? obj;
+  for (const k of keys) {
+    const v = (root as any)?.[k];
+    if (typeof v === "number" && Number.isFinite(v)) return v;
+    if (typeof v === "string" && !Number.isNaN(Number(v))) return Number(v);
+  }
+  return null;
 }
 
 export function bandFor(score: number): { color: string; key: "red" | "amber" | "green"; en: string; bn: string } {
