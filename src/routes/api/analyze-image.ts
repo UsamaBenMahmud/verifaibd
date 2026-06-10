@@ -74,9 +74,9 @@ export const Route = createFileRoute("/api/analyze-image")({
           const HF_API_TOKEN = process.env.HF_API_TOKEN;
           const LOVABLE_API_KEY = process.env.LOVABLE_API_KEY;
           if (!HF_API_TOKEN) return json({ error: "HF_API_TOKEN not configured" }, 500);
-          if (!LOVABLE_API_KEY) return json({ error: "LOVABLE_API_KEY not configured" }, 500);
           const tokenProblem = await verifyHfTokenBeforeUpload(HF_API_TOKEN);
           if (tokenProblem) return tokenProblem;
+          if (!LOVABLE_API_KEY) return json({ error: "LOVABLE_API_KEY not configured" }, 500);
 
           const contentTypeHeader = request.headers.get("content-type") ?? "";
           if (!/multipart\/form-data|application\/x-www-form-urlencoded/i.test(contentTypeHeader)) {
