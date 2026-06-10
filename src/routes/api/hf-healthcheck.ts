@@ -10,6 +10,7 @@ const CORS = {
 } as const;
 
 const HF_MODEL = "aahsann/4-teachers-fuse-deepfake-detector";
+const HF_URL = `https://router.huggingface.co/hf-inference/models/${HF_MODEL}`;
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -98,9 +99,9 @@ export const Route = createFileRoute("/api/hf-healthcheck")({
             auth?: { accessToken?: { role?: string; displayName?: string } };
           };
 
-          // Light reachability probe to the inference router (HEAD-style GET on model page is not auth-required;
-          // we instead just confirm we can resolve the model). Failure here doesn't block the OK status.
           let modelReachable = true;
+          let inferenceReady = true;
+          let inferenceMessage = "Inference endpoint accepted the token.";
           try {
             const r = await fetch(`https://huggingface.co/api/models/${HF_MODEL}`, {
               headers: { Authorization: `Bearer ${token}` },
@@ -108,6 +109,55 @@ export const Route = createFileRoute("/api/hf-healthcheck")({
             modelReachable = r.ok;
           } catch {
             modelReachable = false;
+          }
+
+          try {
+            const probe = await fetch(HF_URL, {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "image/jpeg",
+                Accept: "application/json",
+              },
+              body: new Uint8Array([255, 216, 255, 217]),
+            });
+            const probeBody = await probe.text().catch(() => "");
+            if (probe.status === 401 || probe.status === 403) {
+              return json({
+                ok: false,
+                status: "unauthorized",
+                code: 401,
+                message: "Hugging Face accepted whoami but rejected inference calls for HF_API_TOKEN.",
+                fix: "Rotate HF_API_TOKEN with a token that has 'Make calls to Inference Providers' enabled, then retry.",
+              }, 401);
+            }
+            if (probe.status === 400 && /not supported by provider|unsupported|provider/i.test(probeBody)) {
+              inferenceReady = false;
+              inferenceMessage = "The configured model is not supported by the current Hugging Face inference provider.";
+            } else if (probe.status >= 500) {
+              inferenceReady = false;
+              inferenceMessage = `Hugging Face inference endpoint returned ${probe.status}.`;
+            }
+          } catch (err) {
+            inferenceReady = false;
+            inferenceMessage = `Could not reach the inference endpoint: ${err instanceof Error ? err.message : String(err)}`;
+          }
+
+          if (!inferenceReady) {
+            return json({
+              ok: false,
+              status: "inference_unavailable",
+              code: 503,
+              message: inferenceMessage,
+              fix: "HF_API_TOKEN is valid, but /api/analyze-image cannot run this model through the current provider. Use a Hugging Face model/endpoint that supports image-classification inference or update the route to call the correct Space/API for this model.",
+              user: who.name ?? null,
+              tokenRole: who.auth?.accessToken?.role ?? null,
+              tokenName: who.auth?.accessToken?.displayName ?? null,
+              model: HF_MODEL,
+              modelReachable,
+              inferenceReady,
+              checkedAt: new Date().toISOString(),
+            }, 503);
           }
 
           return json({
@@ -120,6 +170,7 @@ export const Route = createFileRoute("/api/hf-healthcheck")({
             tokenName: who.auth?.accessToken?.displayName ?? null,
             model: HF_MODEL,
             modelReachable,
+            inferenceReady,
             checkedAt: new Date().toISOString(),
           });
         } catch (err) {
