@@ -43,6 +43,8 @@ export type AnalysisResult = {
   trustScore?: number;         // == score, kept for clarity
   winningConfidence?: number;  // 1-decimal of the verdict label
   rawHf?: unknown;             // exact data[0] from HF for the transparency JSON
+  totalFrames?: number | null; // extracted from rawHf if present
+  framesAnalyzed?: number | null;
 };
 
 // Parse the canonical HuggingFace Gradio response shape into the fields used
