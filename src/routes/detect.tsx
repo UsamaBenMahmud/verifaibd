@@ -1,6 +1,6 @@
-import { createFileRoute, useSearch } from "@tanstack/react-router";
+import { createFileRoute, useSearch, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Upload, Link2, Camera, X, RotateCw } from "lucide-react";
+import { Upload, Link2, Camera, X, RotateCw, Activity, CheckCircle2, AlertTriangle, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { useLang, t } from "@/lib/i18n";
 import { analyze, isValidUrl, MAX_BYTES, ACCEPT, rehydrateFromDb, type AnalysisResult, type AnalyzeInput } from "@/lib/detectApi";
@@ -9,6 +9,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { CameraRecorder } from "@/components/detect/CameraRecorder";
 import { generateAnalysisPDF } from "@/lib/generatePdf";
 import { DetectionResults } from "@/components/detect/DetectionResults";
+
+type HfHealth = { ok: boolean; status: string; code: number; message: string; fix?: string; user?: string | null };
 
 export const Route = createFileRoute("/detect")({
   validateSearch: (s: Record<string, unknown>) => ({

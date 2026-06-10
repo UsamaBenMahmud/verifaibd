@@ -17,6 +17,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LawsRouteImport } from './routes/laws'
 import { Route as HistoryRouteImport } from './routes/history'
+import { Route as HfStatusRouteImport } from './routes/hf-status'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as FaqRouteImport } from './routes/faq'
@@ -28,6 +29,7 @@ import { Route as CommunityRouteImport } from './routes/community'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EmbedIdRouteImport } from './routes/embed.$id'
+import { Route as ApiHfHealthcheckRouteImport } from './routes/api/hf-healthcheck'
 import { Route as ApiAnalyzeImageRouteImport } from './routes/api/analyze-image'
 
 const WatchlistRoute = WatchlistRouteImport.update({
@@ -68,6 +70,11 @@ const LawsRoute = LawsRouteImport.update({
 const HistoryRoute = HistoryRouteImport.update({
   id: '/history',
   path: '/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HfStatusRoute = HfStatusRouteImport.update({
+  id: '/hf-status',
+  path: '/hf-status',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HelpRoute = HelpRouteImport.update({
@@ -125,6 +132,11 @@ const EmbedIdRoute = EmbedIdRouteImport.update({
   path: '/embed/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiHfHealthcheckRoute = ApiHfHealthcheckRouteImport.update({
+  id: '/api/hf-healthcheck',
+  path: '/api/hf-healthcheck',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAnalyzeImageRoute = ApiAnalyzeImageRouteImport.update({
   id: '/api/analyze-image',
   path: '/api/analyze-image',
@@ -142,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/faq': typeof FaqRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/help': typeof HelpRoute
+  '/hf-status': typeof HfStatusRoute
   '/history': typeof HistoryRoute
   '/laws': typeof LawsRoute
   '/login': typeof LoginRoute
@@ -151,6 +164,7 @@ export interface FileRoutesByFullPath {
   '/submit-rumor': typeof SubmitRumorRoute
   '/watchlist': typeof WatchlistRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
+  '/api/hf-healthcheck': typeof ApiHfHealthcheckRoute
   '/embed/$id': typeof EmbedIdRoute
 }
 export interface FileRoutesByTo {
@@ -164,6 +178,7 @@ export interface FileRoutesByTo {
   '/faq': typeof FaqRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/help': typeof HelpRoute
+  '/hf-status': typeof HfStatusRoute
   '/history': typeof HistoryRoute
   '/laws': typeof LawsRoute
   '/login': typeof LoginRoute
@@ -173,6 +188,7 @@ export interface FileRoutesByTo {
   '/submit-rumor': typeof SubmitRumorRoute
   '/watchlist': typeof WatchlistRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
+  '/api/hf-healthcheck': typeof ApiHfHealthcheckRoute
   '/embed/$id': typeof EmbedIdRoute
 }
 export interface FileRoutesById {
@@ -187,6 +203,7 @@ export interface FileRoutesById {
   '/faq': typeof FaqRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/help': typeof HelpRoute
+  '/hf-status': typeof HfStatusRoute
   '/history': typeof HistoryRoute
   '/laws': typeof LawsRoute
   '/login': typeof LoginRoute
@@ -196,6 +213,7 @@ export interface FileRoutesById {
   '/submit-rumor': typeof SubmitRumorRoute
   '/watchlist': typeof WatchlistRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
+  '/api/hf-healthcheck': typeof ApiHfHealthcheckRoute
   '/embed/$id': typeof EmbedIdRoute
 }
 export interface FileRouteTypes {
@@ -211,6 +229,7 @@ export interface FileRouteTypes {
     | '/faq'
     | '/forgot-password'
     | '/help'
+    | '/hf-status'
     | '/history'
     | '/laws'
     | '/login'
@@ -220,6 +239,7 @@ export interface FileRouteTypes {
     | '/submit-rumor'
     | '/watchlist'
     | '/api/analyze-image'
+    | '/api/hf-healthcheck'
     | '/embed/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -233,6 +253,7 @@ export interface FileRouteTypes {
     | '/faq'
     | '/forgot-password'
     | '/help'
+    | '/hf-status'
     | '/history'
     | '/laws'
     | '/login'
@@ -242,6 +263,7 @@ export interface FileRouteTypes {
     | '/submit-rumor'
     | '/watchlist'
     | '/api/analyze-image'
+    | '/api/hf-healthcheck'
     | '/embed/$id'
   id:
     | '__root__'
@@ -255,6 +277,7 @@ export interface FileRouteTypes {
     | '/faq'
     | '/forgot-password'
     | '/help'
+    | '/hf-status'
     | '/history'
     | '/laws'
     | '/login'
@@ -264,6 +287,7 @@ export interface FileRouteTypes {
     | '/submit-rumor'
     | '/watchlist'
     | '/api/analyze-image'
+    | '/api/hf-healthcheck'
     | '/embed/$id'
   fileRoutesById: FileRoutesById
 }
@@ -278,6 +302,7 @@ export interface RootRouteChildren {
   FaqRoute: typeof FaqRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   HelpRoute: typeof HelpRoute
+  HfStatusRoute: typeof HfStatusRoute
   HistoryRoute: typeof HistoryRoute
   LawsRoute: typeof LawsRoute
   LoginRoute: typeof LoginRoute
@@ -287,6 +312,7 @@ export interface RootRouteChildren {
   SubmitRumorRoute: typeof SubmitRumorRoute
   WatchlistRoute: typeof WatchlistRoute
   ApiAnalyzeImageRoute: typeof ApiAnalyzeImageRoute
+  ApiHfHealthcheckRoute: typeof ApiHfHealthcheckRoute
   EmbedIdRoute: typeof EmbedIdRoute
 }
 
@@ -346,6 +372,13 @@ declare module '@tanstack/react-router' {
       path: '/history'
       fullPath: '/history'
       preLoaderRoute: typeof HistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hf-status': {
+      id: '/hf-status'
+      path: '/hf-status'
+      fullPath: '/hf-status'
+      preLoaderRoute: typeof HfStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/help': {
@@ -425,6 +458,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmbedIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/hf-healthcheck': {
+      id: '/api/hf-healthcheck'
+      path: '/api/hf-healthcheck'
+      fullPath: '/api/hf-healthcheck'
+      preLoaderRoute: typeof ApiHfHealthcheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/analyze-image': {
       id: '/api/analyze-image'
       path: '/api/analyze-image'
@@ -446,6 +486,7 @@ const rootRouteChildren: RootRouteChildren = {
   FaqRoute: FaqRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   HelpRoute: HelpRoute,
+  HfStatusRoute: HfStatusRoute,
   HistoryRoute: HistoryRoute,
   LawsRoute: LawsRoute,
   LoginRoute: LoginRoute,
@@ -455,18 +496,9 @@ const rootRouteChildren: RootRouteChildren = {
   SubmitRumorRoute: SubmitRumorRoute,
   WatchlistRoute: WatchlistRoute,
   ApiAnalyzeImageRoute: ApiAnalyzeImageRoute,
+  ApiHfHealthcheckRoute: ApiHfHealthcheckRoute,
   EmbedIdRoute: EmbedIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
