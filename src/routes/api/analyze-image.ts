@@ -12,6 +12,7 @@ const CORS = {
 
 const HF_MODEL = "aahsann/4-teachers-fuse-deepfake-detector";
 const HF_URL = `https://router.huggingface.co/hf-inference/models/${HF_MODEL}`;
+const HF_AUTH_FIX = "Rotate HF_API_TOKEN in Lovable Cloud Secrets with a fresh Hugging Face token that starts with hf_ and has inference access, then retry.";
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -37,6 +38,31 @@ function isValidHfTokenShape(tokenOrHeader: string) {
   return /^hf_[A-Za-z0-9_\-]+$/.test(cleanedHfToken(tokenOrHeader));
 }
 
+async function verifyHfTokenBeforeUpload(rawToken: string): Promise<Response | null> {
+  if (!isValidHfTokenShape(rawToken)) {
+    return json({
+      error: "HF_API_TOKEN is invalid.",
+      fix: "Update HF_API_TOKEN to a Hugging Face access token that starts with hf_. Do not include Bearer, spaces, or a URL.",
+    }, 401);
+  }
+
+  try {
+    const res = await fetch("https://huggingface.co/api/whoami-v2", {
+      method: "GET",
+      headers: { Authorization: hfAuthorizationHeader(rawToken), Accept: "application/json" },
+    });
+    if (res.status === 401 || res.status === 403) {
+      return json({ error: "Hugging Face rejected HF_API_TOKEN.", fix: HF_AUTH_FIX }, 401);
+    }
+    if (!res.ok) {
+      return json({ error: "Could not verify HF_API_TOKEN with Hugging Face. Please try again shortly." }, 503);
+    }
+    return null;
+  } catch {
+    return json({ error: "Could not reach Hugging Face to verify HF_API_TOKEN. Please try again shortly." }, 503);
+  }
+}
+
 export const Route = createFileRoute("/api/analyze-image")({
   server: {
     handlers: {
@@ -49,8 +75,12 @@ export const Route = createFileRoute("/api/analyze-image")({
           const LOVABLE_API_KEY = process.env.LOVABLE_API_KEY;
           if (!HF_API_TOKEN) return json({ error: "HF_API_TOKEN not configured" }, 500);
           if (!LOVABLE_API_KEY) return json({ error: "LOVABLE_API_KEY not configured" }, 500);
-          if (!isValidHfTokenShape(HF_API_TOKEN)) {
-            return json({ error: "HF_API_TOKEN is invalid. Update it to a Hugging Face access token that starts with hf_." }, 401);
+          const tokenProblem = await verifyHfTokenBeforeUpload(HF_API_TOKEN);
+          if (tokenProblem) return tokenProblem;
+
+          const contentTypeHeader = request.headers.get("content-type") ?? "";
+          if (!/multipart\/form-data|application\/x-www-form-urlencoded/i.test(contentTypeHeader)) {
+            return json({ error: "Upload must be sent as multipart/form-data with frames or file fields." }, 400);
           }
 
           const formData = await request.formData();
@@ -190,7 +220,10 @@ export const Route = createFileRoute("/api/analyze-image")({
           if (message.startsWith("HF_AUTH:")) {
             return json({ error: message.replace("HF_AUTH:", "") || "Hugging Face authentication failed." }, 401);
           }
-          return json({ error: message }, 500);
+          if (message.startsWith("HF_MODEL_UNSUPPORTED:")) {
+            return json({ error: message.replace("HF_MODEL_UNSUPPORTED:", "") || "The configured Hugging Face model is not available through the current inference provider.", fix: "Open HF Connection Status and choose a token/model that supports Hugging Face Inference Providers." }, 503);
+          }
+          return json({ error: "Analysis failed. Please retry or run Test HF Connection for details." }, 502);
         }
       },
     },
@@ -257,6 +290,9 @@ async function classifyFrame(
         const txt = await res.text().catch(() => "");
         if (res.status === 401 || res.status === 403) {
           throw new Error("HF_AUTH:Hugging Face authentication failed. Update HF_API_TOKEN to a valid access token that starts with hf_ and has model inference access.");
+        }
+        if (res.status === 400 && /not supported by provider|unsupported|provider/i.test(txt)) {
+          throw new Error("HF_MODEL_UNSUPPORTED:The configured Hugging Face model is not supported by the current inference provider.");
         }
         if (res.status >= 500) {
           throw new Error(`HF_UNAVAILABLE:HuggingFace returned ${res.status}. Please try again shortly.`);
