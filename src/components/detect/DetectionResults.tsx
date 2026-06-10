@@ -217,6 +217,15 @@ export function DetectionResults({ result, onPdf }: { result: AnalysisResult; on
   );
 }
 
+function Stat({ label, value, accent }: { label: string; value: string; accent?: string }) {
+  return (
+    <div className="rounded-lg p-3" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}>
+      <div className="text-[10px] uppercase tracking-widest font-mono text-muted-foreground">{label}</div>
+      <div className="mt-1 font-display font-bold text-lg sm:text-xl truncate" style={accent ? { color: accent } : undefined}>{value}</div>
+    </div>
+  );
+}
+
 function GeminiExplanation({
   verdict,
   fakePercent,
