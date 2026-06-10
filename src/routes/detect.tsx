@@ -147,15 +147,23 @@ function DetectPage() {
       }
       toast.success("Analysis complete");
     } catch (e: any) {
+      const isAuth = e?.name === "HfAuthError" || e?.isAuthError;
       const isSleeping = e?.name === "HfSleepingError" || e?.isSleeping;
-      const msg = isSleeping
-        ? "The AI model is waking up from sleep mode (HuggingFace free tier). This takes 30–60 seconds on first request. Please wait and try again."
-        : e?.message?.includes("Failed to fetch")
-          ? "Connection failed. Check your internet and try again."
-          : e?.message || "Analysis failed. Please try again.";
-      setError(msg);
-      toast.error(isSleeping ? "Model is waking up — try again in ~30s" : msg);
-      setStage(isSleeping ? "wakingUp" : "idle");
+      if (isAuth) {
+        setAuthFix(e?.fix || "Update HF_API_TOKEN to a valid hf_… token and retry.");
+        setError(e?.message || "Hugging Face authentication failed.");
+        toast.error("Hugging Face authentication failed");
+        setStage("authError");
+      } else {
+        const msg = isSleeping
+          ? "The AI model is waking up from sleep mode (HuggingFace free tier). This takes 30–60 seconds on first request. Please wait and try again."
+          : e?.message?.includes("Failed to fetch")
+            ? "Connection failed. Check your internet and try again."
+            : e?.message || "Analysis failed. Please try again.";
+        setError(msg);
+        toast.error(isSleeping ? "Model is waking up — try again in ~30s" : msg);
+        setStage(isSleeping ? "wakingUp" : "idle");
+      }
     } finally {
       stepTimers.forEach(clearTimeout);
       clearInterval(ti);
