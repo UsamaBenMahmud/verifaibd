@@ -28,7 +28,7 @@ export const Route = createFileRoute("/detect")({
   component: DetectPage,
 });
 
-type Stage = "idle" | "analyzing" | "results" | "wakingUp";
+type Stage = "idle" | "analyzing" | "results" | "wakingUp" | "authError";
 
 const STEPS = [
   { en: "📤 Uploading video...", bn: "📤 ভিডিও আপলোড হচ্ছে...", pct: 15 },
