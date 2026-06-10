@@ -20,6 +20,11 @@ function json(body: unknown, status = 200) {
   });
 }
 
+function hfAuthorizationHeader(tokenOrHeader: string) {
+  const cleaned = tokenOrHeader.trim().replace(/^Authorization:\s*/i, "").trim();
+  return /^Bearer\s+/i.test(cleaned) ? cleaned : `Bearer ${cleaned}`;
+}
+
 export const Route = createFileRoute("/api/analyze-image")({
   server: {
     handlers: {
@@ -194,7 +199,7 @@ async function classifyFrame(
       const res = await fetch(HF_URL, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${token}`,
+          Authorization: hfAuthorizationHeader(token),
           "Content-Type": contentType,
           Accept: "application/json",
           "x-wait-for-model": "true",
