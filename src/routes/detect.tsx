@@ -54,7 +54,27 @@ function DetectPage() {
   const [urlVal, setUrlVal] = useState("");
   const [urlBusy, setUrlBusy] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
+  const [authFix, setAuthFix] = useState<string | null>(null);
+  const [hfHealth, setHfHealth] = useState<HfHealth | null>(null);
+  const [hfTesting, setHfTesting] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+
+  const testHfConnection = async () => {
+    setHfTesting(true);
+    try {
+      const r = await fetch("/api/hf-healthcheck");
+      const j = (await r.json()) as HfHealth;
+      setHfHealth(j);
+      if (j.ok) toast.success(`HF connection OK${j.user ? ` (${j.user})` : ""}`);
+      else toast.error(j.message || "HF connection failed");
+    } catch (e: any) {
+      const msg = e?.message || "Healthcheck request failed";
+      setHfHealth({ ok: false, status: "network_error", code: 0, message: msg, fix: "Check your network and try again." });
+      toast.error(msg);
+    } finally {
+      setHfTesting(false);
+    }
+  };
 
   useEffect(() => {
     const fromParam = search?.url;
