@@ -20,7 +20,7 @@ export const Route = createFileRoute("/")({
     { title: "VerifAI — Detect Deepfakes in Seconds" },
     { name: "description", content: "Bangladesh's first AI-native deepfake detection. Dual EfficientNet-B2 encoders + Gemini explainer in Bangla and English." },
     { property: "og:title", content: "VerifAI — Bangla-First Deepfake Detection" },
-    { property: "og:description", content: "Dual EfficientNet-B2 deepfake detection for journalists, fact-checkers, and 60 million citizens." },
+    { property: "og:description", content: "Dual EfficientNet-B2 deepfake detection for journalists, fact-checkers, and users." },
   ]}),
   component: Home,
 });
@@ -117,7 +117,7 @@ function Home() {
           {[
             { stat: "30s", h: "to fabricate a face", p: "Open-source GAN tools now generate convincing synthetic faces in under a minute, on a laptop." },
             { stat: "3 days", h: "average debunk time", p: "Newsroom fact-checks lag behind the viral curve — by the time the correction lands, the damage is done." },
-            { stat: "0 tools", h: "built for Bangla", p: "Every major deepfake detector ships English-only. Bangladeshi journalists and citizens have no native option." },
+            { stat: "0 tools", h: "built for Bangla", p: "Every major deepfake detector ships English-only. Bangladeshi journalists and users have no native option." },
           ].map((c) => (
             <div key={c.h} className="glass rounded-xl p-6">
               <div className="font-display text-4xl font-bold text-danger">{c.stat}</div>
@@ -183,7 +183,7 @@ function Home() {
             {
               icon: "⚠️",
               h: "Who's Most at Risk",
-              p: "Women face NCII (Non-Consensual Intimate Images). Politicians face election deepfakes. Journalists face intimidation. Ordinary citizens face WhatsApp hoaxes in Bangla — with no tools to fight back.",
+              p: "Women face NCII (Non-Consensual Intimate Images). Politicians face election deepfakes. Journalists face intimidation. Ordinary users face WhatsApp hoaxes in Bangla — with no tools to fight back.",
               bn: "নারী, রাজনীতিবিদ, সাংবাদিক এবং সাধারণ নাগরিক — সবাই ঝুঁকিতে।",
             },
             {
