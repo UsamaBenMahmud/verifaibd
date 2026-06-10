@@ -1,6 +1,6 @@
-import { createFileRoute, useSearch } from "@tanstack/react-router";
+import { createFileRoute, useSearch, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Upload, Link2, Camera, X, RotateCw } from "lucide-react";
+import { Upload, Link2, Camera, X, RotateCw, Activity, CheckCircle2, AlertTriangle, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { useLang, t } from "@/lib/i18n";
 import { analyze, isValidUrl, MAX_BYTES, ACCEPT, rehydrateFromDb, type AnalysisResult, type AnalyzeInput } from "@/lib/detectApi";
@@ -9,6 +9,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { CameraRecorder } from "@/components/detect/CameraRecorder";
 import { generateAnalysisPDF } from "@/lib/generatePdf";
 import { DetectionResults } from "@/components/detect/DetectionResults";
+
+type HfHealth = { ok: boolean; status: string; code: number; message: string; fix?: string; user?: string | null };
 
 export const Route = createFileRoute("/detect")({
   validateSearch: (s: Record<string, unknown>) => ({
@@ -26,7 +28,7 @@ export const Route = createFileRoute("/detect")({
   component: DetectPage,
 });
 
-type Stage = "idle" | "analyzing" | "results" | "wakingUp";
+type Stage = "idle" | "analyzing" | "results" | "wakingUp" | "authError";
 
 const STEPS = [
   { en: "📤 Uploading video...", bn: "📤 ভিডিও আপলোড হচ্ছে...", pct: 15 },
@@ -52,7 +54,27 @@ function DetectPage() {
   const [urlVal, setUrlVal] = useState("");
   const [urlBusy, setUrlBusy] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
+  const [authFix, setAuthFix] = useState<string | null>(null);
+  const [hfHealth, setHfHealth] = useState<HfHealth | null>(null);
+  const [hfTesting, setHfTesting] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+
+  const testHfConnection = async () => {
+    setHfTesting(true);
+    try {
+      const r = await fetch("/api/hf-healthcheck");
+      const j = (await r.json()) as HfHealth;
+      setHfHealth(j);
+      if (j.ok) toast.success(`HF connection OK${j.user ? ` (${j.user})` : ""}`);
+      else toast.error(j.message || "HF connection failed");
+    } catch (e: any) {
+      const msg = e?.message || "Healthcheck request failed";
+      setHfHealth({ ok: false, status: "network_error", code: 0, message: msg, fix: "Check your network and try again." });
+      toast.error(msg);
+    } finally {
+      setHfTesting(false);
+    }
+  };
 
   useEffect(() => {
     const fromParam = search?.url;
@@ -125,15 +147,23 @@ function DetectPage() {
       }
       toast.success("Analysis complete");
     } catch (e: any) {
+      const isAuth = e?.name === "HfAuthError" || e?.isAuthError;
       const isSleeping = e?.name === "HfSleepingError" || e?.isSleeping;
-      const msg = isSleeping
-        ? "The AI model is waking up from sleep mode (HuggingFace free tier). This takes 30–60 seconds on first request. Please wait and try again."
-        : e?.message?.includes("Failed to fetch")
-          ? "Connection failed. Check your internet and try again."
-          : e?.message || "Analysis failed. Please try again.";
-      setError(msg);
-      toast.error(isSleeping ? "Model is waking up — try again in ~30s" : msg);
-      setStage(isSleeping ? "wakingUp" : "idle");
+      if (isAuth) {
+        setAuthFix(e?.fix || "Update HF_API_TOKEN to a valid hf_… token and retry.");
+        setError(e?.message || "Hugging Face authentication failed.");
+        toast.error("Hugging Face authentication failed");
+        setStage("authError");
+      } else {
+        const msg = isSleeping
+          ? "The AI model is waking up from sleep mode (HuggingFace free tier). This takes 30–60 seconds on first request. Please wait and try again."
+          : e?.message?.includes("Failed to fetch")
+            ? "Connection failed. Check your internet and try again."
+            : e?.message || "Analysis failed. Please try again.";
+        setError(msg);
+        toast.error(isSleeping ? "Model is waking up — try again in ~30s" : msg);
+        setStage(isSleeping ? "wakingUp" : "idle");
+      }
     } finally {
       stepTimers.forEach(clearTimeout);
       clearInterval(ti);
@@ -211,7 +241,30 @@ function DetectPage() {
             {t("Upload a video to run the deepfake detection pipeline.", "ডিপফেক যাচাই পাইপলাইন চালাতে ভিডিও আপলোড করুন।", lang)}
           </p>
         </div>
+        <button
+          onClick={testHfConnection}
+          disabled={hfTesting}
+          className="inline-flex items-center gap-2 rounded-md border border-cyan/40 px-3 py-2 text-xs font-mono text-cyan hover:bg-cyan/10 disabled:opacity-50"
+          title="Verify HF_API_TOKEN against Hugging Face"
+        >
+          <Activity className={`h-3.5 w-3.5 ${hfTesting ? "animate-pulse" : ""}`} />
+          {hfTesting ? "Testing…" : "Test HF Connection"}
+        </button>
       </div>
+
+      {hfHealth && (
+        <div className={`mb-4 rounded-lg p-3 text-sm flex items-start gap-2 border ${hfHealth.ok ? "border-safe/40 bg-safe/5 text-safe" : "border-warning/40 bg-warning/5 text-warning"}`}>
+          {hfHealth.ok ? <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" /> : <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />}
+          <div className="flex-1 min-w-0">
+            <div className="font-semibold">{hfHealth.ok ? "Hugging Face: connected" : "Hugging Face: " + hfHealth.status}</div>
+            <div className="text-xs opacity-90 mt-0.5">{hfHealth.message}</div>
+            {!hfHealth.ok && hfHealth.fix && (
+              <div className="text-xs opacity-80 mt-1"><span className="font-semibold">Fix:</span> {hfHealth.fix}</div>
+            )}
+          </div>
+          <button onClick={() => setHfHealth(null)} className="opacity-60 hover:opacity-100"><X className="h-3.5 w-3.5" /></button>
+        </div>
+      )}
 
       {stage === "idle" && (
         <div className="glass rounded-2xl p-6 sm:p-8 relative">
@@ -314,6 +367,57 @@ function DetectPage() {
           </button>
         </div>
       )}
+
+      {stage === "authError" && (
+        <div className="glass rounded-2xl p-8" style={{ borderLeft: "4px solid #FFB800" }}>
+          <div className="flex items-start gap-4">
+            <AlertTriangle className="h-8 w-8 text-warning shrink-0 mt-0.5" />
+            <div className="flex-1 min-w-0">
+              <h2 className="font-display text-2xl">Hugging Face authentication failed</h2>
+              <p className="mt-2 text-sm text-muted-foreground">{error || "The HF_API_TOKEN was rejected by Hugging Face."}</p>
+
+              <ol className="mt-5 space-y-3 text-sm">
+                <li className="flex gap-3">
+                  <span className="h-6 w-6 rounded-full bg-cyan/15 text-cyan font-mono text-xs flex items-center justify-center shrink-0">1</span>
+                  <div>Open <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noreferrer" className="text-cyan underline inline-flex items-center gap-1">Hugging Face → Settings → Access Tokens <ExternalLink className="h-3 w-3" /></a></div>
+                </li>
+                <li className="flex gap-3">
+                  <span className="h-6 w-6 rounded-full bg-cyan/15 text-cyan font-mono text-xs flex items-center justify-center shrink-0">2</span>
+                  <div>Create a new token (role <span className="font-mono">Read</span>, with "Make calls to Inference Providers" enabled). Copy the value — it starts with <code className="font-mono text-xs bg-muted px-1 rounded">hf_</code>.</div>
+                </li>
+                <li className="flex gap-3">
+                  <span className="h-6 w-6 rounded-full bg-cyan/15 text-cyan font-mono text-xs flex items-center justify-center shrink-0">3</span>
+                  <div>Update the <code className="font-mono text-xs bg-muted px-1 rounded">HF_API_TOKEN</code> secret with that value (no <span className="font-mono">Bearer</span>, no URL, no spaces).</div>
+                </li>
+                <li className="flex gap-3">
+                  <span className="h-6 w-6 rounded-full bg-cyan/15 text-cyan font-mono text-xs flex items-center justify-center shrink-0">4</span>
+                  <div>Click <span className="font-semibold">Test HF Connection</span> below — once it shows green, retry the upload.</div>
+                </li>
+              </ol>
+
+              {authFix && (
+                <div className="mt-4 rounded-md border border-warning/30 bg-warning/5 p-3 text-xs text-muted-foreground">
+                  <span className="font-semibold text-warning">Server says:</span> {authFix}
+                </div>
+              )}
+
+              <div className="mt-6 flex flex-wrap gap-2">
+                <button onClick={testHfConnection} disabled={hfTesting} className="inline-flex items-center gap-2 rounded-md bg-cyan text-[color:var(--bg-deep)] px-4 py-2 text-sm font-bold glow-cyan disabled:opacity-50">
+                  <Activity className={`h-4 w-4 ${hfTesting ? "animate-pulse" : ""}`} /> {hfTesting ? "Testing…" : "Test HF Connection"}
+                </button>
+                <Link to="/hf-status" className="inline-flex items-center gap-2 rounded-md border border-cyan/40 px-4 py-2 text-sm text-cyan hover:bg-cyan/10">
+                  Open admin status page
+                </Link>
+                <button onClick={reset} className="inline-flex items-center gap-2 rounded-md border border-[color:var(--border)] px-4 py-2 text-sm hover:bg-muted">
+                  <RotateCw className="h-4 w-4" /> Start over
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+
 
       {stage === "analyzing" && (
         <div className="glass rounded-2xl p-8">
