@@ -179,12 +179,14 @@ async function classifyFrame(
   const bytes = await frame.arrayBuffer();
   const contentType = frame.type || "image/jpeg";
 
+  const MAX_ATTEMPTS = 4;
   let attempt = 0;
   let lastErr = "";
-  while (attempt < 2) {
+  let lastWait = 10;
+  while (attempt < MAX_ATTEMPTS) {
     attempt++;
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 45_000);
+    const timer = setTimeout(() => ctrl.abort(), 120_000);
     try {
       const res = await fetch(HF_URL, {
         method: "POST",
@@ -192,6 +194,9 @@ async function classifyFrame(
           Authorization: `Bearer ${token}`,
           "Content-Type": contentType,
           Accept: "application/json",
+          // Tell HF to block until the model finishes loading instead of 503
+          "x-wait-for-model": "true",
+          "x-use-cache": "true",
         },
         body: bytes,
         signal: ctrl.signal,
@@ -199,14 +204,21 @@ async function classifyFrame(
       clearTimeout(timer);
 
       if (res.status === 503) {
-        // Model loading — wait estimated_time then retry once
         const body = await res.json().catch(() => ({}));
-        const wait = Math.min(20, Number((body as any)?.estimated_time ?? 10));
-        if (attempt < 2) {
+        const wait = Math.min(30, Math.max(5, Number((body as any)?.estimated_time ?? 15)));
+        lastWait = wait;
+        if (attempt < MAX_ATTEMPTS) {
           await new Promise((r) => setTimeout(r, wait * 1000));
           continue;
         }
         throw new Error(`HF_LOADING:${wait}s`);
+      }
+
+      if (res.status === 429) {
+        if (attempt < MAX_ATTEMPTS) {
+          await new Promise((r) => setTimeout(r, 5000));
+          continue;
+        }
       }
 
       if (!res.ok) {
@@ -220,10 +232,11 @@ async function classifyFrame(
       clearTimeout(timer);
       lastErr = e instanceof Error ? e.message : String(e);
       if (lastErr.startsWith("HF_LOADING:")) throw e;
-      if (attempt >= 2) throw new Error(lastErr);
+      if (attempt >= MAX_ATTEMPTS) throw new Error(lastErr);
+      await new Promise((r) => setTimeout(r, 2000));
     }
   }
-  throw new Error(lastErr || "HF call failed");
+  throw new Error(lastErr || `HF_LOADING:${lastWait}s`);
 }
 
 // HF image-classification returns: [{ label, score }, ...]
