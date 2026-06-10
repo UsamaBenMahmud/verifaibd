@@ -18,9 +18,9 @@ import { FutureRoadmap } from "@/components/home/FutureRoadmap";
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
     { title: "VerifAI — Detect Deepfakes in Seconds" },
-    { name: "description", content: "Bangladesh's first AI-native deepfake detection. Dual EfficientNet-B2 encoders + Gemini explainer in Bangla and English." },
+    { name: "description", content: "Bangladesh's first AI-native deepfake detection. Quad-Dataset EfficientNet-B2 model + Gemini explainer in Bangla and English." },
     { property: "og:title", content: "VerifAI — Bangla-First Deepfake Detection" },
-    { property: "og:description", content: "Dual EfficientNet-B2 deepfake detection for journalists, fact-checkers, and users." },
+    { property: "og:description", content: "Quad-dataset EfficientNet-B2 deepfake detection for journalists, fact-checkers, and users." },
   ]}),
   component: Home,
 });
@@ -131,11 +131,11 @@ function Home() {
       {/* HOW IT WORKS — honest 3-step pipeline */}
       <section className="mx-auto max-w-7xl px-6 py-16">
         <h2 className="font-display text-3xl sm:text-4xl font-bold text-center">How It Works</h2>
-        <p className="mt-2 text-center text-muted-foreground">Dual EfficientNet-B2 deepfake detector + Gemini explainer. Bilingual output.</p>
+        <p className="mt-2 text-center text-muted-foreground">Quad-Dataset EfficientNet-B2 deepfake detector + Gemini explainer. Bilingual output.</p>
         <div className="mt-10 grid md:grid-cols-4 gap-4 relative">
           {[
             { icon: UploadIcon, title: "Input", desc: "Video upload, URL, or live camera capture" },
-            { icon: Brain, title: "Dual EfficientNet-B2", desc: "Dual EfficientNet-B2 encoders with Laplacian HF feature extraction, trained on 4 datasets (FaceForensics++, Celeb-DF v2, DFDC, DiffusionFace), return frame-wise probabilities averaged to final verdict" },
+            { icon: Brain, title: "Quad-Dataset EfficientNet-B2", desc: "Multi-Dataset EfficientNet-B2 encoders with Laplacian HF feature extraction, trained on four datasets (FaceForensics++, Celeb-DF v2, DFDC, DFD by Google/Jigsaw), return frame-wise probabilities averaged to final verdict" },
             { icon: Bot, title: "Gemini Explainer", desc: "LLM converts the score into bilingual verdict + risk factors" },
             { icon: Languages, title: "Verdict", desc: "Trust score 0–100, confidence interval, Bangla + English explanation" },
           ].map((step, i) => (
@@ -189,8 +189,8 @@ function Home() {
             {
               icon: "🔬",
               h: "How VerifAI Detects Them",
-              p: "Dual EfficientNet-B2 encoders analyze RGB + Laplacian high-frequency features in parallel, then a gated fusion layer combines them. Trained on 4 datasets — FaceForensics++, Celeb-DF v2, DFDC, and DiffusionFace — to catch both GAN and diffusion-generated faces.",
-              bn: "Dual EfficientNet-B2 মডেল RGB + Laplacian ফিচার সমান্তরালে বিশ্লেষণ করে।",
+              p: "Our deepfake detection system is trained on FOUR comprehensive datasets for maximum accuracy and robustness. Multi-Dataset EfficientNet-B2 encoders analyze RGB + Laplacian high-frequency features in parallel, then a gated fusion layer combines them — trained on FaceForensics++, Celeb-DF v2, DFDC, and DFD (Google/Jigsaw).",
+              bn: "আমাদের ডিপফেক সনাক্তকরণ সিস্টেম সর্বোচ্চ নির্ভুলতার জন্য চারটি ডেটাসেটে প্রশিক্ষিত।",
             },
           ].map((c) => (
             <div key={c.h} className="glass rounded-xl p-6 hover:border-cyan/40 transition">
