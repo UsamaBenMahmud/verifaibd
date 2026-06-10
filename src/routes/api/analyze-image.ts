@@ -305,7 +305,11 @@ async function classifyFrame(
     } catch (e) {
       clearTimeout(timer);
       lastErr = e instanceof Error ? e.message : String(e);
-      if (lastErr.startsWith("HF_LOADING:")) throw e;
+      if (
+        lastErr.startsWith("HF_LOADING:") ||
+        lastErr.startsWith("HF_AUTH:") ||
+        lastErr.startsWith("HF_MODEL_UNSUPPORTED:")
+      ) throw e;
       if (attempt >= MAX_ATTEMPTS && (lastErr === "fetch failed" || lastErr.includes("aborted") || lastErr.includes("The operation was aborted"))) {
         throw new Error("HF_UNAVAILABLE:HuggingFace could not be reached. Please try again shortly.");
       }
