@@ -110,7 +110,7 @@ export const Route = createFileRoute("/api/analyze-image")({
           const { data: analysis, error: dbError } = await supabaseAdmin
             .from("analyses")
             .insert({
-              image_url: mediaUrl,
+              image_url: mediaUrl ?? "",
               original_filename: originalFile?.name ?? `frames-${frames.length}`,
               file_size_bytes: originalFile?.size ?? totalBytes,
               content_type: contentType,
