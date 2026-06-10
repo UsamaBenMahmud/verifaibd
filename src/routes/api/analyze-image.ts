@@ -12,7 +12,6 @@ const CORS = {
 
 const HF_MODEL = "aahsann/4-teachers-fuse-deepfake-detector";
 const HF_URL = `https://router.huggingface.co/hf-inference/models/${HF_MODEL}`;
-const HF_URL_LEGACY = `https://api-inference.huggingface.co/models/${HF_MODEL}`;
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -161,9 +160,12 @@ export const Route = createFileRoute("/api/analyze-image")({
           });
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
-          console.error("[analyze-image]", message);
+          console.error("[analyze-image]", err);
           if (message.startsWith("HF_LOADING:")) {
             return json({ error: "Model is warming up on HuggingFace — please try again in ~20s." }, 503);
+          }
+          if (message.startsWith("HF_UNAVAILABLE:")) {
+            return json({ error: message.replace("HF_UNAVAILABLE:", "") || "HuggingFace is temporarily unavailable. Please try again." }, 503);
           }
           return json({ error: message }, 500);
         }
@@ -189,8 +191,7 @@ async function classifyFrame(
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 120_000);
     try {
-      const url = attempt === 1 ? HF_URL : HF_URL_LEGACY;
-      const res = await fetch(url, {
+      const res = await fetch(HF_URL, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -204,7 +205,7 @@ async function classifyFrame(
       });
       clearTimeout(timer);
 
-      // 5xx CDN errors (520/530 etc) — retry on legacy endpoint
+      // 5xx provider/CDN errors (520/530 etc) — retry the current router endpoint.
       if (res.status >= 520 && res.status < 600 && attempt < MAX_ATTEMPTS) {
         await new Promise((r) => setTimeout(r, 2000));
         continue;
@@ -226,10 +227,14 @@ async function classifyFrame(
           await new Promise((r) => setTimeout(r, 5000));
           continue;
         }
+        throw new Error("HF_UNAVAILABLE:HuggingFace rate limit reached. Please try again in a minute.");
       }
 
       if (!res.ok) {
         const txt = await res.text().catch(() => "");
+        if (res.status >= 500) {
+          throw new Error(`HF_UNAVAILABLE:HuggingFace returned ${res.status}. Please try again shortly.`);
+        }
         throw new Error(`HF ${res.status}: ${txt.slice(0, 200)}`);
       }
 
@@ -239,6 +244,9 @@ async function classifyFrame(
       clearTimeout(timer);
       lastErr = e instanceof Error ? e.message : String(e);
       if (lastErr.startsWith("HF_LOADING:")) throw e;
+      if (attempt >= MAX_ATTEMPTS && (lastErr === "fetch failed" || lastErr.includes("aborted") || lastErr.includes("The operation was aborted"))) {
+        throw new Error("HF_UNAVAILABLE:HuggingFace could not be reached. Please try again shortly.");
+      }
       if (attempt >= MAX_ATTEMPTS) throw new Error(lastErr);
       await new Promise((r) => setTimeout(r, 2000));
     }
