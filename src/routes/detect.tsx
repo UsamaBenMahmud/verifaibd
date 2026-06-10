@@ -241,7 +241,30 @@ function DetectPage() {
             {t("Upload a video to run the deepfake detection pipeline.", "ডিপফেক যাচাই পাইপলাইন চালাতে ভিডিও আপলোড করুন।", lang)}
           </p>
         </div>
+        <button
+          onClick={testHfConnection}
+          disabled={hfTesting}
+          className="inline-flex items-center gap-2 rounded-md border border-cyan/40 px-3 py-2 text-xs font-mono text-cyan hover:bg-cyan/10 disabled:opacity-50"
+          title="Verify HF_API_TOKEN against Hugging Face"
+        >
+          <Activity className={`h-3.5 w-3.5 ${hfTesting ? "animate-pulse" : ""}`} />
+          {hfTesting ? "Testing…" : "Test HF Connection"}
+        </button>
       </div>
+
+      {hfHealth && (
+        <div className={`mb-4 rounded-lg p-3 text-sm flex items-start gap-2 border ${hfHealth.ok ? "border-safe/40 bg-safe/5 text-safe" : "border-warning/40 bg-warning/5 text-warning"}`}>
+          {hfHealth.ok ? <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" /> : <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />}
+          <div className="flex-1 min-w-0">
+            <div className="font-semibold">{hfHealth.ok ? "Hugging Face: connected" : "Hugging Face: " + hfHealth.status}</div>
+            <div className="text-xs opacity-90 mt-0.5">{hfHealth.message}</div>
+            {!hfHealth.ok && hfHealth.fix && (
+              <div className="text-xs opacity-80 mt-1"><span className="font-semibold">Fix:</span> {hfHealth.fix}</div>
+            )}
+          </div>
+          <button onClick={() => setHfHealth(null)} className="opacity-60 hover:opacity-100"><X className="h-3.5 w-3.5" /></button>
+        </div>
+      )}
 
       {stage === "idle" && (
         <div className="glass rounded-2xl p-6 sm:p-8 relative">
