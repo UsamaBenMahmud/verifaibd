@@ -160,6 +160,9 @@ async function callDeepfakeModel(
   const hfHeaders = {
     Origin: base,
     Referer: `${base}/`,
+    "Sec-Fetch-Site": "same-origin",
+    "Sec-Fetch-Mode": "cors",
+    "Sec-Fetch-Dest": "empty",
     "User-Agent": "VerifAI-Bot/1.0 (+https://verifaibd.lovable.app)",
   } as const;
 
