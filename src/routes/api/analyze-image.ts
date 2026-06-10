@@ -189,13 +189,13 @@ async function classifyFrame(
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 120_000);
     try {
-      const res = await fetch(HF_URL, {
+      const url = attempt === 1 ? HF_URL : HF_URL_LEGACY;
+      const res = await fetch(url, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": contentType,
           Accept: "application/json",
-          // Tell HF to block until the model finishes loading instead of 503
           "x-wait-for-model": "true",
           "x-use-cache": "true",
         },
@@ -203,6 +203,12 @@ async function classifyFrame(
         signal: ctrl.signal,
       });
       clearTimeout(timer);
+
+      // 5xx CDN errors (520/530 etc) — retry on legacy endpoint
+      if (res.status >= 520 && res.status < 600 && attempt < MAX_ATTEMPTS) {
+        await new Promise((r) => setTimeout(r, 2000));
+        continue;
+      }
 
       if (res.status === 503) {
         const body = await res.json().catch(() => ({}));
