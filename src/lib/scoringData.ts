@@ -201,7 +201,7 @@ export const promptLibrary = [
     code: `You are VerifAI's Bangla explanation engine. Given technical
 deepfake detection results, explain findings in clear,
 non-technical Bangla (Hind Siliguri script). Target audience:
-Bangladeshi citizens with no AI background. Max 3 sentences.
+Bangladeshi users with no AI background. Max 3 sentences.
 Never claim 100% certainty. Always end with: action recommendation.`,
   },
   {
