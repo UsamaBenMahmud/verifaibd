@@ -320,11 +320,19 @@ function parseGradioPrediction(payload: unknown): { fake: number; real: number; 
       else real = 1;
     }
   } else if (typeof item === "string") {
+    // Space returns multi-line text, e.g.:
+    //   "Result: REAL\nFake Probability: 0.2535\nFrames: 50\n"
     const upper = item.toUpperCase();
-    const m = item.match(/(\d+\.?\d*)\s*%/);
-    const score = m ? parseFloat(m[1]) / 100 : 0.85;
-    if (upper.includes("FAKE")) { fake = score; real = 1 - score; }
-    else { real = score; fake = 1 - score; }
+    const fakeProbMatch = item.match(/fake\s*prob(?:ability)?\s*[:=]\s*([0-9]*\.?[0-9]+)/i);
+    const realProbMatch = item.match(/real\s*prob(?:ability)?\s*[:=]\s*([0-9]*\.?[0-9]+)/i);
+    const pctMatch = item.match(/([0-9]+\.?[0-9]*)\s*%/);
+    if (fakeProbMatch) fake = parseFloat(fakeProbMatch[1]);
+    if (realProbMatch) real = parseFloat(realProbMatch[1]);
+    if (!fakeProbMatch && !realProbMatch) {
+      const score = pctMatch ? parseFloat(pctMatch[1]) / 100 : 0.85;
+      if (/RESULT\s*:\s*FAKE|\bFAKE\b/.test(upper)) { fake = score; real = 1 - score; }
+      else { real = score; fake = 1 - score; }
+    }
   } else if (item && typeof item === "object") {
     const f = (item as any).fake ?? (item as any).FAKE ?? (item as any).fake_score ?? (item as any).fake_probability;
     const r = (item as any).real ?? (item as any).REAL ?? (item as any).real_score ?? (item as any).real_probability;
