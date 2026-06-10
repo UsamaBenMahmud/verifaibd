@@ -14,6 +14,7 @@ import { NewsTicker } from "@/components/home/NewsTicker";
 import { LiveActivity } from "@/components/home/LiveActivity";
 import { DemoWidget } from "@/components/home/DemoWidget";
 import { FutureRoadmap } from "@/components/home/FutureRoadmap";
+import { DatasetShowcase } from "@/components/home/DatasetShowcase";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
