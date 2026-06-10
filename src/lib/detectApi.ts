@@ -110,7 +110,21 @@ export async function analyze(input: AnalyzeInput, signal?: AbortSignal): Promis
   }
 
   const fd = new FormData();
-  fd.append("file", input.file, input.file.name);
+  fd.append("original", input.file, input.file.name);
+
+  // If it's a video, extract frames client-side (HF Inference API is image-only).
+  // If it's an image masquerading as "video" kind, just send the file as a frame.
+  if (input.file.type.startsWith("video/")) {
+    const { extractFrames } = await import("@/lib/clientFrameExtractor");
+    const { originals } = await extractFrames(input.file, 8);
+    if (originals.length === 0) throw new Error("Could not extract frames from video");
+    originals.forEach((f, i) => {
+      const blob = dataUrlToBlob(f.dataUrl);
+      fd.append("frames", blob, `frame-${i}.jpg`);
+    });
+  } else {
+    fd.append("frames", input.file, input.file.name);
+  }
 
   const res = await fetch("/api/analyze-image", { method: "POST", body: fd, signal });
   if (res.status === 503) {
@@ -122,7 +136,7 @@ export async function analyze(input: AnalyzeInput, signal?: AbortSignal): Promis
       const j = await res.json();
       if (j?.error) msg = String(j.error);
     } catch { /* ignore */ }
-    if (/sleep|starting|loading|waking|building/i.test(msg)) throw new HfSleepingError(msg);
+    if (/sleep|starting|loading|waking|building|warming/i.test(msg)) throw new HfSleepingError(msg);
     throw new Error(msg);
   }
 
@@ -250,6 +264,15 @@ function extractNumberField(obj: unknown, keys: string[]): number | null {
     if (typeof v === "string" && !Number.isNaN(Number(v))) return Number(v);
   }
   return null;
+}
+
+function dataUrlToBlob(dataUrl: string): Blob {
+  const [meta, b64] = dataUrl.split(",");
+  const mime = /data:([^;]+);base64/.exec(meta)?.[1] || "image/jpeg";
+  const bin = atob(b64);
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new Blob([u8], { type: mime });
 }
 
 export function bandFor(score: number): { color: string; key: "red" | "amber" | "green"; en: string; bn: string } {
