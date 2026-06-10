@@ -1,42 +1,106 @@
-## Goal
-Stop calling the HuggingFace Inference API (which doesn't host this Gradio model) and switch to the actual Gradio Space `https://aahsann-4-teachers-fuse-deepfake-detector.hf.space` using its two-step `/upload` → `/run/predict` flow. Keep all changes inside the server route + healthcheck (and a tiny frontend label tweak); no other UI changes.
+# VerifAI BD — Bilingual + Quad-Dataset Upgrade
 
-Note: this app runs on TanStack Start, not Supabase Edge Functions. The equivalent of the "edge function" here is `src/routes/api/analyze-image.ts` (server route). I'll modify that file in place — same effect as the spec.
+## Scope
+Three coordinated changes:
+1. Full EN ↔ বাং toggle in navbar with persistent translations
+2. Codebase-wide "dual model" → "quad-dataset model" rename + copy fix
+3. Dataset section redesign with real, accurate numbers
 
-## Changes
+Current state: `src/lib/i18n.tsx` exists with a minimal `lang/setLang/toggle` context and a `t(en, bn, lang)` helper. Most strings across routes are hardcoded English. Datasets are rendered inline in `src/routes/index.tsx` ("Training Datasets" block) with only 4 short cards; admin/docs also mention "Dual EfficientNet-B2".
 
-### 1. `src/routes/api/analyze-image.ts` — replace upstream call
-- Remove all `router.huggingface.co/hf-inference/models/...` usage and `verifyHfTokenBeforeUpload` (whoami check is meaningless for a Space).
-- Replace `classifyFrame()` with a Space client:
-  - `POST {SPACE}/upload` with `FormData{ files: <image blob> }` → returns `string[]` of server paths.
-  - `POST {SPACE}/run/predict` with `{ data: [{ path, orig_name, name, meta:{_type:"gradio.FileData"} }] }`.
-    - If 4xx, retry with `{ fn_index: 0, data: [path] }`.
-  - Parse `data[0]` for `{ label, confidences:[{label,confidence}] }`, fallbacks for string / dict forms.
-- Auth header: `Authorization: Bearer ${HF_API_TOKEN}` only if token is present (Space is public; token just helps with rate limits / keep-warm). Accept either `HF_API_TOKEN` (existing secret) or `HF_TOKEN`; do **not** hard-fail when missing.
-- Keep current behaviour: still extract 8 frames client-side, call Space per frame, aggregate fake/real, save to `analyses`, return the same JSON shape (`raw_hf`, `verdict_label`, `fake_percent`, `real_percent`, `frame_probabilities`, etc.). UI keeps working untouched.
-- Map upstream failures cleanly:
-  - 503 / "loading" / "starting" → return 503 with `error: "Model Waking Up — HF Space is loading (free tier sleeps). Wait 30–60s and retry."`
-  - 401/403 from Space (rare, only if token sent and bad) → 401 with fix hint.
-  - Other → 502 with the upstream snippet for the Raw panel.
+---
 
-### 2. `src/routes/api/hf-healthcheck.ts` — point at the Space
-- Drop the `whoami-v2` + router inference probe.
-- New probe: `GET {SPACE}/` (HEAD/GET) and report `reachable | sleeping | error`. No more "model not supported by provider" message.
-- Keep same JSON response shape so the existing HF Status page renders.
+## 1. Bilingual System (EN | বাং)
 
-### 3. `src/lib/detectApi.ts` — tiny copy tweak only
-- Update the 503 fallback message strings to say "HF Space is waking up" instead of "Hugging Face is temporarily unavailable" (so the Detect page's existing sleeping-state UI triggers reliably via the existing `/sleep|loading|waking/` regex — already matches, so this is a 1-line copy change at most).
-- No structural changes; `parseHfShape` already handles `{label, confidences}` which is exactly what the Space returns.
+### Translation registry
+Extend `src/lib/i18n.tsx`:
+- Add a typed `translations` object keyed by string ID, each `{ en, bn }`.
+- Export `useT()` hook returning `(key) => string` bound to current `lang`.
+- Keep existing `t(en, bn, lang)` helper for inline cases.
+- On first load: if no `verifai-lang` in localStorage, detect `navigator.language`. If it starts with `bn`, default to `bn`; otherwise `en`. Persist.
 
-### 4. Untouched (per "do not change any other page")
-- `src/routes/detect.tsx`, `DetectionResults.tsx`, frame extractor, results display, raw-JSON panel — all already consume `raw_hf` / `verdict_label` / `fake_percent` / `real_percent` that the new server code keeps emitting. Verdict banner, confidence bars, and the existing "Raw HuggingFace Model Output" panel keep working with real data.
+Initial keys (extensible; covers the user's list):
+- nav: `nav.home`, `nav.detection`, `nav.about`, `nav.research`
+- hero: `hero.title`, `hero.subtitle`, `hero.uploadVideo`, `hero.learnMore`, `hero.analyzeNow`
+- detect: `detect.uploadPrompt`, `detect.dragDrop`, `detect.orBrowse`, `detect.analyzing`, `detect.resultFake`, `detect.resultReal`, `detect.confidence`, `detect.fakeMsg`, `detect.realMsg`, `detect.warning`
+- about: `about.model`, `about.dataset`, `about.accuracy`
 
-### 5. Secrets
-- `HF_API_TOKEN` is already set in Lovable Cloud (visible in secrets list). I'll read it as the bearer when present. No new secret required. If you want me to additionally accept the name `HF_TOKEN`, the code will read both — but no action needed from you.
+### Navbar toggle
+Edit `src/components/nav/Navbar.tsx`:
+- Add a compact pill button "EN | বাং" that calls `toggle()` and highlights the active side.
+- Keep current styling tokens (cyan/glass). Mobile-friendly tap target.
 
-## Why this fixes the 500
-The current code POSTs raw image bytes to `router.huggingface.co/hf-inference/models/aahsann/...`, which returns "model not supported by provider" because that model is a Gradio Space, not a hosted Inference API model. Switching to the Space's `/upload` + `/run/predict` is the path that actually serves this model.
+### Wire pages
+Replace hardcoded strings in:
+- `src/components/nav/Navbar.tsx` (nav links)
+- `src/routes/index.tsx` (hero CTAs, key headings already partially bilingual — switch to keys)
+- `src/routes/detect.tsx` (upload prompts, status, verdict labels)
+- `src/components/detect/DetectionResults.tsx` (FAKE/REAL labels, warning banner, confidence label)
 
-## Out of scope
-- No changes to other routes, components, the admin page, or the Supabase edge function `supabase/functions/analyze-video/` (unused on the TanStack path).
-- No demo/mock fallback added — errors surface honestly as you requested.
+Other pages keep current bilingual inline copy; not in scope for this pass unless trivial.
+
+---
+
+## 2. "Dual Model" → "Quad-Dataset Model" Rename
+
+Search & replace across `src/`:
+- "Dual EfficientNet-B2" → "Quad-Dataset EfficientNet-B2"
+- "dual model" / "Dual model" → "quad-dataset model" / "Quad-Dataset Model"
+- "two datasets" / "2 datasets" → "four datasets" / "4 datasets"
+- "Dual" used as a model qualifier → "Multi-Dataset"
+
+Known occurrences to update (non-exhaustive — full grep pass during build):
+- `src/routes/index.tsx`: hero subhead, "How It Works" step 2, "How VerifAI Detects Them" card
+- `src/routes/docs.tsx`, `src/routes/admin.tsx`, `src/routes/scoring.tsx` if present
+- `src/components/detect/PipelineSteps.tsx`, `ForensicExplainer.tsx`
+- meta descriptions in route `head()` blocks
+
+Replace the model-description paragraph (Education section card "How VerifAI Detects Them" and any docs copy) with:
+> "Our deepfake detection system is trained on FOUR comprehensive datasets for maximum accuracy and robustness."
+> বাংলা: "আমাদের ডিপফেক সনাক্তকরণ সিস্টেম সর্বোচ্চ নির্ভুলতার জন্য চারটি ডেটাসেটে প্রশিক্ষিত।"
+
+Architecture detail (RGB + Laplacian dual-encoder) stays — only the dataset wording changes; rename "Dual EfficientNet-B2 encoders" phrase to "Multi-Dataset EfficientNet-B2 encoders" to avoid confusion with the new "quad-dataset" framing while preserving accuracy.
+
+---
+
+## 3. Dataset Section Redesign (real numbers)
+
+Replace the current "Training Datasets" 4-card grid in `src/routes/index.tsx` with a richer section, extracted to `src/components/home/DatasetShowcase.tsx`.
+
+### Data source
+New file `src/lib/datasets.ts` exporting typed array:
+```ts
+{ id, name, nameBn, badge, badgeBn, icon, real, fake, total, unique[], uniqueBn[], partner }
+```
+With the four datasets and exact numbers the user provided. **Note:** the user's list replaces the previous "DiffusionFace" with "DFD (Google/Jigsaw)". Plan does the swap.
+
+### Card design (per dataset)
+- Header: icon + dataset name (EN/BN) + colored badge
+- Three stat chips: Real (green), Fake (red), Total (cyan)
+- Horizontal ratio bar: real vs fake (proportional widths, green/red)
+- 2–3 bullet "key features" (manipulation methods, subjects, partner, prize pool, etc.) — bilingual
+- Hover: cyan border glow (matches existing `glass` style)
+
+### Combined stats strip (above cards)
+Four KPI tiles:
+- Total Training Videos: **142,451+**
+- Total Fake Videos: **116,844+**
+- Countries Represented: **50+**
+- Combined Hours: **1,000+ hours**
+
+All labels bilingual via the new translation system.
+
+---
+
+## Technical Notes
+
+- No backend changes. No edge-function or schema work.
+- No new dependencies.
+- `src/lib/i18n.tsx` already provides the provider; only extending it.
+- Default-language detection runs once on mount inside the existing `useEffect`.
+- Build/typecheck after changes; the auto-build will catch any missed string sites.
+
+## Out of scope (ask later if wanted)
+- Translating every long-form paragraph on every route (will translate nav + hero + detect + dataset section; other pages keep current copy).
+- Bengali fonts beyond the existing `font-bangla` class already in `src/styles.css`.
+- Persisting language preference server-side.

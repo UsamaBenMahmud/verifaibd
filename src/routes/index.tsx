@@ -14,13 +14,14 @@ import { NewsTicker } from "@/components/home/NewsTicker";
 import { LiveActivity } from "@/components/home/LiveActivity";
 import { DemoWidget } from "@/components/home/DemoWidget";
 import { FutureRoadmap } from "@/components/home/FutureRoadmap";
+import { DatasetShowcase } from "@/components/home/DatasetShowcase";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
     { title: "VerifAI — Detect Deepfakes in Seconds" },
-    { name: "description", content: "Bangladesh's first AI-native deepfake detection. Dual EfficientNet-B2 encoders + Gemini explainer in Bangla and English." },
+    { name: "description", content: "Bangladesh's first AI-native deepfake detection. Quad-Dataset EfficientNet-B2 model + Gemini explainer in Bangla and English." },
     { property: "og:title", content: "VerifAI — Bangla-First Deepfake Detection" },
-    { property: "og:description", content: "Dual EfficientNet-B2 deepfake detection for journalists, fact-checkers, and users." },
+    { property: "og:description", content: "Quad-dataset EfficientNet-B2 deepfake detection for journalists, fact-checkers, and users." },
   ]}),
   component: Home,
 });
@@ -131,11 +132,11 @@ function Home() {
       {/* HOW IT WORKS — honest 3-step pipeline */}
       <section className="mx-auto max-w-7xl px-6 py-16">
         <h2 className="font-display text-3xl sm:text-4xl font-bold text-center">How It Works</h2>
-        <p className="mt-2 text-center text-muted-foreground">Dual EfficientNet-B2 deepfake detector + Gemini explainer. Bilingual output.</p>
+        <p className="mt-2 text-center text-muted-foreground">Quad-Dataset EfficientNet-B2 deepfake detector + Gemini explainer. Bilingual output.</p>
         <div className="mt-10 grid md:grid-cols-4 gap-4 relative">
           {[
             { icon: UploadIcon, title: "Input", desc: "Video upload, URL, or live camera capture" },
-            { icon: Brain, title: "Dual EfficientNet-B2", desc: "Dual EfficientNet-B2 encoders with Laplacian HF feature extraction, trained on 4 datasets (FaceForensics++, Celeb-DF v2, DFDC, DiffusionFace), return frame-wise probabilities averaged to final verdict" },
+            { icon: Brain, title: "Quad-Dataset EfficientNet-B2", desc: "Multi-Dataset EfficientNet-B2 encoders with Laplacian HF feature extraction, trained on four datasets (FaceForensics++, Celeb-DF v2, DFDC, DFD by Google/Jigsaw), return frame-wise probabilities averaged to final verdict" },
             { icon: Bot, title: "Gemini Explainer", desc: "LLM converts the score into bilingual verdict + risk factors" },
             { icon: Languages, title: "Verdict", desc: "Trust score 0–100, confidence interval, Bangla + English explanation" },
           ].map((step, i) => (
@@ -189,8 +190,8 @@ function Home() {
             {
               icon: "🔬",
               h: "How VerifAI Detects Them",
-              p: "Dual EfficientNet-B2 encoders analyze RGB + Laplacian high-frequency features in parallel, then a gated fusion layer combines them. Trained on 4 datasets — FaceForensics++, Celeb-DF v2, DFDC, and DiffusionFace — to catch both GAN and diffusion-generated faces.",
-              bn: "Dual EfficientNet-B2 মডেল RGB + Laplacian ফিচার সমান্তরালে বিশ্লেষণ করে।",
+              p: "Our deepfake detection system is trained on FOUR comprehensive datasets for maximum accuracy and robustness. Multi-Dataset EfficientNet-B2 encoders analyze RGB + Laplacian high-frequency features in parallel, then a gated fusion layer combines them — trained on FaceForensics++, Celeb-DF v2, DFDC, and DFD (Google/Jigsaw).",
+              bn: "আমাদের ডিপফেক সনাক্তকরণ সিস্টেম সর্বোচ্চ নির্ভুলতার জন্য চারটি ডেটাসেটে প্রশিক্ষিত।",
             },
           ].map((c) => (
             <div key={c.h} className="glass rounded-xl p-6 hover:border-cyan/40 transition">
@@ -202,26 +203,7 @@ function Home() {
           ))}
         </div>
         <div className="mt-10">
-          <h3 className="font-display text-xl font-bold text-center">Training Datasets</h3>
-          <p className="text-center text-xs text-muted-foreground mt-1">VerifAI is trained on 4 public deepfake datasets</p>
-          <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[
-              { icon: "📊", h: "FaceForensics++", badge: "TRAINING DATA", cls: "border-cyan/40 text-cyan bg-cyan/10", p: "World's most-cited facial manipulation benchmark — 1,000+ video sequences across 4 manipulation methods: Deepfakes, Face2Face, FaceSwap, NeuralTextures.", stat: "1,000+ videos · 4 manipulation types" },
-              { icon: "🎭", h: "Celeb-DF v2", badge: "TRAINING DATA", cls: "border-violet/40 text-violet bg-violet/10", p: "High-quality celebrity deepfake dataset designed to be harder to detect than FaceForensics++. Contains 590 real and 5,639 deepfake videos from YouTube.", stat: "590 real + 5,639 fake · YouTube-sourced" },
-              { icon: "🏆", h: "DFDC", badge: "TRAINING DATA · SAMPLE", cls: "border-warning/40 text-warning bg-warning/10", p: "Facebook AI's large-scale competition dataset — the largest publicly available deepfake dataset. VerifAI uses a representative sample due to the full dataset's 470GB size.", stat: "100,000+ videos · Sample used (470GB full)" },
-              { icon: "🌊", h: "DiffusionFace", badge: "TRAINING DATA · SAMPLE", cls: "border-safe/40 text-safe bg-safe/10", p: "Cutting-edge diffusion model deepfake dataset — covers DDPM, Stable Diffusion, and other modern AI image generators. Critical for detecting next-generation synthetic faces.", stat: "Diffusion models · DDPM · Stable Diffusion" },
-            ].map((d) => (
-              <div key={d.h} className="glass rounded-xl p-5 hover:border-cyan/40 transition">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="text-2xl">{d.icon}</div>
-                  <span className={`text-[9px] font-mono uppercase tracking-widest px-2 py-1 rounded border ${d.cls}`}>{d.badge}</span>
-                </div>
-                <h4 className="font-display font-semibold">{d.h}</h4>
-                <p className="mt-2 text-xs text-muted-foreground leading-relaxed">{d.p}</p>
-                <p className="mt-2 text-[11px] font-mono text-cyan/80">{d.stat}</p>
-              </div>
-            ))}
-          </div>
+          <DatasetShowcase />
         </div>
       </section>
 
@@ -276,7 +258,7 @@ function Home() {
         </div>
         <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
-            { n: "≥95%", l: "Detection accuracy", sub: "On FaceForensics++ / Celeb-DF v2 / DFDC / DiffusionFace holdouts" },
+            { n: "≥95%", l: "Detection accuracy", sub: "On FaceForensics++ / Celeb-DF v2 / DFDC / DFD (Google/Jigsaw) holdouts" },
             { n: "~6–60s", l: "Time to verdict", sub: "6s warm / ~60s cold start on free tier" },
             { n: "1,000", l: "Journalists onboarded", sub: "Newsrooms + freelance fact-checkers" },
             { n: "50,000", l: "Citizen scans / month", sub: "Free tier, Bangla-first interface" },

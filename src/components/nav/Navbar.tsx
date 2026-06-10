@@ -3,32 +3,33 @@ import { useState, useEffect } from "react";
 import { Menu, X, AlertTriangle } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { Logo } from "@/components/brand/Logo";
-import { useLang } from "@/lib/i18n";
+import { useLang, useT, type StringKey } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { UserMenu } from "@/components/nav/UserMenu";
 import { AdminSessionTimer } from "@/components/nav/AdminSessionTimer";
 
-const desktopLinks = [
-  { to: "/detect", label: "Detect" },
-  { to: "/detect-image-ai", label: "AI Image Check" },
-  { to: "/dashboard", label: "Dashboard" },
-  { to: "/community", label: "Community" },
-  { to: "/laws", label: "Laws" },
-  { to: "/docs", label: "Docs" },
-] as const;
+const desktopLinks: { to: string; key: StringKey }[] = [
+  { to: "/detect", key: "nav.detect" },
+  { to: "/detect-image-ai", key: "nav.imageAi" },
+  { to: "/dashboard", key: "nav.dashboard" },
+  { to: "/community", key: "nav.community" },
+  { to: "/laws", key: "nav.laws" },
+  { to: "/docs", key: "nav.docs" },
+];
 
-const drawerLinks = [
-  { to: "/detect", label: "Detect" },
-  { to: "/detect-image-ai", label: "AI Image Check" },
-  { to: "/dashboard", label: "Dashboard" },
-  { to: "/community", label: "Community" },
-  { to: "/laws", label: "Laws" },
-  { to: "/docs", label: "Docs" },
-  { to: "/submit-rumor", label: "🚨 Report Rumor", danger: true },
-] as const;
+const drawerLinks: { to: string; key: StringKey; danger?: boolean; fallback?: string }[] = [
+  { to: "/detect", key: "nav.detect" },
+  { to: "/detect-image-ai", key: "nav.imageAi" },
+  { to: "/dashboard", key: "nav.dashboard" },
+  { to: "/community", key: "nav.community" },
+  { to: "/laws", key: "nav.laws" },
+  { to: "/docs", key: "nav.docs" },
+  { to: "/submit-rumor", key: "nav.report", danger: true },
+];
 
 export function Navbar() {
   const { lang, toggle } = useLang();
+  const tr = useT();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
   const [authed, setAuthed] = useState<{ email: string; id: string } | null>(null);
@@ -86,7 +87,7 @@ export function Navbar() {
                     active ? "text-cyan text-glow-cyan" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  {l.label}
+                  {tr(l.key)}
                 </Link>
               </li>
             );
@@ -97,10 +98,13 @@ export function Navbar() {
         <div className="hidden lg:flex items-center gap-2">
           <button
             onClick={toggle}
-            className="rounded-md border border-[color:var(--border)] px-2.5 py-1.5 text-xs font-mono hover:border-cyan transition"
-            title="Toggle language"
+            className="rounded-md border border-cyan/40 px-2.5 py-1.5 text-xs font-mono hover:bg-cyan/10 transition inline-flex items-center gap-1"
+            title="Toggle language / ভাষা পরিবর্তন"
+            aria-label="Toggle language"
           >
-            {lang === "bn" ? "🇧🇩 বাং" : "🇬🇧 EN"}
+            <span className={lang === "en" ? "text-cyan font-bold" : "text-muted-foreground"}>EN</span>
+            <span className="text-muted-foreground">|</span>
+            <span className={lang === "bn" ? "text-cyan font-bold font-bangla" : "text-muted-foreground font-bangla"}>বাং</span>
           </button>
           <Link
             to="/submit-rumor"
@@ -108,7 +112,7 @@ export function Navbar() {
             title="Report suspicious content"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-danger animate-pulse-dot" />
-            🚨 Report
+            {tr("nav.report")}
           </Link>
           {authed ? (
             <>
@@ -121,7 +125,7 @@ export function Navbar() {
               search={{ mode: "user", intent: "signup" }}
               className="rounded-md bg-cyan px-3 py-1.5 text-sm font-semibold text-[color:var(--bg-deep)] glow-cyan hover:glow-cyan-strong transition"
             >
-              Try Free →
+              {tr("nav.tryFree")}
             </Link>
           )}
         </div>
@@ -168,7 +172,7 @@ export function Navbar() {
                       }`}
                     >
                       {danger && <AlertTriangle className="h-4 w-4" />}
-                      {l.label}
+                      {tr(l.key)}
                     </Link>
                   </li>
                 );
@@ -180,7 +184,7 @@ export function Navbar() {
                     onClick={() => setOpen(false)}
                     className="flex items-center px-4 rounded-md text-white hover:bg-cyan/10 min-h-[48px] text-[18px]"
                   >
-                    Login
+                    {tr("nav.login")}
                   </Link>
                 </li>
               )}
@@ -194,7 +198,7 @@ export function Navbar() {
                     }}
                     className="w-full text-left px-4 rounded-md text-danger hover:bg-danger/10 min-h-[48px] text-[18px]"
                   >
-                    Logout
+                    {tr("nav.logout")}
                   </button>
                 </li>
               )}
@@ -208,7 +212,7 @@ export function Navbar() {
                 onClick={() => setOpen(false)}
                 className="block text-center rounded-md bg-cyan text-[#0A192F] px-4 py-3 text-sm font-bold glow-cyan min-h-[48px] leading-[24px]"
               >
-                Try Free →
+                {tr("nav.tryFree")}
               </Link>
             ) : (
               <div className="text-xs text-white/60 text-center font-mono">{authed.email}</div>
