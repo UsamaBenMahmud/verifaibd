@@ -258,7 +258,7 @@ function Home() {
         </div>
         <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
-            { n: "≥95%", l: "Detection accuracy", sub: "On FaceForensics++ / Celeb-DF v2 / DFDC / DiffusionFace holdouts" },
+            { n: "≥95%", l: "Detection accuracy", sub: "On FaceForensics++ / Celeb-DF v2 / DFDC / DFD (Google/Jigsaw) holdouts" },
             { n: "~6–60s", l: "Time to verdict", sub: "6s warm / ~60s cold start on free tier" },
             { n: "1,000", l: "Journalists onboarded", sub: "Newsrooms + freelance fact-checkers" },
             { n: "50,000", l: "Citizen scans / month", sub: "Free tier, Bangla-first interface" },

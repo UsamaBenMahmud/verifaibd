@@ -56,6 +56,6 @@ export const DEMO_RESULT: HFNormalisedResult = {
 };
 
 export const DEMO_EXPLANATION: ForensicExplanation = {
-  bangla: "এই ভিডিওতে Dual EfficientNet-B2 মডেল প্রতিটি ফ্রেমে গড়ে ৯৪.৩% ফেক স্কোর শনাক্ত করেছে। Laplacian HF ফিচার এক্সট্র্যাকশন মুখের অঞ্চলে অস্বাভাবিক টেক্সচার প্যাটার্ন সনাক্ত করেছে যা GAN-জেনারেটেড কন্টেন্টের বৈশিষ্ট্য।",
+  bangla: "এই ভিডিওতে Quad-Dataset EfficientNet-B2 মডেল প্রতিটি ফ্রেমে গড়ে ৯৪.৩% ফেক স্কোর শনাক্ত করেছে। Laplacian HF ফিচার এক্সট্র্যাকশন মুখের অঞ্চলে অস্বাভাবিক টেক্সচার প্যাটার্ন সনাক্ত করেছে যা GAN-জেনারেটেড কন্টেন্টের বৈশিষ্ট্য।",
   english: "The gated feature fusion layer detected strong GAN artifact signatures across 14 of 15 sampled frames. Average fake probability: 87.5%. Recommendation: Do not share this content. File a report with Bangladesh Cyber Crime Unit (02-9512382) and preserve all screenshots and URLs as evidence before reporting.",
 };
