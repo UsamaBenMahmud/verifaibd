@@ -1,106 +1,66 @@
-# VerifAI BD — Bilingual + Quad-Dataset Upgrade
+## Overview
 
-## Scope
-Three coordinated changes:
-1. Full EN ↔ বাং toggle in navbar with persistent translations
-2. Codebase-wide "dual model" → "quad-dataset model" rename + copy fix
-3. Dataset section redesign with real, accurate numbers
+Add 5 new pages (Quiz, Pricing, Extension, Telegram Bot, Identity Protection), a homepage teaser section, and a reorganized footer with a "Product" column. No existing pages, detection logic, or navbar structure change — only additive work. All new pages follow the dark navy `#0A192F` + electric blue `#00D4FF` theme and ship with Bangla subtitles under English titles, consistent with the current bilingual pattern.
 
-Current state: `src/lib/i18n.tsx` exists with a minimal `lang/setLang/toggle` context and a `t(en, bn, lang)` helper. Most strings across routes are hardcoded English. Datasets are rendered inline in `src/routes/index.tsx` ("Training Datasets" block) with only 4 short cards; admin/docs also mention "Dual EfficientNet-B2".
+## Scope rules
 
----
+- **Do NOT touch**: `src/routes/detect.tsx`, `src/routes/detect-image-ai.tsx`, `src/lib/analyzeVideoApi.ts`, `src/routes/api/*`, any Supabase function in `supabase/functions/*`, or `src/integrations/supabase/*` autogen files.
+- **Navbar**: add ONE new link — "Quiz" — between Community and Laws in both `desktopLinks` and `drawerLinks` in `src/components/nav/Navbar.tsx`. Add `nav.quiz` to `src/lib/i18n.tsx`. No structural change.
+- **Footer**: extend `src/components/nav/Footer.tsx` with a new "Product" column. Existing columns stay intact.
+- **Homepage**: insert one new section ("Beyond Detection") between "Recent Verified Deepfakes" and "Impact & KPIs" in `src/routes/index.tsx`. Surrounding sections are untouched.
 
-## 1. Bilingual System (EN | বাং)
+## New files
 
-### Translation registry
-Extend `src/lib/i18n.tsx`:
-- Add a typed `translations` object keyed by string ID, each `{ en, bn }`.
-- Export `useT()` hook returning `(key) => string` bound to current `lang`.
-- Keep existing `t(en, bn, lang)` helper for inline cases.
-- On first load: if no `verifai-lang` in localStorage, detect `navigator.language`. If it starts with `bn`, default to `bn`; otherwise `en`. Persist.
+### Routes
+1. `src/routes/quiz.tsx` — Spot the Deepfake game (8 hardcoded Qs, score tracker, end screen, share-to-clipboard).
+2. `src/routes/pricing.tsx` — 3-tier pricing cards (Citizen / Pro / Enterprise) + FAQ accordion + API snippet card.
+3. `src/routes/extension.tsx` — Browser extension landing + mock browser chrome + waitlist form.
+4. `src/routes/telegram-bot.tsx` — Telegram bot landing + mock chat UI + waitlist form.
+5. `src/routes/protect.tsx` — Identity protection landing + 3-step explainer + privacy card + waitlist form.
 
-Initial keys (extensible; covers the user's list):
-- nav: `nav.home`, `nav.detection`, `nav.about`, `nav.research`
-- hero: `hero.title`, `hero.subtitle`, `hero.uploadVideo`, `hero.learnMore`, `hero.analyzeNow`
-- detect: `detect.uploadPrompt`, `detect.dragDrop`, `detect.orBrowse`, `detect.analyzing`, `detect.resultFake`, `detect.resultReal`, `detect.confidence`, `detect.fakeMsg`, `detect.realMsg`, `detect.warning`
-- about: `about.model`, `about.dataset`, `about.accuracy`
+Each route file uses `createFileRoute("/<path>")`, has its own `head()` with route-specific title/description/og:title/og:description (no shared homepage metadata, no og:image at root), and renders inside the standard root layout.
 
-### Navbar toggle
-Edit `src/components/nav/Navbar.tsx`:
-- Add a compact pill button "EN | বাং" that calls `toggle()` and highlights the active side.
-- Keep current styling tokens (cyan/glass). Mobile-friendly tap target.
+### Components
+6. `src/components/quiz/QuizGame.tsx` — game state machine, question card, result reveal, end screen.
+7. `src/data/quizQuestions.ts` — the 8 questions (id, label, answer: "REAL" | "AI", explanation EN, explanation BN).
+8. `src/components/home/BeyondDetection.tsx` — 4-card teaser grid (Quiz / Extension / Bot / Protect) for homepage.
+9. `src/components/marketing/WaitlistForm.tsx` — shared email + button + sonner toast; used by /extension, /telegram-bot, /protect. Accepts a `source` prop ("extension" | "telegram" | "protect").
 
-### Wire pages
-Replace hardcoded strings in:
-- `src/components/nav/Navbar.tsx` (nav links)
-- `src/routes/index.tsx` (hero CTAs, key headings already partially bilingual — switch to keys)
-- `src/routes/detect.tsx` (upload prompts, status, verdict labels)
-- `src/components/detect/DetectionResults.tsx` (FAKE/REAL labels, warning banner, confidence label)
+### i18n
+10. Extend `src/lib/i18n.tsx` STRINGS with new keys: `nav.quiz`, plus titles/subtitles for each new page and the homepage "Beyond Detection" section. Bangla strings come from the brief verbatim.
 
-Other pages keep current bilingual inline copy; not in scope for this pass unless trivial.
+## Edits to existing files
 
----
+- `src/components/nav/Navbar.tsx` — add `{ to: "/quiz", key: "nav.quiz" }` to `desktopLinks` (after community) and `drawerLinks`. No other change.
+- `src/components/nav/Footer.tsx` — add "Product" column with links: Detect, AI Image Check, Quiz, Browser Extension, Telegram Bot, Identity Protection, Pricing. Existing columns preserved.
+- `src/routes/index.tsx` — import and render `<BeyondDetection />` between the existing "Recent Verified Deepfakes" block and the "Impact & KPIs" block. No other change.
+- `src/lib/i18n.tsx` — add new translation keys (Bangla strings as specified in the brief).
 
-## 2. "Dual Model" → "Quad-Dataset Model" Rename
+## Waitlist storage
 
-Search & replace across `src/`:
-- "Dual EfficientNet-B2" → "Quad-Dataset EfficientNet-B2"
-- "dual model" / "Dual model" → "quad-dataset model" / "Quad-Dataset Model"
-- "two datasets" / "2 datasets" → "four datasets" / "4 datasets"
-- "Dual" used as a model qualifier → "Multi-Dataset"
+Default: client-only — show sonner success toast, no backend write. This avoids a Supabase migration on a "no breaking changes" pass. If you want persistence I can add an `extension_waitlist` / `telegram_waitlist` / `protect_waitlist` table (or a unified `feature_waitlist` with a `source` column) with proper RLS + GRANTs in a follow-up step. Ask if you'd like this included now.
 
-Known occurrences to update (non-exhaustive — full grep pass during build):
-- `src/routes/index.tsx`: hero subhead, "How It Works" step 2, "How VerifAI Detects Them" card
-- `src/routes/docs.tsx`, `src/routes/admin.tsx`, `src/routes/scoring.tsx` if present
-- `src/components/detect/PipelineSteps.tsx`, `ForensicExplainer.tsx`
-- meta descriptions in route `head()` blocks
+## Technical details
 
-Replace the model-description paragraph (Education section card "How VerifAI Detects Them" and any docs copy) with:
-> "Our deepfake detection system is trained on FOUR comprehensive datasets for maximum accuracy and robustness."
-> বাংলা: "আমাদের ডিপফেক সনাক্তকরণ সিস্টেম সর্বোচ্চ নির্ভুলতার জন্য চারটি ডেটাসেটে প্রশিক্ষিত।"
+- **Quiz state**: local React state in `QuizGame.tsx` — `currentIndex`, `score`, `answered`, `selected`. No persistence between sessions. "Play Again" resets state.
+- **Share score**: `navigator.clipboard.writeText(...)` + sonner toast confirmation. Fallback: prompt with text.
+- **Image placeholders**: labeled grey boxes (`bg-muted` with centered "[Image/Video Thumbnail]" caption) — no real assets generated to keep this additive-only.
+- **Pricing FAQ**: use existing `@/components/ui/accordion`.
+- **Mock browser chrome (/extension)**: pure CSS — rounded card with traffic-light dots, fake URL pill, content area, absolute-positioned context-menu div with the highlighted "Verify with VerifAI" row.
+- **Mock Telegram chat (/telegram-bot)**: dark card with header row + two message bubbles (right-aligned user, left-aligned bot) using existing tailwind tokens.
+- **Cards**: reuse `Card` from `@/components/ui/card` with `bg-[#161B22]` surface and `hover:-translate-y-1 hover:border-cyan transition` for the lift effect.
+- **Badges**: "Live Now" = `bg-[#00C853]/15 text-[#00C853] border-[#00C853]/40`; "Coming Soon" = amber `#FFB800`; "Early Access" = violet token already in theme.
+- **Bilingual pattern**: every page title rendered as `<h1>English</h1>` with `<p class="font-bangla">Bangla</p>` underneath, matching the homepage convention.
+- **Mobile**: all CTAs and quiz answer buttons min-height 48px; cards stack 1-column under `md`.
 
-Architecture detail (RGB + Laplacian dual-encoder) stays — only the dataset wording changes; rename "Dual EfficientNet-B2 encoders" phrase to "Multi-Dataset EfficientNet-B2 encoders" to avoid confusion with the new "quad-dataset" framing while preserving accuracy.
+## Out of scope (will not be done)
 
----
+- Real quiz images/video thumbnails (placeholders only — replace later with assets).
+- Waitlist persistence (toast-only unless you confirm Supabase storage).
+- Email sending on waitlist signup.
+- Stripe / Paddle wiring for the Pro tier — "Start Pro Trial" links to `/login` per the brief.
+- Real browser extension code or Telegram bot — landing pages only.
 
-## 3. Dataset Section Redesign (real numbers)
+## Verification
 
-Replace the current "Training Datasets" 4-card grid in `src/routes/index.tsx` with a richer section, extracted to `src/components/home/DatasetShowcase.tsx`.
-
-### Data source
-New file `src/lib/datasets.ts` exporting typed array:
-```ts
-{ id, name, nameBn, badge, badgeBn, icon, real, fake, total, unique[], uniqueBn[], partner }
-```
-With the four datasets and exact numbers the user provided. **Note:** the user's list replaces the previous "DiffusionFace" with "DFD (Google/Jigsaw)". Plan does the swap.
-
-### Card design (per dataset)
-- Header: icon + dataset name (EN/BN) + colored badge
-- Three stat chips: Real (green), Fake (red), Total (cyan)
-- Horizontal ratio bar: real vs fake (proportional widths, green/red)
-- 2–3 bullet "key features" (manipulation methods, subjects, partner, prize pool, etc.) — bilingual
-- Hover: cyan border glow (matches existing `glass` style)
-
-### Combined stats strip (above cards)
-Four KPI tiles:
-- Total Training Videos: **142,451+**
-- Total Fake Videos: **116,844+**
-- Countries Represented: **50+**
-- Combined Hours: **1,000+ hours**
-
-All labels bilingual via the new translation system.
-
----
-
-## Technical Notes
-
-- No backend changes. No edge-function or schema work.
-- No new dependencies.
-- `src/lib/i18n.tsx` already provides the provider; only extending it.
-- Default-language detection runs once on mount inside the existing `useEffect`.
-- Build/typecheck after changes; the auto-build will catch any missed string sites.
-
-## Out of scope (ask later if wanted)
-- Translating every long-form paragraph on every route (will translate nav + hero + detect + dataset section; other pages keep current copy).
-- Bengali fonts beyond the existing `font-bangla` class already in `src/styles.css`.
-- Persisting language preference server-side.
+After implementation: load `/quiz`, `/pricing`, `/extension`, `/telegram-bot`, `/protect` in preview; play through quiz once; submit a waitlist form; confirm Navbar shows the new "Quiz" link, homepage shows the "Beyond Detection" section, and footer shows the new "Product" column. Confirm `/detect` and `/detect-image-ai` are visually and functionally unchanged.
