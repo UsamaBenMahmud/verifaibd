@@ -218,31 +218,7 @@ function Home() {
           </div>
           <Link to="/dashboard" className="text-sm text-cyan hover:underline">Full dashboard →</Link>
         </div>
-        <div className="glass rounded-xl overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-[color:var(--bg-surface)]/60 text-xs uppercase tracking-widest text-muted-foreground">
-                <tr><th className="text-left px-4 py-3">Content</th><th className="text-left px-4 py-3">Category</th><th className="text-left px-4 py-3">Trust</th><th className="text-left px-4 py-3 hidden md:table-cell">Detected</th><th className="text-left px-4 py-3 hidden md:table-cell">Source</th></tr>
-              </thead>
-              <tbody>
-                {trendingDeepfakes.slice(0, 5).map((r) => (
-                  <tr key={r.id} className="border-t border-[color:var(--border)] hover:bg-cyan/5">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-14 rounded bg-gradient-to-br from-cyan/20 to-violet/20 border border-cyan/30 shrink-0" />
-                        <div className="min-w-0"><div className="truncate max-w-xs">{lang === "bn" ? r.titleBn : r.title}</div><div className="text-xs text-muted-foreground font-mono">{r.id}</div></div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3"><span className="text-xs px-2 py-1 rounded border border-[color:var(--border)]">{r.category}</span></td>
-                    <td className="px-4 py-3"><span className={`text-xs font-bold px-2 py-1 rounded ${r.trustScore < 30 ? "bg-danger/15 text-danger" : r.trustScore < 60 ? "bg-warning/15 text-warning" : "bg-safe/15 text-safe"}`}>{r.trustScore}/100</span></td>
-                    <td className="px-4 py-3 hidden md:table-cell text-muted-foreground">{r.detectedAt}</td>
-                    <td className="px-4 py-3 hidden md:table-cell"><div className="font-mono text-xs">{r.source}</div><div className="text-[10px] text-muted-foreground">cred {r.sourceCredibility}/100</div></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <RecentDeepfakesTable lang={lang} />
         <LastUpdatedNote />
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
           <LiveActivity />
