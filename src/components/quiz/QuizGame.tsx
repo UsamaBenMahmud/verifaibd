@@ -161,11 +161,17 @@ export function QuizGame() {
 
       {/* Question card */}
       <div className="rounded-xl border border-[color:var(--border)] bg-[#161B22] p-6">
-        <div className="flex h-56 sm:h-72 w-full items-center justify-center rounded-lg border border-dashed border-cyan/30 bg-[#0F1620] text-muted-foreground">
-          <div className="text-center">
-            <div className="text-xs font-mono uppercase tracking-widest text-cyan">Sample</div>
-            <div className="mt-2 text-sm">[Image / Video Thumbnail]</div>
-            <div className="mt-1 text-xs italic">{q.label}</div>
+        <div className="relative h-56 sm:h-72 w-full overflow-hidden rounded-lg border border-cyan/20 bg-[#0F1620]">
+          <img
+            src={q.image}
+            alt={q.label}
+            className="h-full w-full object-cover"
+            loading="lazy"
+            width={1024}
+            height={1024}
+          />
+          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent px-3 py-2">
+            <span className="text-xs font-mono text-cyan/90">{q.label}</span>
           </div>
         </div>
 
@@ -431,6 +437,14 @@ function QuizResults({
                     </span>
                   </div>
                 </div>
+                <img
+                  src={q.image}
+                  alt={q.label}
+                  className="mt-3 h-40 w-full rounded-md object-cover border border-danger/20"
+                  loading="lazy"
+                  width={1024}
+                  height={1024}
+                />
                 <p className="mt-3 text-sm text-foreground/90 leading-relaxed">{q.explanationEn}</p>
                 <p className="mt-2 text-sm font-bangla text-cyan/85 leading-relaxed">{q.explanationBn}</p>
               </li>
