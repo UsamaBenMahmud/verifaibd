@@ -21,82 +21,82 @@ export type QuizQuestion = {
 export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 1,
-    label: "AI Politician giving speech",
+    label: "Portrait photo",
     image: q1Img,
     answer: "AI",
     explanationEn:
-      "Notice the unnatural blink rate and slight blur at the jawline edge — classic signs of face-swap deepfakes. The lighting on the face doesn't match the background lighting direction.",
+      "Notice the unnatural eye reflections and slight asymmetry in the iris — both irises should catch light similarly in a real photo. The hair strands also merge unnaturally at the edges.",
     explanationBn:
-      "অস্বাভাবিক চোখের পলক এবং চোয়ালের কিনারায় ঝাপসা ভাব লক্ষ্য করুন — এটি ফেস-সোয়াপ ডিপফেকের সাধারণ লক্ষণ।",
+      "চোখের প্রতিবিম্ব অস্বাভাবিক এবং তারার অ্যাসিমেট্রি লক্ষ্য করুন — এটি AI-জেনারেটেড ইমেজের সাধারণ লক্ষণ।",
   },
   {
     id: 2,
-    label: "Photo of a crowd at a rally",
+    label: "Street scene",
     image: q2Img,
     answer: "REAL",
     explanationEn:
-      "This is an authentic press photo. Real crowd photos have natural variance in lighting, shadow direction, and imperfect framing — AI-generated crowds tend to have repeating patterns or impossible hand/face positions.",
+      "This is authentic. The natural depth-of-field blur on background objects, dust particles in the air, and slight motion blur on a passing vehicle all indicate real camera capture.",
     explanationBn:
-      "এটি একটি আসল প্রেস ছবি। বাস্তব ভিড়ের ছবিতে আলো এবং ছায়ায় স্বাভাবিক ভিন্নতা থাকে।",
+      "এটি আসল ছবি। পেছনের ব্যাকগ্রাউন্ডের স্বাভাবিক ব্লার এবং বাতাসে ধূলিকণা ক্যামেরায় তোলা ছবির লক্ষণ।",
   },
   {
     id: 3,
-    label: "AI-generated 'CEO' product endorsement video",
+    label: "Group photo at event",
     image: q3Img,
     answer: "AI",
     explanationEn:
-      "The mouth movements don't perfectly sync with the audio — a common artifact in voice-cloned + lip-synced deepfakes. Also notice the unnaturally smooth skin texture with no pores visible.",
+      "Look closely at the hands — one person has six fingers and another has misaligned knuckles. AI still struggles with anatomical correctness in group shots.",
     explanationBn:
-      "মুখের নড়াচড়া অডিওর সাথে ঠিকমতো মেলে না — এটি ভয়েস-ক্লোন করা ডিপফেকের সাধারণ ত্রুটি।",
+      "হাতগুলো ভালো করে দেখুন — একজনের ছয়টি আঙুল এবং অপরজনের নকশায় ত্রুটি রয়েছে। AI এখনো হাতের গঠনে ভুল করে।",
   },
   {
     id: 4,
-    label: "Old black and white historical photo",
+    label: "Food photography",
     image: q4Img,
     answer: "REAL",
     explanationEn:
-      "Authentic historical photographs show film grain, natural age-related degradation, and period-accurate clothing/equipment details that are extremely hard for AI to replicate consistently.",
+      "The water droplets on the vegetables have natural surface tension shapes and varying light refractions. Each droplet reflects the environment slightly differently — AI tends to make them too uniform.",
     explanationBn:
-      "আসল ঐতিহাসিক ছবিতে ফিল্ম গ্রেইন এবং স্বাভাবিক বার্ধক্যজনিত ক্ষয় দেখা যায়।",
+      "সবজির উপর জলের ফোঁটাগুলো স্বাভাবিকভাবে ভিন্ন আকার নিয়েছে — AI সাধারণত একই আকার দেয়।",
   },
   {
     id: 5,
-    label: "AI-generated 'breaking news' anchor video",
+    label: "Architecture interior",
     image: q5Img,
     answer: "AI",
     explanationEn:
-      "Look at the ears and hair strands — AI struggles with fine details like individual hair strands and ear cartilage shape, often rendering them as blurred or simplified shapes.",
+      "The perspective lines of the ceiling beams don't converge to a single vanishing point. The shadows cast by furniture conflict with the apparent light source direction.",
     explanationBn:
-      "কান এবং চুলের সূক্ষ্ম অংশ লক্ষ্য করুন — AI প্রায়ই এগুলো ঝাপসা বা সরলীকৃত করে দেখায়।",
+      "সিলিং এর লাইনগুলো একই বিন্দুতে মিলিত হয়নি এবং আসবাবের ছায়া আলোর দিকের সাথে মিলছে না।",
   },
   {
     id: 6,
-    label: "Selfie photo at a tourist landmark",
+    label: "Pet/animal photo",
     image: q6Img,
     answer: "REAL",
     explanationEn:
-      "Natural selfies have authentic motion blur, realistic depth-of-field falloff, and consistent shadow physics between the person and background — all things AI generators frequently get subtly wrong.",
+      "The fur has individual strand variation with natural clumping and matting. The catchlight in the eyes matches the ambient lighting perfectly — AI-generated fur often looks painted or overly smooth.",
     explanationBn:
-      "স্বাভাবিক সেলফিতে বাস্তব মোশন ব্লার এবং সামঞ্জস্যপূর্ণ ছায়া দেখা যায়।",
+      "চামড়ার লোমের স্বাভাবিক বৈচিত্র্য এবং চোখের আলোর প্রতিফলন বাস্তব ছবির লক্ষণ।",
   },
   {
     id: 7,
-    label: "AI voice-cloned audio of a 'family member' asking for money",
+    label: "Product display",
     image: q7Img,
     answer: "AI",
     explanationEn:
-      "Voice clones often have a slightly flat emotional tone, unnatural pauses between words, and a subtle robotic quality in sibilant sounds (s, sh, f) that's hard to detect but present under analysis.",
+      "The text on the product packaging is garbled nonsense upon closer inspection. AI cannot reliably generate coherent text — letters merge into each other or form unrecognizable symbols.",
     explanationBn:
-      "ভয়েস ক্লোনে আবেগের স্বর কিছুটা সমতল এবং শব্দের মাঝে অস্বাভাবিক বিরতি থাকে।",
+      "পণ্যের প্যাকেজিং-এ লেখাগুলো কাছ থেকে দেখলে অর্থহীন — AI এখনো নির্ভরযোগ্য পাঠ্য তৈরি করতে পারে না।",
   },
   {
     id: 8,
-    label: "Sports match action photo",
+    label: "Nature landscape",
     image: q8Img,
     answer: "REAL",
     explanationEn:
-      "Real sports photography captures authentic motion blur on fast-moving limbs/balls, crowd reactions that are contextually appropriate, and jersey/equipment details consistent with the actual team and era.",
+      "The atmospheric haze follows natural depth cues — distant mountains are hazier while foreground rocks have sharp detail. Cloud formations have realistic turbulence patterns that AI often oversimplifies.",
     explanationBn:
-      "আসল খেলার ছবিতে দ্রুত গতির অঙ্গ-প্রত্যঙ্গে স্বাভাবিক মোশন ব্লার দেখা যায়।",
+      "দূরের পর্বতের কুয়াশা এবং আকাশের মেঘের স্বাভাবিক ঘূর্ণন — এটি বাস্তব ল্যান্ডস্কেপের লক্ষণ।",
   },
 ];
