@@ -10,10 +10,14 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
+import { Route as TelegramBotRouteImport } from './routes/telegram-bot'
 import { Route as SubmitRumorRouteImport } from './routes/submit-rumor'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as ScoringRouteImport } from './routes/scoring'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as QuizRouteImport } from './routes/quiz'
+import { Route as ProtectRouteImport } from './routes/protect'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LawsRouteImport } from './routes/laws'
 import { Route as HistoryRouteImport } from './routes/history'
@@ -21,6 +25,7 @@ import { Route as HfStatusRouteImport } from './routes/hf-status'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as FaqRouteImport } from './routes/faq'
+import { Route as ExtensionRouteImport } from './routes/extension'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as DetectImageAiRouteImport } from './routes/detect-image-ai'
 import { Route as DetectRouteImport } from './routes/detect'
@@ -35,6 +40,11 @@ import { Route as ApiAnalyzeImageRouteImport } from './routes/api/analyze-image'
 const WatchlistRoute = WatchlistRouteImport.update({
   id: '/watchlist',
   path: '/watchlist',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TelegramBotRoute = TelegramBotRouteImport.update({
+  id: '/telegram-bot',
+  path: '/telegram-bot',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SubmitRumorRoute = SubmitRumorRouteImport.update({
@@ -55,6 +65,21 @@ const ScoringRoute = ScoringRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuizRoute = QuizRouteImport.update({
+  id: '/quiz',
+  path: '/quiz',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProtectRoute = ProtectRouteImport.update({
+  id: '/protect',
+  path: '/protect',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -90,6 +115,11 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
 const FaqRoute = FaqRouteImport.update({
   id: '/faq',
   path: '/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExtensionRoute = ExtensionRouteImport.update({
+  id: '/extension',
+  path: '/extension',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocsRoute = DocsRouteImport.update({
@@ -151,6 +181,7 @@ export interface FileRoutesByFullPath {
   '/detect': typeof DetectRoute
   '/detect-image-ai': typeof DetectImageAiRoute
   '/docs': typeof DocsRoute
+  '/extension': typeof ExtensionRoute
   '/faq': typeof FaqRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/help': typeof HelpRoute
@@ -158,10 +189,14 @@ export interface FileRoutesByFullPath {
   '/history': typeof HistoryRoute
   '/laws': typeof LawsRoute
   '/login': typeof LoginRoute
+  '/pricing': typeof PricingRoute
+  '/protect': typeof ProtectRoute
+  '/quiz': typeof QuizRoute
   '/reset-password': typeof ResetPasswordRoute
   '/scoring': typeof ScoringRoute
   '/signup': typeof SignupRoute
   '/submit-rumor': typeof SubmitRumorRoute
+  '/telegram-bot': typeof TelegramBotRoute
   '/watchlist': typeof WatchlistRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-healthcheck': typeof ApiHfHealthcheckRoute
@@ -175,6 +210,7 @@ export interface FileRoutesByTo {
   '/detect': typeof DetectRoute
   '/detect-image-ai': typeof DetectImageAiRoute
   '/docs': typeof DocsRoute
+  '/extension': typeof ExtensionRoute
   '/faq': typeof FaqRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/help': typeof HelpRoute
@@ -182,10 +218,14 @@ export interface FileRoutesByTo {
   '/history': typeof HistoryRoute
   '/laws': typeof LawsRoute
   '/login': typeof LoginRoute
+  '/pricing': typeof PricingRoute
+  '/protect': typeof ProtectRoute
+  '/quiz': typeof QuizRoute
   '/reset-password': typeof ResetPasswordRoute
   '/scoring': typeof ScoringRoute
   '/signup': typeof SignupRoute
   '/submit-rumor': typeof SubmitRumorRoute
+  '/telegram-bot': typeof TelegramBotRoute
   '/watchlist': typeof WatchlistRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-healthcheck': typeof ApiHfHealthcheckRoute
@@ -200,6 +240,7 @@ export interface FileRoutesById {
   '/detect': typeof DetectRoute
   '/detect-image-ai': typeof DetectImageAiRoute
   '/docs': typeof DocsRoute
+  '/extension': typeof ExtensionRoute
   '/faq': typeof FaqRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/help': typeof HelpRoute
@@ -207,10 +248,14 @@ export interface FileRoutesById {
   '/history': typeof HistoryRoute
   '/laws': typeof LawsRoute
   '/login': typeof LoginRoute
+  '/pricing': typeof PricingRoute
+  '/protect': typeof ProtectRoute
+  '/quiz': typeof QuizRoute
   '/reset-password': typeof ResetPasswordRoute
   '/scoring': typeof ScoringRoute
   '/signup': typeof SignupRoute
   '/submit-rumor': typeof SubmitRumorRoute
+  '/telegram-bot': typeof TelegramBotRoute
   '/watchlist': typeof WatchlistRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-healthcheck': typeof ApiHfHealthcheckRoute
@@ -226,6 +271,7 @@ export interface FileRouteTypes {
     | '/detect'
     | '/detect-image-ai'
     | '/docs'
+    | '/extension'
     | '/faq'
     | '/forgot-password'
     | '/help'
@@ -233,10 +279,14 @@ export interface FileRouteTypes {
     | '/history'
     | '/laws'
     | '/login'
+    | '/pricing'
+    | '/protect'
+    | '/quiz'
     | '/reset-password'
     | '/scoring'
     | '/signup'
     | '/submit-rumor'
+    | '/telegram-bot'
     | '/watchlist'
     | '/api/analyze-image'
     | '/api/hf-healthcheck'
@@ -250,6 +300,7 @@ export interface FileRouteTypes {
     | '/detect'
     | '/detect-image-ai'
     | '/docs'
+    | '/extension'
     | '/faq'
     | '/forgot-password'
     | '/help'
@@ -257,10 +308,14 @@ export interface FileRouteTypes {
     | '/history'
     | '/laws'
     | '/login'
+    | '/pricing'
+    | '/protect'
+    | '/quiz'
     | '/reset-password'
     | '/scoring'
     | '/signup'
     | '/submit-rumor'
+    | '/telegram-bot'
     | '/watchlist'
     | '/api/analyze-image'
     | '/api/hf-healthcheck'
@@ -274,6 +329,7 @@ export interface FileRouteTypes {
     | '/detect'
     | '/detect-image-ai'
     | '/docs'
+    | '/extension'
     | '/faq'
     | '/forgot-password'
     | '/help'
@@ -281,10 +337,14 @@ export interface FileRouteTypes {
     | '/history'
     | '/laws'
     | '/login'
+    | '/pricing'
+    | '/protect'
+    | '/quiz'
     | '/reset-password'
     | '/scoring'
     | '/signup'
     | '/submit-rumor'
+    | '/telegram-bot'
     | '/watchlist'
     | '/api/analyze-image'
     | '/api/hf-healthcheck'
@@ -299,6 +359,7 @@ export interface RootRouteChildren {
   DetectRoute: typeof DetectRoute
   DetectImageAiRoute: typeof DetectImageAiRoute
   DocsRoute: typeof DocsRoute
+  ExtensionRoute: typeof ExtensionRoute
   FaqRoute: typeof FaqRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   HelpRoute: typeof HelpRoute
@@ -306,10 +367,14 @@ export interface RootRouteChildren {
   HistoryRoute: typeof HistoryRoute
   LawsRoute: typeof LawsRoute
   LoginRoute: typeof LoginRoute
+  PricingRoute: typeof PricingRoute
+  ProtectRoute: typeof ProtectRoute
+  QuizRoute: typeof QuizRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ScoringRoute: typeof ScoringRoute
   SignupRoute: typeof SignupRoute
   SubmitRumorRoute: typeof SubmitRumorRoute
+  TelegramBotRoute: typeof TelegramBotRoute
   WatchlistRoute: typeof WatchlistRoute
   ApiAnalyzeImageRoute: typeof ApiAnalyzeImageRoute
   ApiHfHealthcheckRoute: typeof ApiHfHealthcheckRoute
@@ -323,6 +388,13 @@ declare module '@tanstack/react-router' {
       path: '/watchlist'
       fullPath: '/watchlist'
       preLoaderRoute: typeof WatchlistRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/telegram-bot': {
+      id: '/telegram-bot'
+      path: '/telegram-bot'
+      fullPath: '/telegram-bot'
+      preLoaderRoute: typeof TelegramBotRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/submit-rumor': {
@@ -351,6 +423,27 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quiz': {
+      id: '/quiz'
+      path: '/quiz'
+      fullPath: '/quiz'
+      preLoaderRoute: typeof QuizRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/protect': {
+      id: '/protect'
+      path: '/protect'
+      fullPath: '/protect'
+      preLoaderRoute: typeof ProtectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -400,6 +493,13 @@ declare module '@tanstack/react-router' {
       path: '/faq'
       fullPath: '/faq'
       preLoaderRoute: typeof FaqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/extension': {
+      id: '/extension'
+      path: '/extension'
+      fullPath: '/extension'
+      preLoaderRoute: typeof ExtensionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/docs': {
@@ -483,6 +583,7 @@ const rootRouteChildren: RootRouteChildren = {
   DetectRoute: DetectRoute,
   DetectImageAiRoute: DetectImageAiRoute,
   DocsRoute: DocsRoute,
+  ExtensionRoute: ExtensionRoute,
   FaqRoute: FaqRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   HelpRoute: HelpRoute,
@@ -490,10 +591,14 @@ const rootRouteChildren: RootRouteChildren = {
   HistoryRoute: HistoryRoute,
   LawsRoute: LawsRoute,
   LoginRoute: LoginRoute,
+  PricingRoute: PricingRoute,
+  ProtectRoute: ProtectRoute,
+  QuizRoute: QuizRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ScoringRoute: ScoringRoute,
   SignupRoute: SignupRoute,
   SubmitRumorRoute: SubmitRumorRoute,
+  TelegramBotRoute: TelegramBotRoute,
   WatchlistRoute: WatchlistRoute,
   ApiAnalyzeImageRoute: ApiAnalyzeImageRoute,
   ApiHfHealthcheckRoute: ApiHfHealthcheckRoute,

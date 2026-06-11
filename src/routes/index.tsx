@@ -15,6 +15,7 @@ import { LiveActivity } from "@/components/home/LiveActivity";
 import { DemoWidget } from "@/components/home/DemoWidget";
 import { FutureRoadmap } from "@/components/home/FutureRoadmap";
 import { DatasetShowcase } from "@/components/home/DatasetShowcase";
+import { BeyondDetection } from "@/components/home/BeyondDetection";
 import { getRecentDeepfakes, type RecentDeepfake } from "@/lib/recentDeepfakes.functions";
 
 export const Route = createFileRoute("/")({
@@ -225,6 +226,9 @@ function Home() {
           <NewsCards />
         </div>
       </section>
+
+      {/* BEYOND DETECTION */}
+      <BeyondDetection />
 
       {/* IMPACT & KPIs */}
       <section className="mx-auto max-w-7xl px-6 py-16">
