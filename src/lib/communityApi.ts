@@ -45,11 +45,10 @@ export async function createCommunityPost(input: {
   return data as CommunityPost;
 }
 
-export async function supportPost(id: string, current: number): Promise<void> {
-  const { error } = await supabase
-    .from("community_posts")
-    .update({ support_count: current + 1 })
-    .eq("id", id);
+export async function supportPost(id: string, _current?: number): Promise<void> {
+  // Atomic, server-side increment. Direct UPDATEs on community_posts are blocked
+  // by RLS — only this SECURITY DEFINER RPC can change support_count.
+  const { error } = await supabase.rpc("increment_community_support", { post_id: id });
   if (error) throw new Error(error.message);
 }
 
