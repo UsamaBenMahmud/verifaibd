@@ -408,6 +408,10 @@ export type Database = {
     }
     Functions: {
       docs_publicly_available: { Args: never; Returns: boolean }
+      increment_community_support: {
+        Args: { post_id: string }
+        Returns: number
+      }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
