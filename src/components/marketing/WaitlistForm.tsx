@@ -1,12 +1,15 @@
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Bell } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+
+type Source = "extension" | "telegram" | "protect";
 
 export function WaitlistForm({
-  source: _source,
+  source,
   buttonLabel = "Notify Me",
 }: {
-  source: "extension" | "telegram" | "protect";
+  source: Source;
   buttonLabel?: string;
 }) {
   const [email, setEmail] = useState("");
@@ -19,11 +22,32 @@ export function WaitlistForm({
       return;
     }
     setSubmitting(true);
-    // Client-only for now — no backend write.
-    await new Promise((r) => setTimeout(r, 400));
-    toast.success("✅ You're on the list! We'll email you at launch.");
-    setEmail("");
-    setSubmitting(false);
+    try {
+      const { error } = await supabase
+        .from("feature_waitlist" as never)
+        .insert({
+          email: email.trim().toLowerCase(),
+          source,
+          user_agent: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 500) : null,
+        } as never);
+      if (error) {
+        // 23505 = duplicate (email already on this waitlist) — treat as success
+        if ((error as { code?: string }).code === "23505") {
+          toast.success("✅ You're already on the list! We'll email you at launch.");
+        } else {
+          toast.error(error.message || "Something went wrong. Please try again.");
+          return;
+        }
+      } else {
+        toast.success("✅ You're on the list! We'll email you at launch.");
+      }
+      setEmail("");
+    } catch (err) {
+      toast.error("Network error. Please try again.");
+      console.error("waitlist insert failed", err);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
