@@ -164,15 +164,12 @@ export function QuizGame() {
         <div className="relative h-56 sm:h-72 w-full overflow-hidden rounded-lg border border-cyan/20 bg-[#0F1620]">
           <img
             src={q.image}
-            alt={q.label}
+            alt={`Question ${q.id}`}
             className="h-full w-full object-cover"
             loading="lazy"
             width={1024}
             height={1024}
           />
-          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent px-3 py-2">
-            <span className="text-xs font-mono text-cyan/90">{q.label}</span>
-          </div>
         </div>
 
         <h3 className="mt-6 text-lg sm:text-xl font-semibold text-center">
@@ -426,7 +423,7 @@ function QuizResults({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-sm font-semibold text-foreground">
-                    Q{q.id}. <span className="italic text-muted-foreground font-normal">{q.label}</span>
+                    Q{q.id}. <span className="italic text-muted-foreground font-normal">Image {q.id}</span>
                   </div>
                   <div className="flex items-center gap-2 text-[11px] font-mono">
                     <span className="px-2 py-0.5 rounded border border-danger/40 text-danger">
@@ -439,7 +436,7 @@ function QuizResults({
                 </div>
                 <img
                   src={q.image}
-                  alt={q.label}
+                  alt={`Question ${q.id}`}
                   className="mt-3 h-40 w-full rounded-md object-cover border border-danger/20"
                   loading="lazy"
                   width={1024}
