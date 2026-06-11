@@ -346,6 +346,7 @@ function RecentDeepfakesTable({ lang }: { lang: string }) {
   );
 }
 
+function LastUpdatedNote() {
   const [time] = useState(() => {
     const d = new Date();
     return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: true });
