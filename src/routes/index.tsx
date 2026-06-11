@@ -279,7 +279,73 @@ function Home() {
   );
 }
 
-function LastUpdatedNote() {
+function relTime(iso: string) {
+  const diff = Date.now() - new Date(iso).getTime();
+  const s = Math.floor(diff / 1000);
+  if (s < 60) return `${s}s ago`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} min ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h / 24)}d ago`;
+}
+
+function RecentDeepfakesTable({ lang }: { lang: string }) {
+  const fetchRecent = useServerFn(getRecentDeepfakes);
+  const [rows, setRows] = useState<RecentDeepfake[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = () => fetchRecent().then((d) => { if (!cancelled) { setRows(d); setLoading(false); } }).catch(() => { if (!cancelled) setLoading(false); });
+    load();
+    const id = setInterval(load, 5 * 60 * 1000);
+    return () => { cancelled = true; clearInterval(id); };
+  }, [fetchRecent]);
+
+  return (
+    <div className="glass rounded-xl overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-[color:var(--bg-surface)]/60 text-xs uppercase tracking-widest text-muted-foreground">
+            <tr>
+              <th className="text-left px-4 py-3">Content</th>
+              <th className="text-left px-4 py-3">Type</th>
+              <th className="text-left px-4 py-3">Trust</th>
+              <th className="text-left px-4 py-3 hidden md:table-cell">Detected</th>
+              <th className="text-left px-4 py-3 hidden md:table-cell">Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              [...Array(5)].map((_, i) => (
+                <tr key={i} className="border-t border-[color:var(--border)]"><td colSpan={5} className="px-4 py-4"><div className="h-6 rounded bg-[color:var(--bg-surface)]/40 animate-pulse" /></td></tr>
+              ))
+            ) : rows.length === 0 ? (
+              <tr><td colSpan={5} className="px-4 py-8 text-center text-sm text-muted-foreground">No verified deepfakes in the public feed yet. {lang === "bn" ? "শীঘ্রই আসছে।" : "Run a scan to populate."}</td></tr>
+            ) : (
+              rows.slice(0, 5).map((r) => (
+                <tr key={r.id} className="border-t border-[color:var(--border)] hover:bg-cyan/5">
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <div className="h-10 w-14 rounded bg-gradient-to-br from-cyan/20 to-violet/20 border border-cyan/30 shrink-0" />
+                      <div className="min-w-0"><div className="truncate max-w-xs">{r.title}</div><div className="text-xs text-muted-foreground font-mono">{r.short_id}</div></div>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3"><span className="text-xs px-2 py-1 rounded border border-[color:var(--border)] capitalize">{r.content_type}</span></td>
+                  <td className="px-4 py-3"><span className={`text-xs font-bold px-2 py-1 rounded ${r.trust_score < 30 ? "bg-danger/15 text-danger" : r.trust_score < 60 ? "bg-warning/15 text-warning" : "bg-safe/15 text-safe"}`}>{r.trust_score}/100</span></td>
+                  <td className="px-4 py-3 hidden md:table-cell text-muted-foreground">{relTime(r.created_at)}</td>
+                  <td className="px-4 py-3 hidden md:table-cell"><div className="font-mono text-xs">{r.source}</div><div className="text-[10px] text-muted-foreground">cred {r.source_credibility}/100</div></td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
   const [time] = useState(() => {
     const d = new Date();
     return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: true });
