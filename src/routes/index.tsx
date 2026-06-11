@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowRight, Brain, Upload as UploadIcon, Languages, Newspaper, Search, Users, Shield, FileText, Bot, Activity } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
 import { GridBackground } from "@/components/brand/GridBackground";
 import { LiveStatsBar } from "@/components/brand/LiveStatsBar";
 
 import { useLang, t } from "@/lib/i18n";
-import { trendingDeepfakes } from "@/lib/mockData";
 import { bumpAndGetLiveStats } from "@/lib/localStore";
 import { useCountUp } from "@/lib/useCountUp";
 import { NewsCards } from "@/components/home/NewsCards";
@@ -15,6 +15,7 @@ import { LiveActivity } from "@/components/home/LiveActivity";
 import { DemoWidget } from "@/components/home/DemoWidget";
 import { FutureRoadmap } from "@/components/home/FutureRoadmap";
 import { DatasetShowcase } from "@/components/home/DatasetShowcase";
+import { getRecentDeepfakes, type RecentDeepfake } from "@/lib/recentDeepfakes.functions";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
