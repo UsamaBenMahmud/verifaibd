@@ -12,7 +12,7 @@ export function Footer() {
 
   return (
     <footer className="border-t border-[color:var(--border)] mt-24 bg-[color:var(--bg-surface)]/40">
-      <div className="mx-auto max-w-7xl px-6 py-12 grid gap-10 md:grid-cols-4">
+      <div className="mx-auto max-w-7xl px-6 py-12 grid gap-10 md:grid-cols-2 lg:grid-cols-5">
         <div>
           <Logo />
           <p className="mt-4 text-sm text-muted-foreground max-w-xs">
@@ -33,6 +33,18 @@ export function Footer() {
           <h4 className="text-xs uppercase tracking-widest text-cyan mb-3">Product</h4>
           <ul className="space-y-2 text-sm text-muted-foreground">
             <li><Link to="/detect" className="hover:text-foreground">Detect</Link></li>
+            <li><Link to="/detect-image-ai" className="hover:text-foreground">AI Image Check</Link></li>
+            <li><Link to="/quiz" className="hover:text-foreground">Spot the Deepfake (Quiz)</Link></li>
+            <li><Link to="/extension" className="hover:text-foreground">Browser Extension</Link></li>
+            <li><Link to="/telegram-bot" className="hover:text-foreground">Telegram Bot</Link></li>
+            <li><Link to="/protect" className="hover:text-foreground">Identity Protection</Link></li>
+            <li><Link to="/pricing" className="hover:text-foreground">Pricing &amp; API</Link></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 className="text-xs uppercase tracking-widest text-cyan mb-3">Workspace</h4>
+          <ul className="space-y-2 text-sm text-muted-foreground">
             <li><Link to="/submit-rumor" className="hover:text-foreground">Report Rumor</Link></li>
             <li><Link to="/dashboard" className="hover:text-foreground">Dashboard</Link></li>
             <li><Link to="/history" className="hover:text-foreground">History</Link></li>

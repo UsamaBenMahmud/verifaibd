@@ -13,6 +13,7 @@ const desktopLinks: { to: string; key: StringKey }[] = [
   { to: "/detect-image-ai", key: "nav.imageAi" },
   { to: "/dashboard", key: "nav.dashboard" },
   { to: "/community", key: "nav.community" },
+  { to: "/quiz", key: "nav.quiz" },
   { to: "/laws", key: "nav.laws" },
   { to: "/docs", key: "nav.docs" },
 ];
@@ -22,6 +23,7 @@ const drawerLinks: { to: string; key: StringKey; danger?: boolean; fallback?: st
   { to: "/detect-image-ai", key: "nav.imageAi" },
   { to: "/dashboard", key: "nav.dashboard" },
   { to: "/community", key: "nav.community" },
+  { to: "/quiz", key: "nav.quiz" },
   { to: "/laws", key: "nav.laws" },
   { to: "/docs", key: "nav.docs" },
   { to: "/submit-rumor", key: "nav.report", danger: true },

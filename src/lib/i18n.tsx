@@ -14,6 +14,7 @@ const STRINGS = {
   "nav.imageAi": { en: "AI Image Check", bn: "AI ছবি যাচাই" },
   "nav.dashboard": { en: "Dashboard", bn: "ড্যাশবোর্ড" },
   "nav.community": { en: "Community", bn: "কমিউনিটি" },
+  "nav.quiz": { en: "Quiz", bn: "কুইজ" },
   "nav.laws": { en: "Laws", bn: "আইন" },
   "nav.docs": { en: "Docs", bn: "ডকস" },
   "nav.report": { en: "🚨 Report", bn: "🚨 রিপোর্ট" },
