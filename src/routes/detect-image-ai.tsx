@@ -373,36 +373,13 @@ function DetectImageAiPage() {
             {/* A — verdict banner */}
             <VerdictBanner result={result} />
 
-            {/* B — generator breakdown */}
-            {result.verdict === "ai" && result.generators.length > 0 && (
-              <div className="rounded-2xl border border-cyan/20 p-5" style={{ background: "#161B22" }}>
-                <h3 className="font-display font-bold text-lg">Which AI model created this?</h3>
-                <p className="text-xs text-muted-foreground mb-4">Confidence score per generator:</p>
-                <ul className="space-y-2.5">
-                  {result.generators.map((g, i) => {
-                    const pct = Math.round(g.score * 100);
-                    const isTop = i === 0 && g.score > 0.05;
-                    return (
-                      <li key={g.id}>
-                        <div className="flex items-center justify-between gap-3 text-xs sm:text-sm mb-1">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="text-base shrink-0" aria-hidden>{g.emoji}</span>
-                            <span className="truncate">{g.label}</span>
-                            {isTop && <span className="shrink-0 inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider text-cyan border border-cyan/40 rounded px-1.5 py-0.5"><Star className="h-2.5 w-2.5" /> Most Likely</span>}
-                          </div>
-                          <span className="font-mono shrink-0">{pct}%</span>
-                        </div>
-                        <div className="h-2 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.05)" }}>
-                          <div
-                            className="h-full rounded-full transition-all"
-                            style={{ width: `${Math.max(pct, 2)}%`, background: isTop ? "#00D4FF" : "rgba(148,163,184,0.5)" }}
-                          />
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
+            {/* B — generator attribution */}
+            {result.verdict === "ai" && (
+              result.generators.length > 0 ? (
+                <GeneratorBreakdown generators={result.generators} />
+              ) : (
+                <EstimateCard estimate={estimate} estimating={estimating} />
+              )
             )}
 
             {/* C — what this means */}
