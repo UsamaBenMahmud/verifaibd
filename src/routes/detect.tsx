@@ -9,6 +9,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { CameraRecorder } from "@/components/detect/CameraRecorder";
 import { generateAnalysisPDF } from "@/lib/generatePdf";
 import { DetectionResults } from "@/components/detect/DetectionResults";
+import { ModeTabs, type DetectMode } from "@/components/detect/ModeTabs";
+import { ImageDetectPanel } from "@/components/detect/ImageDetectPanel";
 
 type HfHealth = { ok: boolean; status: string; code: number; message: string; fix?: string; user?: string | null };
 
@@ -20,9 +22,9 @@ export const Route = createFileRoute("/detect")({
   head: () => ({
     meta: [
       { title: "Detect — VerifAI" },
-      { name: "description", content: "Upload a video and get a deepfake trust score in seconds." },
-      { property: "og:title", content: "VerifAI — Analyze Video" },
-      { property: "og:description", content: "Multi-agent deepfake analysis with Bangla + English reasoning." },
+      { name: "description", content: "Upload a video or image and get an AI-authenticity verdict in seconds." },
+      { property: "og:title", content: "VerifAI — Analyze Video & Images" },
+      { property: "og:description", content: "Multi-agent deepfake & AI-image analysis with Bangla + English reasoning." },
     ],
   }),
   component: DetectPage,
@@ -51,6 +53,8 @@ function DetectPage() {
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [prefillUrl, setPrefillUrl] = useState<string | null>(null);
   const [inputTab, setInputTab] = useState<"upload" | "url" | "camera">("upload");
+  const [mode, setMode] = useState<DetectMode>("video");
+  const [handoffImage, setHandoffImage] = useState<File | null>(null);
   const [urlVal, setUrlVal] = useState("");
   const [urlBusy, setUrlBusy] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
@@ -172,6 +176,12 @@ function DetectPage() {
 
   const handleFile = async (f: File) => {
     setError(null);
+    if (f.type.startsWith("image/")) {
+      toast.info(t("Image detected — switching to Image mode", "ছবি শনাক্ত হয়েছে — ইমেজ মোডে যাচ্ছে", lang));
+      setHandoffImage(f);
+      setMode("image");
+      return;
+    }
     if (f.size > MAX_BYTES) {
       const m = "File too large. Max 200MB.";
       setError(m);
@@ -235,21 +245,25 @@ function DetectPage() {
       <div className="flex items-end justify-between flex-wrap gap-3 mb-8">
         <div>
           <h1 className="font-display text-3xl sm:text-4xl font-bold">
-            {t("Analyze Video", "ভিডিও বিশ্লেষণ", lang)}
+            {mode === "image" ? t("Analyze Image", "ছবি বিশ্লেষণ", lang) : t("Analyze Video", "ভিডিও বিশ্লেষণ", lang)}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {t("Upload a video to run the deepfake detection pipeline.", "ডিপফেক যাচাই পাইপলাইন চালাতে ভিডিও আপলোড করুন।", lang)}
+            {mode === "image"
+              ? t("Upload a photo to verify if it's AI-generated or real.", "ছবিটি AI দিয়ে তৈরি নাকি আসল তা যাচাই করতে আপলোড করুন।", lang)
+              : t("Upload a video to run the deepfake detection pipeline.", "ডিপফেক যাচাই পাইপলাইন চালাতে ভিডিও আপলোড করুন।", lang)}
           </p>
         </div>
-        <button
-          onClick={testHfConnection}
-          disabled={hfTesting}
-          className="inline-flex items-center gap-2 rounded-md border border-cyan/40 px-3 py-2 text-xs font-mono text-cyan hover:bg-cyan/10 disabled:opacity-50"
-          title="Verify HF_API_TOKEN against Hugging Face"
-        >
-          <Activity className={`h-3.5 w-3.5 ${hfTesting ? "animate-pulse" : ""}`} />
-          {hfTesting ? "Testing…" : "Test HF Connection"}
-        </button>
+        {mode === "video" && (
+          <button
+            onClick={testHfConnection}
+            disabled={hfTesting}
+            className="inline-flex items-center gap-2 rounded-md border border-cyan/40 px-3 py-2 text-xs font-mono text-cyan hover:bg-cyan/10 disabled:opacity-50"
+            title="Verify HF_API_TOKEN against Hugging Face"
+          >
+            <Activity className={`h-3.5 w-3.5 ${hfTesting ? "animate-pulse" : ""}`} />
+            {hfTesting ? "Testing…" : "Test HF Connection"}
+          </button>
+        )}
       </div>
 
       {hfHealth && (
@@ -266,7 +280,20 @@ function DetectPage() {
         </div>
       )}
 
-      {stage === "idle" && (
+      {stage === "idle" && <ModeTabs mode={mode} onChange={setMode} />}
+
+      {mode === "image" && (
+        <ImageDetectPanel
+          initialFile={handoffImage}
+          onInitialConsumed={() => setHandoffImage(null)}
+          onVideoFile={(f) => {
+            setMode("video");
+            handleFile(f);
+          }}
+        />
+      )}
+
+      {mode === "video" && stage === "idle" && (
         <div className="glass rounded-2xl p-6 sm:p-8 relative">
           <div className="absolute top-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-safe/15 border border-safe/40 px-2.5 py-1 text-[10px] font-mono uppercase tracking-widest text-safe">
             <span className="h-1.5 w-1.5 rounded-full bg-safe animate-pulse-dot" /> Live AI · Quad-Dataset EfficientNet-B2 · HuggingFace
@@ -353,7 +380,7 @@ function DetectPage() {
         </div>
       )}
 
-      {stage === "wakingUp" && (
+      {mode === "video" && stage === "wakingUp" && (
         <div className="glass rounded-2xl p-8 text-center" style={{ borderLeft: "4px solid #FFB800" }}>
           <h2 className="font-display text-2xl">⏳ Model Loading</h2>
           <p className="mt-3 text-sm text-muted-foreground max-w-md mx-auto">
@@ -368,7 +395,7 @@ function DetectPage() {
         </div>
       )}
 
-      {stage === "authError" && (
+      {mode === "video" && stage === "authError" && (
         <div className="glass rounded-2xl p-8" style={{ borderLeft: "4px solid #FFB800" }}>
           <div className="flex items-start gap-4">
             <AlertTriangle className="h-8 w-8 text-warning shrink-0 mt-0.5" />
@@ -419,7 +446,7 @@ function DetectPage() {
 
 
 
-      {stage === "analyzing" && (
+      {mode === "video" && stage === "analyzing" && (
         <div className="glass rounded-2xl p-8">
           <h2 className="font-display text-2xl text-center">
             {t("AI is analyzing", "AI বিশ্লেষণ করছে", lang)}<span className="text-cyan animate-pulse">...</span>
@@ -443,7 +470,7 @@ function DetectPage() {
         </div>
       )}
 
-      {stage === "results" && result && (
+      {mode === "video" && stage === "results" && result && (
         <div className="space-y-6">
           <DetectionResults result={result} onPdf={downloadPDF} />
           <div className="text-center pt-2">
