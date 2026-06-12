@@ -16,7 +16,11 @@ export const Route = createFileRoute("/api/sightengine-probe")({
         }
         const reqUrl = new URL(request.url);
         const img = reqUrl.searchParams.get("img") || "https://sightengine.com/assets/img/genai/flux.webp";
-        const qs = new URLSearchParams({ models: "genai", url: img, api_user: user, api_secret: secret });
+        const models = reqUrl.searchParams.get("models") || "genai";
+        const qs = new URLSearchParams({ models, url: img, api_user: user, api_secret: secret });
+        for (const [k, v] of reqUrl.searchParams.entries()) {
+          if (k !== "img" && k !== "models") qs.set(k, v);
+        }
         const res = await fetch(`${SIGHTENGINE_ENDPOINT}?${qs.toString()}`);
         const txt = await res.text();
         let parsed: unknown = null;
