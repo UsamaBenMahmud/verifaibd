@@ -1,8 +1,9 @@
 // Compact verdict card for image analysis on /detect.
 // Full breakdown (all 18+ generators, PDF report) lives at /detect-image-ai.
 import { Link } from "@tanstack/react-router";
-import { Loader2, Sparkles, RotateCw, ArrowRight } from "lucide-react";
+import { Loader2, Sparkles, RotateCw, ArrowRight, Cpu } from "lucide-react";
 import type { ImageAnalysis, GeneratorEstimate } from "@/lib/imageAi.functions";
+import type { HfImageResult, HfStatus } from "./ImageDetectPanel";
 import { useLang, t } from "@/lib/i18n";
 
 const META: Record<ImageAnalysis["verdict"], { emoji: string; en: string; bn: string; cls: string; bar: string }> = {
@@ -24,6 +25,8 @@ export function ImageResultCard({
   explaining,
   estimate,
   estimating,
+  hf,
+  hfStatus,
   onReset,
 }: {
   result: ImageAnalysis;
@@ -32,6 +35,8 @@ export function ImageResultCard({
   explaining: boolean;
   estimate: GeneratorEstimate;
   estimating: boolean;
+  hf: HfImageResult | null;
+  hfStatus: HfStatus;
   onReset: () => void;
 }) {
   const { lang } = useLang();
