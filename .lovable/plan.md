@@ -1,36 +1,33 @@
-# Show the Detected AI Generator Model Accurately
+# Image Upload & Verification in the Detect Section
 
-## Problem found
+## What happens now
+- `/detect` only accepts video files — uploading an image shows the error "Only video files are supported".
+- A fully working AI image verifier already exists (Sightengine + Gemini explanation) but only on the separate `/detect-image-ai` page.
 
-Server logs from a real analysis show:
+## What will change
 
-```text
-[analyzeAiImage] { overall: 0.99, verdict: "ai", topGenerator: null, generatorCount: 0 }
-```
+### 1. Image / Video mode on the Detect page
+- Add a clear **🎬 Video / 🖼️ Image** mode switch at the top of `/detect` (reuse the existing ModeTabs styling).
+- Page title and helper text update per mode (bilingual EN/BN), e.g. "Analyze Image — upload a photo to verify if it's AI-generated or real."
 
-The image was correctly flagged as 99% AI, but Sightengine's response contained **no `ai_generators` breakdown**, so the "Which AI model created this?" section has nothing real to show. Per Sightengine's docs, per-generator scores should be included in the `genai` response — we need to find out why they're missing for your account and fix the display.
+### 2. Image mode — real verification, not a preview notice
+- **Upload tab:** drag & drop or pick JPG / PNG / WebP (max 10MB), with image thumbnail preview.
+- **URL tab:** paste a public image URL and analyze directly.
+- Runs the real image model already built in `src/lib/imageAi.functions.ts`:
+  - AI-generated score + verdict (AI / Authentic / Uncertain) with confidence
+  - Generator attribution when available, plus the Gemini "visual estimate" fallback
+  - Bilingual (Bangla + English) explanation
+- Result card shows verdict banner, confidence bar, explanation, and a "Try the full Image Detector" link to `/detect-image-ai` for the detailed breakdown and PDF report.
+- Saves to local history just like video analyses.
 
-## Plan
+### 3. Smart file detection
+- If a user drops an **image** while in Video mode (or vice versa), automatically switch to the right mode and analyze it — no more dead-end error message.
 
-### 1. Diagnose the live API response
-- Add full-response debug logging (the entire `type` object) in `analyzeAiImage`.
-- Run a real test against Sightengine with a known AI-generated image and inspect the raw response.
-- Try request variations if needed (POST vs GET, parameter order) to confirm whether per-generator scores are available on your Sightengine plan, or require an account upgrade/activation.
-
-### 2. Make the displayed result accurate (whatever the API returns)
-- **If generator scores arrive:** show them as now, but improve accuracy of presentation:
-  - Show the "Most likely: <Model>" badge directly in the verdict banner (currently buried in the list).
-  - Only label a generator "Most Likely" when its score is meaningfully high (e.g. >30%), avoiding false attribution.
-  - Hide near-zero generators (<1%) behind a "Show all 18 models" toggle so the top match stands out.
-- **If generator scores are absent:** never imply attribution. Show an honest "Generator identified: Not available — the detector confirmed AI generation but could not fingerprint a specific model" card (bilingual), instead of silently hiding the section.
-
-### 3. AI second-opinion fallback (only when Sightengine gives no breakdown)
-- Add a Lovable AI (Gemini vision) call that examines the image and estimates the likely generator family (Midjourney / DALL·E / Stable Diffusion / Flux / Nano Banana / GAN), clearly labeled as **"AI visual estimate"** with a confidence caveat — never presented as a confirmed fingerprint.
-
-### 4. Verify
-- Run end-to-end tests with an AI-generated image and a real photo; confirm logs and on-screen attribution match the raw API data.
+### 4. Video flow untouched
+- The existing video deepfake pipeline, camera recorder, HF health check, and results UI stay exactly as they are.
 
 ## Technical details
-- Files: `src/lib/imageAi.functions.ts` (logging, optional Gemini fallback server fn), `src/routes/detect-image-ai.tsx` (banner badge, threshold logic, "not available" card, show-all toggle).
-- Gemini fallback uses the existing Lovable AI gateway pattern already used elsewhere in the project — no new keys needed.
-- No changes to other detection features, theme, or navigation.
+- `src/routes/detect.tsx` — add mode state, image upload/URL handlers (base64 conversion, validation), image analyzing + result stages calling `analyzeAiImage` / `explainAiImage` / `estimateGenerator` server fns.
+- New `src/components/detect/ImageResultCard.tsx` — compact verdict UI reusing the patterns from `/detect-image-ai`.
+- `src/components/detect/ModeTabs.tsx` — trimmed to Video/Image (the "preview notice" component is removed since image mode is now real).
+- No backend/database changes needed — server functions and secrets already exist.
