@@ -133,6 +133,9 @@ export function ImageDetectPanel({
     setEstimating(false);
     setError(null);
 
+    // Kick off the VerifAI HF deepfake model in parallel (non-blocking).
+    void runHfModel(input);
+
     const stepsPromise = (async () => {
       for (let i = 0; i < STEPS.length - 1; i++) {
         setStep(i);
@@ -262,6 +265,8 @@ export function ImageDetectPanel({
     setExplaining(false);
     setEstimate(null);
     setEstimating(false);
+    setHf(null);
+    setHfStatus("idle");
     setError(null);
     setStep(0);
     setStage("idle");
@@ -315,6 +320,8 @@ export function ImageDetectPanel({
         explaining={explaining}
         estimate={estimate}
         estimating={estimating}
+        hf={hf}
+        hfStatus={hfStatus}
         onReset={reset}
       />
     );
@@ -323,7 +330,7 @@ export function ImageDetectPanel({
   return (
     <div className="glass rounded-2xl p-6 sm:p-8 relative">
       <div className="absolute top-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-safe/15 border border-safe/40 px-2.5 py-1 text-[10px] font-mono uppercase tracking-widest text-safe">
-        <span className="h-1.5 w-1.5 rounded-full bg-safe animate-pulse-dot" /> Live AI · Sightengine genai · 18+ model signatures
+        <span className="h-1.5 w-1.5 rounded-full bg-safe animate-pulse-dot" /> Live AI · VerifAI HF model + 18+ signatures
       </div>
 
       <div className="grid grid-cols-2 gap-2 w-full max-w-md mb-4 p-1 rounded-lg border border-[color:var(--border)]">
