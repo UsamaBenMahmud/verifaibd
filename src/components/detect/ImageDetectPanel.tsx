@@ -1,24 +1,16 @@
-// Image mode for /detect — real AI-image verification via the same server fns
-// that power /detect-image-ai (Sightengine + Gemini explanation/estimate).
+// Image mode for /detect — runs ONLY the VerifAI Hugging Face deepfake model
+// via /api/analyze-image. No third-party fingerprint API is used here.
 import { useEffect, useRef, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Upload, Link2, X } from "lucide-react";
-import {
-  analyzeAiImage,
-  explainAiImage,
-  estimateGenerator,
-  type ImageAnalysis,
-  type GeneratorEstimate,
-} from "@/lib/imageAi.functions";
 import { pushHistory } from "@/lib/localStore";
 import { useLang, t } from "@/lib/i18n";
 import { ImageResultCard } from "./ImageResultCard";
 
 const STEPS = [
-  { en: "📤 Reading image…", bn: "📤 ছবি পড়া হচ্ছে…", pct: 25 },
-  { en: "🔬 Running AI fingerprint analysis…", bn: "🔬 AI ফিঙ্গারপ্রিন্ট বিশ্লেষণ চলছে…", pct: 60 },
-  { en: "🕸️ Comparing against 18+ AI model signatures…", bn: "🕸️ ১৮+ AI মডেল স্বাক্ষরের সাথে তুলনা…", pct: 90 },
+  { en: "📤 Reading image…", bn: "📤 ছবি পড়া হচ্ছে…", pct: 20 },
+  { en: "🧠 Sending to VerifAI deepfake model…", bn: "🧠 VerifAI ডিপফেক মডেলে পাঠানো হচ্ছে…", pct: 45 },
+  { en: "🔬 Model analyzing facial & pixel patterns…", bn: "🔬 মডেল মুখ ও পিক্সেল প্যাটার্ন বিশ্লেষণ করছে…", pct: 80 },
   { en: "✅ Analysis complete", bn: "✅ বিশ্লেষণ সম্পন্ন", pct: 100 },
 ];
 
@@ -39,8 +31,6 @@ export type HfImageResult = {
   model_version: string;
 };
 
-export type HfStatus = "idle" | "loading" | "done" | "error";
-
 function fileToDataUrl(f: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
@@ -60,9 +50,6 @@ export function ImageDetectPanel({
   onVideoFile: (f: File) => void;
 }) {
   const { lang } = useLang();
-  const analyze = useServerFn(analyzeAiImage);
-  const explain = useServerFn(explainAiImage);
-  const estimateGen = useServerFn(estimateGenerator);
 
   const [stage, setStage] = useState<"idle" | "analyzing" | "result">("idle");
   const [tab, setTab] = useState<"upload" | "url">("upload");
@@ -70,50 +57,38 @@ export function ImageDetectPanel({
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState(0);
-  const [result, setResult] = useState<ImageAnalysis | null>(null);
-  const [explanation, setExplanation] = useState<{ bn: string; en: string } | null>(null);
-  const [explaining, setExplaining] = useState(false);
-  const [estimate, setEstimate] = useState<GeneratorEstimate>(null);
-  const [estimating, setEstimating] = useState(false);
   const [hf, setHf] = useState<HfImageResult | null>(null);
-  const [hfStatus, setHfStatus] = useState<HfStatus>("idle");
   const fileInput = useRef<HTMLInputElement>(null);
 
-  // Run the VerifAI Hugging Face deepfake model in the background.
-  const runHfModel = async (input: AnalyzeImageInput) => {
-    setHfStatus("loading");
-    setHf(null);
-    try {
-      // Both URL and base64 data-URL can be fetched into a Blob client-side.
-      const src = input.kind === "url" ? input.url : input.dataUrl;
-      const blobRes = await fetch(src);
-      const blob = await blobRes.blob();
-      const name =
-        (input.kind === "base64" && input.filename) ||
-        (blob.type.includes("png") ? "image.png" : blob.type.includes("webp") ? "image.webp" : "image.jpg");
-      const file = new File([blob], name, { type: blob.type || "image/jpeg" });
+  // Call the VerifAI Hugging Face deepfake model.
+  const runHfModel = async (input: AnalyzeImageInput): Promise<HfImageResult> => {
+    // Both URL and base64 data-URL can be fetched into a Blob client-side.
+    const src = input.kind === "url" ? input.url : input.dataUrl;
+    const blobRes = await fetch(src);
+    if (!blobRes.ok) throw new Error("Could not load the image from that URL.");
+    const blob = await blobRes.blob();
+    const name =
+      (input.kind === "base64" && input.filename) ||
+      (blob.type.includes("png") ? "image.png" : blob.type.includes("webp") ? "image.webp" : "image.jpg");
+    const file = new File([blob], name, { type: blob.type || "image/jpeg" });
 
-      const fd = new FormData();
-      fd.append("file", file, name);
-      const res = await fetch("/api/analyze-image", { method: "POST", body: fd });
-      const j = (await res.json().catch(() => null)) as (Partial<HfImageResult> & { error?: string }) | null;
-      if (!res.ok || !j || j.error || typeof j.fake_probability !== "number") {
-        throw new Error(j?.error || `HF model failed (${res.status})`);
-      }
-      setHf({
-        verdict: j.verdict ?? (j.verdict_label === "FAKE" ? "Likely Deepfake" : "Likely Authentic"),
-        verdict_bn: j.verdict_bn ?? "",
-        verdict_label: (j.verdict_label as "FAKE" | "REAL") ?? (j.fake_probability >= 0.5 ? "FAKE" : "REAL"),
-        fake_probability: j.fake_probability,
-        real_probability: j.real_probability ?? 1 - j.fake_probability,
-        confidence: j.confidence ?? Math.round(Math.max(j.fake_probability, 1 - j.fake_probability) * 100),
-        trust_score: j.trust_score ?? Math.round((1 - j.fake_probability) * 100),
-        model_version: j.model_version ?? "VerifAI deepfake model",
-      });
-      setHfStatus("done");
-    } catch {
-      setHfStatus("error");
+    const fd = new FormData();
+    fd.append("file", file, name);
+    const res = await fetch("/api/analyze-image", { method: "POST", body: fd });
+    const j = (await res.json().catch(() => null)) as (Partial<HfImageResult> & { error?: string }) | null;
+    if (!res.ok || !j || j.error || typeof j.fake_probability !== "number") {
+      throw new Error(j?.error || `The deepfake model is unavailable right now (${res.status}). It may be waking up — try again in ~30s.`);
     }
+    return {
+      verdict: j.verdict ?? (j.verdict_label === "FAKE" ? "Likely Deepfake" : "Likely Authentic"),
+      verdict_bn: j.verdict_bn ?? "",
+      verdict_label: (j.verdict_label as "FAKE" | "REAL") ?? (j.fake_probability >= 0.5 ? "FAKE" : "REAL"),
+      fake_probability: j.fake_probability,
+      real_probability: j.real_probability ?? 1 - j.fake_probability,
+      confidence: j.confidence ?? Math.round(Math.max(j.fake_probability, 1 - j.fake_probability) * 100),
+      trust_score: j.trust_score ?? Math.round((1 - j.fake_probability) * 100),
+      model_version: j.model_version ?? "VerifAI deepfake model",
+    };
   };
 
   useEffect(
@@ -126,15 +101,8 @@ export function ImageDetectPanel({
   const run = async (input: AnalyzeImageInput, meta: { filename?: string | null; url?: string | null }) => {
     setStage("analyzing");
     setStep(0);
-    setResult(null);
-    setExplanation(null);
-    setExplaining(false);
-    setEstimate(null);
-    setEstimating(false);
+    setHf(null);
     setError(null);
-
-    // Kick off the VerifAI HF deepfake model in parallel (non-blocking).
-    void runHfModel(input);
 
     const stepsPromise = (async () => {
       for (let i = 0; i < STEPS.length - 1; i++) {
@@ -144,22 +112,20 @@ export function ImageDetectPanel({
     })();
 
     try {
-      const [, res] = await Promise.all([stepsPromise, analyze({ data: input })]);
+      const [, res] = await Promise.all([stepsPromise, runHfModel(input)]);
       setStep(STEPS.length - 1);
       await new Promise((r) => setTimeout(r, 300));
-      setResult(res);
+      setHf(res);
       setStage("result");
       toast.success(t("Image analysis complete", "ছবি বিশ্লেষণ সম্পন্ন", lang));
 
       try {
-        const verdictEn =
-          res.verdict === "ai" ? "AI-Generated image" : res.verdict === "authentic" ? "Likely authentic image" : "Uncertain image";
-        const verdictBn =
-          res.verdict === "ai" ? "AI দিয়ে তৈরি ছবি" : res.verdict === "authentic" ? "সম্ভবত আসল ছবি" : "অনিশ্চিত ছবি";
+        const verdictEn = res.verdict_label === "FAKE" ? "Likely deepfake image" : "Likely authentic image";
+        const verdictBn = res.verdict_label === "FAKE" ? "সম্ভবত ডিপফেক ছবি" : "সম্ভবত আসল ছবি";
         pushHistory({
           id: `VAI-IMG-${Date.now()}`,
           ts: Date.now(),
-          score: Math.round((1 - res.overallAiScore) * 100),
+          score: res.trust_score,
           verdict_en: verdictEn,
           verdict_bn: verdictBn,
           filename: meta.filename ?? null,
@@ -168,33 +134,6 @@ export function ImageDetectPanel({
       } catch {
         /* ignore */
       }
-
-      // Gemini visual estimate only when AI confirmed but no fingerprint data.
-      if (res.verdict === "ai" && res.generators.length === 0) {
-        setEstimating(true);
-        const estInput =
-          input.kind === "url"
-            ? { kind: "url" as const, url: input.url }
-            : { kind: "base64" as const, dataUrl: input.dataUrl };
-        estimateGen({ data: estInput })
-          .then((e) => setEstimate(e))
-          .catch(() => setEstimate(null))
-          .finally(() => setEstimating(false));
-      }
-
-      // Bilingual explanation in the background.
-      setExplaining(true);
-      explain({
-        data: {
-          overallAiScore: res.overallAiScore,
-          topGenerator: res.topGenerator?.label ?? null,
-          topScore: res.topGenerator?.score ?? 0,
-          verdict: res.verdict,
-        },
-      })
-        .then((ex) => setExplanation(ex))
-        .catch(() => {})
-        .finally(() => setExplaining(false));
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Image analysis failed. Please try again.";
       setError(msg);
@@ -260,13 +199,7 @@ export function ImageDetectPanel({
     if (preview && preview.startsWith("blob:")) URL.revokeObjectURL(preview);
     setPreview(null);
     setUrlVal("");
-    setResult(null);
-    setExplanation(null);
-    setExplaining(false);
-    setEstimate(null);
-    setEstimating(false);
     setHf(null);
-    setHfStatus("idle");
     setError(null);
     setStep(0);
     setStage("idle");
@@ -276,7 +209,7 @@ export function ImageDetectPanel({
     return (
       <div className="glass rounded-2xl p-8">
         <h2 className="font-display text-2xl text-center">
-          {t("AI is analyzing the image", "AI ছবি বিশ্লেষণ করছে", lang)}
+          {t("VerifAI model is analyzing the image", "VerifAI মডেল ছবি বিশ্লেষণ করছে", lang)}
           <span className="text-cyan animate-pulse">...</span>
         </h2>
         {preview && (
@@ -307,30 +240,21 @@ export function ImageDetectPanel({
             style={{ width: `${STEPS[Math.min(step, STEPS.length - 1)].pct}%` }}
           />
         </div>
+        <p className="mt-4 text-xs text-muted-foreground text-center">
+          {t("First run may take ~20s while the model wakes up.", "প্রথমবার মডেল চালু হতে ~২০ সেকেন্ড লাগতে পারে।", lang)}
+        </p>
       </div>
     );
   }
 
-  if (stage === "result" && result) {
-    return (
-      <ImageResultCard
-        result={result}
-        preview={preview}
-        explanation={explanation}
-        explaining={explaining}
-        estimate={estimate}
-        estimating={estimating}
-        hf={hf}
-        hfStatus={hfStatus}
-        onReset={reset}
-      />
-    );
+  if (stage === "result" && hf) {
+    return <ImageResultCard hf={hf} preview={preview} onReset={reset} />;
   }
 
   return (
     <div className="glass rounded-2xl p-6 sm:p-8 relative">
       <div className="absolute top-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-safe/15 border border-safe/40 px-2.5 py-1 text-[10px] font-mono uppercase tracking-widest text-safe">
-        <span className="h-1.5 w-1.5 rounded-full bg-safe animate-pulse-dot" /> Live AI · VerifAI HF model + 18+ signatures
+        <span className="h-1.5 w-1.5 rounded-full bg-safe animate-pulse-dot" /> Live AI · VerifAI deepfake model
       </div>
 
       <div className="grid grid-cols-2 gap-2 w-full max-w-md mb-4 p-1 rounded-lg border border-[color:var(--border)]">
@@ -404,7 +328,7 @@ export function ImageDetectPanel({
       )}
 
       <p className="mt-4 text-xs text-muted-foreground text-center">
-        Results shown are unmodified outputs from the AI model.
+        Results shown are unmodified outputs from the VerifAI deepfake model.
       </p>
       <p className="mt-1 text-xs text-muted-foreground text-center">
         🔒 {t("Your upload is encrypted and auto-deleted in 24 hours.", "আপনার আপলোড এনক্রিপ্টেড এবং ২৪ ঘণ্টায় স্বয়ংক্রিয়ভাবে মুছে যাবে।", lang)}
