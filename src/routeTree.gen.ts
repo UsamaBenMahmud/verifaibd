@@ -34,6 +34,7 @@ import { Route as CommunityRouteImport } from './routes/community'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EmbedIdRouteImport } from './routes/embed.$id'
+import { Route as ApiSightengineProbeRouteImport } from './routes/api/sightengine-probe'
 import { Route as ApiHfHealthcheckRouteImport } from './routes/api/hf-healthcheck'
 import { Route as ApiAnalyzeImageRouteImport } from './routes/api/analyze-image'
 
@@ -162,6 +163,11 @@ const EmbedIdRoute = EmbedIdRouteImport.update({
   path: '/embed/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSightengineProbeRoute = ApiSightengineProbeRouteImport.update({
+  id: '/api/sightengine-probe',
+  path: '/api/sightengine-probe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHfHealthcheckRoute = ApiHfHealthcheckRouteImport.update({
   id: '/api/hf-healthcheck',
   path: '/api/hf-healthcheck',
@@ -200,6 +206,7 @@ export interface FileRoutesByFullPath {
   '/watchlist': typeof WatchlistRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-healthcheck': typeof ApiHfHealthcheckRoute
+  '/api/sightengine-probe': typeof ApiSightengineProbeRoute
   '/embed/$id': typeof EmbedIdRoute
 }
 export interface FileRoutesByTo {
@@ -229,6 +236,7 @@ export interface FileRoutesByTo {
   '/watchlist': typeof WatchlistRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-healthcheck': typeof ApiHfHealthcheckRoute
+  '/api/sightengine-probe': typeof ApiSightengineProbeRoute
   '/embed/$id': typeof EmbedIdRoute
 }
 export interface FileRoutesById {
@@ -259,6 +267,7 @@ export interface FileRoutesById {
   '/watchlist': typeof WatchlistRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-healthcheck': typeof ApiHfHealthcheckRoute
+  '/api/sightengine-probe': typeof ApiSightengineProbeRoute
   '/embed/$id': typeof EmbedIdRoute
 }
 export interface FileRouteTypes {
@@ -290,6 +299,7 @@ export interface FileRouteTypes {
     | '/watchlist'
     | '/api/analyze-image'
     | '/api/hf-healthcheck'
+    | '/api/sightengine-probe'
     | '/embed/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -319,6 +329,7 @@ export interface FileRouteTypes {
     | '/watchlist'
     | '/api/analyze-image'
     | '/api/hf-healthcheck'
+    | '/api/sightengine-probe'
     | '/embed/$id'
   id:
     | '__root__'
@@ -348,6 +359,7 @@ export interface FileRouteTypes {
     | '/watchlist'
     | '/api/analyze-image'
     | '/api/hf-healthcheck'
+    | '/api/sightengine-probe'
     | '/embed/$id'
   fileRoutesById: FileRoutesById
 }
@@ -378,6 +390,7 @@ export interface RootRouteChildren {
   WatchlistRoute: typeof WatchlistRoute
   ApiAnalyzeImageRoute: typeof ApiAnalyzeImageRoute
   ApiHfHealthcheckRoute: typeof ApiHfHealthcheckRoute
+  ApiSightengineProbeRoute: typeof ApiSightengineProbeRoute
   EmbedIdRoute: typeof EmbedIdRoute
 }
 
@@ -558,6 +571,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmbedIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/sightengine-probe': {
+      id: '/api/sightengine-probe'
+      path: '/api/sightengine-probe'
+      fullPath: '/api/sightengine-probe'
+      preLoaderRoute: typeof ApiSightengineProbeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/hf-healthcheck': {
       id: '/api/hf-healthcheck'
       path: '/api/hf-healthcheck'
@@ -602,6 +622,7 @@ const rootRouteChildren: RootRouteChildren = {
   WatchlistRoute: WatchlistRoute,
   ApiAnalyzeImageRoute: ApiAnalyzeImageRoute,
   ApiHfHealthcheckRoute: ApiHfHealthcheckRoute,
+  ApiSightengineProbeRoute: ApiSightengineProbeRoute,
   EmbedIdRoute: EmbedIdRoute,
 }
 export const routeTree = rootRouteImport
