@@ -153,6 +153,7 @@ export const analyzeAiImage = createServerFn({ method: "POST" })
     console.log("[analyzeAiImage]", {
       overall,
       verdict,
+      typeKeys: Object.keys(seType),
       topGenerator: top?.id ?? null,
       topScore: top?.score ?? null,
       generatorCount: generators.length,
@@ -239,3 +240,124 @@ function fallbackExplain(d: { overallAiScore: number; topGenerator: string | nul
     en: `Treat this image cautiously. Run a reverse image search and verify the original source before sharing. If it is being used to mislead, report it to platform moderators.`,
   };
 }
+
+/* -------------------- Gemini visual generator estimate --------------------
+ * Fallback used ONLY when Sightengine confirms AI generation but returns no
+ * per-generator fingerprint (not available on the current API plan).
+ * This is a clearly-labelled visual ESTIMATE — never a confirmed attribution.
+ */
+
+export type GeneratorEstimate = {
+  id: string;
+  label: string;
+  emoji: string;
+  confidence: "high" | "medium" | "low";
+  reasonBn: string;
+  reasonEn: string;
+} | null;
+
+const ESTIMATE_SYSTEM = `You are a forensic image analyst. Look at the image and estimate which AI image generator family most likely produced it, based purely on visual style fingerprints (rendering style, lighting, texture smoothness, typical artifacts, composition habits).
+Respond ONLY with valid JSON (no markdown):
+{
+  "generator": "<one of: midjourney, dalle, gpt, stable_diffusion, flux, firefly, ideogram, imagen, nano_banana, recraft, reve, gan, other, unknown>",
+  "confidence": "<high | medium | low>",
+  "reason_bn": "One Bangla sentence (max 25 words) describing the visual clues.",
+  "reason_en": "One English sentence (max 25 words) describing the visual clues."
+}
+Rules:
+- This is an estimate, never a certainty. If the style is ambiguous, use "unknown" with "low" confidence.
+- Never use "high" unless the stylistic fingerprint is very distinctive.
+- No emojis in the reasons.`;
+
+async function fetchImageAsBase64(url: string): Promise<{ mime: string; b64: string }> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15_000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (!res.ok) throw new Error(`Could not fetch image (${res.status})`);
+    const mime = (res.headers.get("content-type") ?? "image/jpeg").split(";")[0].trim();
+    const buf = new Uint8Array(await res.arrayBuffer());
+    if (buf.length > 8 * 1024 * 1024) throw new Error("Image too large for estimation");
+    let s = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < buf.length; i += chunk) s += String.fromCharCode(...buf.subarray(i, i + chunk));
+    return { mime: mime.startsWith("image/") ? mime : "image/jpeg", b64: btoa(s) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export const estimateGenerator = createServerFn({ method: "POST" })
+  .inputValidator((d: { kind: "url"; url: string } | { kind: "base64"; dataUrl: string }) => {
+    if (!d || (d.kind !== "url" && d.kind !== "base64")) throw new Error("Invalid input");
+    if (d.kind === "url") {
+      const url = String(d.url ?? "").trim();
+      if (!/^https?:\/\//i.test(url) || url.length > 2000) throw new Error("Invalid image URL");
+      return { kind: "url" as const, url };
+    }
+    const dataUrl = String(d.dataUrl ?? "");
+    if (!dataUrl.startsWith("data:image/")) throw new Error("Only image uploads are supported.");
+    if (dataUrl.length > 15 * 1024 * 1024) throw new Error("Image too large (max 10MB).");
+    return { kind: "base64" as const, dataUrl };
+  })
+  .handler(async ({ data }): Promise<GeneratorEstimate> => {
+    const key = process.env.GEMINI_API_KEY;
+    if (!key) return null;
+
+    try {
+      let mime: string;
+      let b64: string;
+      if (data.kind === "url") {
+        ({ mime, b64 } = await fetchImageAsBase64(data.url));
+      } else {
+        const m = data.dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+        if (!m) return null;
+        mime = m[1];
+        b64 = m[2];
+      }
+
+      const res = await fetch(`${GEMINI_URL}?key=${key}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: ESTIMATE_SYSTEM }] },
+          contents: [{
+            role: "user",
+            parts: [
+              { text: "Estimate which AI generator most likely produced this image. JSON only." },
+              { inline_data: { mime_type: mime, data: b64 } },
+            ],
+          }],
+          generationConfig: { temperature: 0.2, maxOutputTokens: 300, responseMimeType: "application/json" },
+        }),
+      });
+      if (!res.ok) throw new Error(`Gemini ${res.status}`);
+      const j = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+      const text = j.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+      const match = text.match(/\{[\s\S]*\}/);
+      if (!match) throw new Error("No JSON");
+      const parsed = JSON.parse(match[0]) as { generator?: string; confidence?: string; reason_bn?: string; reason_en?: string };
+
+      const id = String(parsed.generator ?? "unknown").toLowerCase();
+      const conf = parsed.confidence === "high" || parsed.confidence === "medium" ? parsed.confidence : "low";
+      const meta = GENERATOR_CATALOG[id];
+      const label = id === "unknown"
+        ? "Unknown generator"
+        : meta?.label ?? humanizeKey(id);
+      const emoji = id === "unknown" ? "❓" : meta?.emoji ?? "✨";
+
+      const estimate: GeneratorEstimate = {
+        id,
+        label,
+        emoji,
+        confidence: conf as "high" | "medium" | "low",
+        reasonBn: String(parsed.reason_bn ?? "").trim().slice(0, 300),
+        reasonEn: String(parsed.reason_en ?? "").trim().slice(0, 300),
+      };
+      console.log("[estimateGenerator]", { id: estimate.id, confidence: estimate.confidence });
+      return estimate;
+    } catch (err) {
+      console.error("[estimateGenerator] failed:", err);
+      return null;
+    }
+  });
