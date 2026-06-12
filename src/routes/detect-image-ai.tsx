@@ -507,3 +507,120 @@ function WhatThisMeans({ verdict }: { verdict: ImageAnalysis["verdict"] }) {
     </div>
   );
 }
+
+/* Real per-generator fingerprint scores returned by the detection API. */
+function GeneratorBreakdown({ generators }: { generators: ImageAnalysis["generators"] }) {
+  const [showAll, setShowAll] = useState(false);
+  const major = generators.filter((g) => g.score >= 0.01);
+  const visible = showAll ? generators : (major.length > 0 ? major : generators.slice(0, 3));
+  const hiddenCount = generators.length - visible.length;
+  const topScore = generators[0]?.score ?? 0;
+  return (
+    <div className="rounded-2xl border border-cyan/20 p-5" style={{ background: "#161B22" }}>
+      <h3 className="font-display font-bold text-lg">Which AI model created this?</h3>
+      <p className="text-xs text-muted-foreground mb-4">Fingerprint confidence per generator (from the detection engine):</p>
+      <ul className="space-y-2.5">
+        {visible.map((g) => {
+          const pct = Math.round(g.score * 100);
+          const isTop = g.id === generators[0]?.id && topScore > 0.3;
+          return (
+            <li key={g.id}>
+              <div className="flex items-center justify-between gap-3 text-xs sm:text-sm mb-1">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-base shrink-0" aria-hidden>{g.emoji}</span>
+                  <span className="truncate">{g.label}</span>
+                  {isTop && <span className="shrink-0 inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider text-cyan border border-cyan/40 rounded px-1.5 py-0.5"><Star className="h-2.5 w-2.5" /> Most Likely</span>}
+                </div>
+                <span className="font-mono shrink-0">{pct}%</span>
+              </div>
+              <div className="h-2 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.05)" }}>
+                <div
+                  className="h-full rounded-full transition-all"
+                  style={{ width: `${Math.max(pct, 2)}%`, background: isTop ? "#00D4FF" : "rgba(148,163,184,0.5)" }}
+                />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {hiddenCount > 0 && (
+        <button
+          onClick={() => setShowAll(true)}
+          className="mt-3 text-xs text-cyan hover:underline"
+        >
+          Show all {generators.length} models (+{hiddenCount} below 1%)
+        </button>
+      )}
+      {showAll && generators.length > visible.length - 1 && hiddenCount === 0 && generators.length > major.length && (
+        <button onClick={() => setShowAll(false)} className="mt-3 text-xs text-cyan hover:underline">
+          Hide near-zero models
+        </button>
+      )}
+      {topScore <= 0.3 && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          No single generator stands out strongly — the image is AI-generated, but the exact model could not be confidently fingerprinted.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* Shown when the detector confirmed AI generation but returned no model
+ * fingerprint. A Gemini visual estimate is offered, clearly labelled. */
+function EstimateCard({ estimate, estimating }: { estimate: GeneratorEstimate; estimating: boolean }) {
+  const confColor = estimate?.confidence === "high" ? "#00C853" : estimate?.confidence === "medium" ? "#FFB800" : "rgba(148,163,184,0.9)";
+  return (
+    <div className="rounded-2xl border border-cyan/20 p-5" style={{ background: "#161B22" }}>
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <h3 className="font-display font-bold text-lg">Which AI model created this?</h3>
+        <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider rounded px-2 py-0.5 border" style={{ color: "#FFB800", borderColor: "rgba(255,184,0,0.4)" }}>
+          <Sparkles className="h-2.5 w-2.5" /> AI Visual Estimate
+        </span>
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">
+        The pixel-level detector confirmed this image is AI-generated, but did not return a specific model fingerprint. The estimate below is based on visual style only — not a confirmed attribution.
+      </p>
+      <p className="text-xs text-muted-foreground" style={{ fontFamily: "var(--font-bangla)" }}>
+        ডিটেক্টর নিশ্চিত করেছে ছবিটি AI দিয়ে তৈরি, তবে নির্দিষ্ট মডেলের ফিঙ্গারপ্রিন্ট পাওয়া যায়নি। নিচের অনুমানটি কেবল ভিজ্যুয়াল স্টাইলের ভিত্তিতে।
+      </p>
+
+      {estimating && (
+        <div className="mt-4 flex items-center gap-2 text-sm text-cyan">
+          <Loader2 className="h-4 w-4 animate-spin" /> Estimating likely generator from visual style…
+        </div>
+      )}
+
+      {!estimating && estimate && estimate.id !== "unknown" && (
+        <div className="mt-4 rounded-lg border border-cyan/15 p-4" style={{ background: "rgba(0,212,255,0.04)" }}>
+          <div className="flex items-center gap-3 flex-wrap">
+            <span className="text-2xl" aria-hidden>{estimate.emoji}</span>
+            <div className="min-w-0">
+              <div className="font-semibold">{estimate.label}</div>
+              <div className="text-[11px] font-mono uppercase tracking-wider" style={{ color: confColor }}>
+                {estimate.confidence} confidence · estimate only
+              </div>
+            </div>
+          </div>
+          {(estimate.reasonEn || estimate.reasonBn) && (
+            <div className="mt-3 space-y-1.5 text-xs text-muted-foreground leading-relaxed">
+              {estimate.reasonBn && <p style={{ fontFamily: "var(--font-bangla)" }}>{estimate.reasonBn}</p>}
+              {estimate.reasonEn && <p>{estimate.reasonEn}</p>}
+            </div>
+          )}
+        </div>
+      )}
+
+      {!estimating && (!estimate || estimate.id === "unknown") && (
+        <div className="mt-4 rounded-lg border border-[color:var(--border)] p-4">
+          <div className="text-sm font-semibold">Generator identified: Not available</div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            The visual style does not clearly match any known generator family. The image is still confirmed AI-generated.
+          </p>
+          <p className="text-xs text-muted-foreground" style={{ fontFamily: "var(--font-bangla)" }}>
+            ভিজ্যুয়াল স্টাইল কোনো পরিচিত জেনারেটরের সাথে স্পষ্টভাবে মেলেনি, তবে ছবিটি AI দিয়ে তৈরি বলে নিশ্চিত।
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
