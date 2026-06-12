@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Upload, Link as LinkIcon, Loader2, Check, FileImage, Download, Flag, RefreshCcw, MessageCircle, Sparkles, Star } from "lucide-react";
-import { analyzeAiImage, explainAiImage, type ImageAnalysis } from "@/lib/imageAi.functions";
+import { analyzeAiImage, explainAiImage, estimateGenerator, type ImageAnalysis, type GeneratorEstimate } from "@/lib/imageAi.functions";
 
 export const Route = createFileRoute("/detect-image-ai")({
   head: () => ({
@@ -35,6 +35,7 @@ function formatBytes(b: number) {
 function DetectImageAiPage() {
   const analyze = useServerFn(analyzeAiImage);
   const explain = useServerFn(explainAiImage);
+  const estimateGen = useServerFn(estimateGenerator);
 
   const [stage, setStage] = useState<Stage>("idle");
   const [tab, setTab] = useState<Tab>("upload");
@@ -46,6 +47,8 @@ function DetectImageAiPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [explanation, setExplanation] = useState<{ bn: string; en: string } | null>(null);
   const [explaining, setExplaining] = useState(false);
+  const [estimate, setEstimate] = useState<GeneratorEstimate>(null);
+  const [estimating, setEstimating] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Clean up object URL
@@ -75,6 +78,8 @@ function DetectImageAiPage() {
     setResult(null);
     setExplanation(null);
     setErrorMsg(null);
+    setEstimate(null);
+    setEstimating(false);
 
     // Walk the visual steps
     const stepsPromise = (async () => {
@@ -85,19 +90,35 @@ function DetectImageAiPage() {
       setStepIdx(STEPS.length);
     })();
 
-    // Call backend in parallel
+    // Call backend in parallel; keep the input so we can reuse it for the
+    // generator estimate fallback.
     const apiPromise = (async () => {
       if (tab === "url") {
-        return analyze({ data: { kind: "url", url: url.trim() } });
+        const input = { kind: "url" as const, url: url.trim() };
+        return { input, res: await analyze({ data: input }) };
       }
       const dataUrl = await fileToDataUrl(file!);
-      return analyze({ data: { kind: "base64", dataUrl, filename: file!.name } });
+      const input = { kind: "base64" as const, dataUrl, filename: file!.name };
+      return { input, res: await analyze({ data: input }) };
     })();
 
     try {
-      const [, res] = await Promise.all([stepsPromise, apiPromise]);
+      const [, { input, res }] = await Promise.all([stepsPromise, apiPromise]);
       setResult(res);
       setStage("result");
+
+      // If the detector confirmed AI but returned no model fingerprint,
+      // run the clearly-labelled Gemini visual estimate in the background.
+      if (res.verdict === "ai" && res.generators.length === 0) {
+        setEstimating(true);
+        const estInput = input.kind === "url"
+          ? { kind: "url" as const, url: input.url }
+          : { kind: "base64" as const, dataUrl: input.dataUrl };
+        estimateGen({ data: estInput })
+          .then((e) => setEstimate(e))
+          .catch(() => setEstimate(null))
+          .finally(() => setEstimating(false));
+      }
 
       // Kick off Gemini explanation in background
       setExplaining(true);
@@ -126,6 +147,7 @@ function DetectImageAiPage() {
     if (preview && preview.startsWith("blob:")) URL.revokeObjectURL(preview);
     setFile(null); setPreview(null); setUrl(""); setResult(null);
     setExplanation(null); setExplaining(false); setErrorMsg(null);
+    setEstimate(null); setEstimating(false);
     setStage("idle"); setStepIdx(0); setTab("upload");
   };
 
@@ -135,6 +157,8 @@ function DetectImageAiPage() {
     setResult(null);
     setExplanation(null);
     setErrorMsg(null);
+    setEstimate(null);
+    setEstimating(false);
     for (let i = 0; i < STEPS.length; i++) {
       setStepIdx(i);
       await new Promise((r) => setTimeout(r, STEPS[i].ms));
@@ -183,10 +207,15 @@ function DetectImageAiPage() {
       doc.text(`Confidence: ${result.confidencePct}%`, 14, y); y += 8;
       doc.text(`Overall AI score: ${Math.round(result.overallAiScore * 100)}%`, 14, y); y += 8;
       if (result.topGenerator) { doc.text(`Most likely generator: ${result.topGenerator.label}`, 14, y); y += 8; }
-      y += 4; doc.setFontSize(12); doc.text("Generator breakdown", 14, y); y += 6;
-      doc.setFontSize(10);
-      for (const g of result.generators) {
-        doc.text(`${g.label}: ${Math.round(g.score * 100)}%`, 16, y); y += 6;
+      if (!result.topGenerator && result.generators.length === 0 && estimate && estimate.id !== "unknown") {
+        doc.text(`AI visual estimate (unconfirmed): ${estimate.label} — ${estimate.confidence} confidence`, 14, y); y += 8;
+      }
+      if (result.generators.length > 0) {
+        y += 4; doc.setFontSize(12); doc.text("Generator breakdown", 14, y); y += 6;
+        doc.setFontSize(10);
+        for (const g of result.generators) {
+          doc.text(`${g.label}: ${Math.round(g.score * 100)}%`, 16, y); y += 6;
+        }
       }
       doc.save(`verifai-ai-image-${Date.now()}.pdf`);
     } catch (e) {
