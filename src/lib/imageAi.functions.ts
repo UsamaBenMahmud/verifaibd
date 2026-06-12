@@ -153,6 +153,7 @@ export const analyzeAiImage = createServerFn({ method: "POST" })
     console.log("[analyzeAiImage]", {
       overall,
       verdict,
+      typeKeys: Object.keys(seType),
       topGenerator: top?.id ?? null,
       topScore: top?.score ?? null,
       generatorCount: generators.length,
