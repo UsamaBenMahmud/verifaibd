@@ -70,6 +70,58 @@ export function ImageResultCard({
         </div>
       </div>
 
+      {/* VerifAI Hugging Face deepfake model */}
+      <div className="rounded-lg border border-violet/30 bg-violet/5 p-4">
+        <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
+          <div className="text-xs font-mono uppercase tracking-widest text-muted-foreground inline-flex items-center gap-1.5">
+            <Cpu className="h-3.5 w-3.5 text-violet" />
+            {t("VerifAI deepfake model", "VerifAI ডিপফেক মডেল", lang)}
+          </div>
+          {hf && (
+            <span className="text-[10px] font-mono text-muted-foreground/70 truncate max-w-[200px]">{hf.model_version}</span>
+          )}
+        </div>
+        {hfStatus === "loading" ? (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin text-violet" />
+            {t("Running our deepfake model… (may take ~20s)", "আমাদের ডিপফেক মডেল চলছে… (~২০ সেকেন্ড লাগতে পারে)", lang)}
+          </div>
+        ) : hf ? (
+          <div className="space-y-2">
+            <div className="text-sm">
+              <span className="mr-1">{hf.verdict_label === "FAKE" ? "🚨" : "✅"}</span>
+              <span className={`font-semibold ${hf.verdict_label === "FAKE" ? "text-danger" : "text-safe"}`}>
+                {lang === "bn" && hf.verdict_bn ? hf.verdict_bn : hf.verdict}
+              </span>{" "}
+              <span className="text-muted-foreground">
+                — {hf.confidence}% {t("confidence", "আত্মবিশ্বাস", lang)}
+              </span>
+            </div>
+            <div>
+              <div className="flex justify-between text-xs font-mono text-muted-foreground mb-1">
+                <span>{t("Fake probability", "ফেক সম্ভাবনা", lang)}</span>
+                <span>{Math.round(hf.fake_probability * 100)}%</span>
+              </div>
+              <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
+                <div
+                  className={`h-full ${hf.verdict_label === "FAKE" ? "bg-danger" : "bg-safe"} transition-all duration-700`}
+                  style={{ width: `${Math.round(hf.fake_probability * 100)}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {t(
+              "Deepfake model check unavailable for this image (the model may be waking up — try again).",
+              "এই ছবির জন্য ডিপফেক মডেল চেক পাওয়া যায়নি (মডেল চালু হচ্ছে — আবার চেষ্টা করুন)।",
+              lang,
+            )}
+          </p>
+        )}
+      </div>
+
+
       {/* Generator attribution */}
       {result.verdict === "ai" && (
         <div className="rounded-lg border border-[color:var(--border)] p-4">
