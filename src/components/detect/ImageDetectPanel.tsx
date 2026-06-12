@@ -28,6 +28,19 @@ type AnalyzeImageInput =
   | { kind: "url"; url: string }
   | { kind: "base64"; dataUrl: string; filename?: string };
 
+export type HfImageResult = {
+  verdict: string;
+  verdict_bn: string;
+  verdict_label: "FAKE" | "REAL";
+  fake_probability: number;
+  real_probability: number;
+  confidence: number;
+  trust_score: number;
+  model_version: string;
+};
+
+export type HfStatus = "idle" | "loading" | "done" | "error";
+
 function fileToDataUrl(f: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
@@ -62,7 +75,46 @@ export function ImageDetectPanel({
   const [explaining, setExplaining] = useState(false);
   const [estimate, setEstimate] = useState<GeneratorEstimate>(null);
   const [estimating, setEstimating] = useState(false);
+  const [hf, setHf] = useState<HfImageResult | null>(null);
+  const [hfStatus, setHfStatus] = useState<HfStatus>("idle");
   const fileInput = useRef<HTMLInputElement>(null);
+
+  // Run the VerifAI Hugging Face deepfake model in the background.
+  const runHfModel = async (input: AnalyzeImageInput) => {
+    setHfStatus("loading");
+    setHf(null);
+    try {
+      // Both URL and base64 data-URL can be fetched into a Blob client-side.
+      const src = input.kind === "url" ? input.url : input.dataUrl;
+      const blobRes = await fetch(src);
+      const blob = await blobRes.blob();
+      const name =
+        (input.kind === "base64" && input.filename) ||
+        (blob.type.includes("png") ? "image.png" : blob.type.includes("webp") ? "image.webp" : "image.jpg");
+      const file = new File([blob], name, { type: blob.type || "image/jpeg" });
+
+      const fd = new FormData();
+      fd.append("file", file, name);
+      const res = await fetch("/api/analyze-image", { method: "POST", body: fd });
+      const j = (await res.json().catch(() => null)) as (Partial<HfImageResult> & { error?: string }) | null;
+      if (!res.ok || !j || j.error || typeof j.fake_probability !== "number") {
+        throw new Error(j?.error || `HF model failed (${res.status})`);
+      }
+      setHf({
+        verdict: j.verdict ?? (j.verdict_label === "FAKE" ? "Likely Deepfake" : "Likely Authentic"),
+        verdict_bn: j.verdict_bn ?? "",
+        verdict_label: (j.verdict_label as "FAKE" | "REAL") ?? (j.fake_probability >= 0.5 ? "FAKE" : "REAL"),
+        fake_probability: j.fake_probability,
+        real_probability: j.real_probability ?? 1 - j.fake_probability,
+        confidence: j.confidence ?? Math.round(Math.max(j.fake_probability, 1 - j.fake_probability) * 100),
+        trust_score: j.trust_score ?? Math.round((1 - j.fake_probability) * 100),
+        model_version: j.model_version ?? "VerifAI deepfake model",
+      });
+      setHfStatus("done");
+    } catch {
+      setHfStatus("error");
+    }
+  };
 
   useEffect(
     () => () => {
