@@ -551,7 +551,7 @@ function GeneratorBreakdown({ generators }: { generators: ImageAnalysis["generat
           Show all {generators.length} models (+{hiddenCount} below 1%)
         </button>
       )}
-      {showAll && generators.length > visible.length - 1 && hiddenCount === 0 && generators.length > major.length && (
+      {showAll && generators.length > major.length && (
         <button onClick={() => setShowAll(false)} className="mt-3 text-xs text-cyan hover:underline">
           Hide near-zero models
         </button>
