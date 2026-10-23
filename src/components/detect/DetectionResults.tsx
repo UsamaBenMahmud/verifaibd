@@ -1,8 +1,7 @@
 // Clean /detect results — verdict banner, confidence bars, raw HF JSON,
 // live Gemini explanation, action buttons. Every value comes from parseHfShape().
 import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { AlertTriangle, CheckCircle2, AlertCircle, FileText, Megaphone, Scale, Copy, Bot, Sparkles } from "lucide-react";
+import { AlertTriangle, CheckCircle2, AlertCircle, FileText, Copy, Bot, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import type { AnalysisResult } from "@/lib/detectApi";
