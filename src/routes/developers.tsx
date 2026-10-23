@@ -27,7 +27,7 @@ const SAMPLE = `{
 
 function Code({ children }: { children: string }) {
   return (
-    <div className="relative">
+    <div className="relative min-w-0">
       <pre className="rounded-lg bg-muted p-4 text-xs font-mono overflow-x-auto">{children}</pre>
       <button aria-label="Copy" onClick={() => navigator.clipboard.writeText(children).then(() => toast.success("Copied"))} className="absolute top-2 right-2 p-1.5 rounded hover:bg-background/50"><Copy className="h-3.5 w-3.5" /></button>
     </div>
@@ -51,7 +51,7 @@ function Developers() {
       <PageHeader eyebrow={L("Developers", "ডেভেলপার")} title="POST /v1/verify" intro={L("Send a video, get a verdict, score and a signed receipt. The media is deleted after analysis.", "ভিডিও পাঠান, ফলাফল, স্কোর ও স্বাক্ষরিত রসিদ পান। বিশ্লেষণের পর মিডিয়া মুছে ফেলা হয়।")} />
       <Section title={L("Quick start", "দ্রুত শুরু")}>
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="glass rounded-2xl p-6">
+          <div className="glass rounded-2xl p-6 min-w-0">
             <div role="tablist" className="flex gap-2 mb-3">
               {(["curl", "js", "py"] as const).map((k) => (
                 <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-md px-3 py-1 text-xs font-mono ${tab === k ? "bg-cyan text-[color:var(--bg-deep)]" : "border border-[color:var(--border)]"}`}>{k === "js" ? "JavaScript" : k === "py" ? "Python" : "curl"}</button>
@@ -59,7 +59,7 @@ function Developers() {
             </div>
             <Code>{samples[tab]}</Code>
           </div>
-          <div className="glass rounded-2xl p-6">
+          <div className="glass rounded-2xl p-6 min-w-0">
             <h3 className="font-semibold mb-3">{L("Sample response", "নমুনা উত্তর")}</h3>
             <Code>{SAMPLE}</Code>
             <ul className="mt-4 text-sm text-muted-foreground space-y-1 list-disc pl-5">
@@ -100,7 +100,7 @@ function Sandbox() {
     <div className="glass rounded-2xl p-6 space-y-4">
       <p className="text-sm text-muted-foreground">{L(`Uses the public test key `, `পাবলিক টেস্ট কী ব্যবহার করে `)}<code>{SANDBOX_KEY}</code>{L(` (shared limit: ${SANDBOX_LIMIT_PER_HOUR} per hour).`, ` (যৌথ সীমা: ঘণ্টায় ${SANDBOX_LIMIT_PER_HOUR})।`)}</p>
       <div className="flex flex-wrap gap-3 items-center">
-        <input type="file" accept="video/*" aria-label={L("Choose a video", "ভিডিও বাছুন")} onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-sm" />
+        <input type="file" accept="video/*" className="max-w-full text-sm" aria-label={L("Choose a video", "ভিডিও বাছুন")} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
         <button onClick={run} disabled={!file || busy} className="rounded-md bg-cyan text-[color:var(--bg-deep)] px-4 py-2 text-sm font-semibold disabled:opacity-50 inline-flex items-center gap-2">
           {busy && <Loader2 className="h-4 w-4 animate-spin" />} {L("Send request", "অনুরোধ পাঠান")}
         </button>
