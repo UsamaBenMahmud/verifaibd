@@ -200,18 +200,6 @@ export function DetectionResults({ result, onPdf }: { result: AnalysisResult; on
         >
           <FileText className="h-4 w-4" /> 📄 Download PDF Report
         </button>
-        <Link
-          to="/community"
-          className="flex-1 inline-flex items-center justify-center gap-2 rounded-md border border-cyan/40 text-cyan px-5 py-3 text-sm font-semibold min-h-[44px] hover:bg-cyan/10 transition"
-        >
-          <Megaphone className="h-4 w-4" /> 📢 Submit to Community
-        </Link>
-        <Link
-          to="/laws"
-          className="flex-1 inline-flex items-center justify-center gap-2 rounded-md border border-cyan/40 text-cyan px-5 py-3 text-sm font-semibold min-h-[44px] hover:bg-cyan/10 transition"
-        >
-          <Scale className="h-4 w-4" /> ⚖️ View Legal Options
-        </Link>
       </div>
     </div>
   );
