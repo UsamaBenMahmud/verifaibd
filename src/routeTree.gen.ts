@@ -9,29 +9,29 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as DetectRouteImport } from './routes/detect'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ApiHfHealthcheckRouteImport } from './routes/api/hf-healthcheck'
+import { Route as DetectRouteImport } from './routes/detect'
 import { Route as ApiAnalyzeImageRouteImport } from './routes/api/analyze-image'
+import { Route as ApiHfHealthcheckRouteImport } from './routes/api/hf-healthcheck'
 
-const DetectRoute = DetectRouteImport.update({
-  id: '/detect',
-  path: '/detect',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiHfHealthcheckRoute = ApiHfHealthcheckRouteImport.update({
-  id: '/api/hf-healthcheck',
-  path: '/api/hf-healthcheck',
+const DetectRoute = DetectRouteImport.update({
+  id: '/detect',
+  path: '/detect',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAnalyzeImageRoute = ApiAnalyzeImageRouteImport.update({
   id: '/api/analyze-image',
   path: '/api/analyze-image',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHfHealthcheckRoute = ApiHfHealthcheckRouteImport.update({
+  id: '/api/hf-healthcheck',
+  path: '/api/hf-healthcheck',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -60,11 +60,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to: '/' | '/detect' | '/api/analyze-image' | '/api/hf-healthcheck'
   id:
-    | '__root__'
-    | '/'
-    | '/detect'
-    | '/api/analyze-image'
-    | '/api/hf-healthcheck'
+    '__root__' | '/' | '/detect' | '/api/analyze-image' | '/api/hf-healthcheck'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -76,13 +72,6 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/detect': {
-      id: '/detect'
-      path: '/detect'
-      fullPath: '/detect'
-      preLoaderRoute: typeof DetectRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/': {
       id: '/'
       path: '/'
@@ -90,11 +79,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/hf-healthcheck': {
-      id: '/api/hf-healthcheck'
-      path: '/api/hf-healthcheck'
-      fullPath: '/api/hf-healthcheck'
-      preLoaderRoute: typeof ApiHfHealthcheckRouteImport
+    '/detect': {
+      id: '/detect'
+      path: '/detect'
+      fullPath: '/detect'
+      preLoaderRoute: typeof DetectRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/analyze-image': {
@@ -102,6 +91,13 @@ declare module '@tanstack/react-router' {
       path: '/api/analyze-image'
       fullPath: '/api/analyze-image'
       preLoaderRoute: typeof ApiAnalyzeImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/hf-healthcheck': {
+      id: '/api/hf-healthcheck'
+      path: '/api/hf-healthcheck'
+      fullPath: '/api/hf-healthcheck'
+      preLoaderRoute: typeof ApiHfHealthcheckRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
