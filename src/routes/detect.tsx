@@ -212,10 +212,6 @@ function DetectPage() {
         </div>
       </div>
 
-          </div>
-          <button onClick={() => setHfHealth(null)} className="opacity-60 hover:opacity-100"><X className="h-3.5 w-3.5" /></button>
-        </div>
-      )}
 
 
 
