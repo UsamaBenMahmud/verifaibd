@@ -50,7 +50,7 @@ function Developers() {
     <div>
       <PageHeader eyebrow={L("Developers", "ডেভেলপার")} title="POST /v1/verify" intro={L("Send a video, get a verdict, score and a signed receipt. The media is deleted after analysis.", "ভিডিও পাঠান, ফলাফল, স্কোর ও স্বাক্ষরিত রসিদ পান। বিশ্লেষণের পর মিডিয়া মুছে ফেলা হয়।")} />
       <Section title={L("Quick start", "দ্রুত শুরু")}>
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
           <div className="glass rounded-2xl p-6 min-w-0">
             <div role="tablist" className="flex gap-2 mb-3">
               {(["curl", "js", "py"] as const).map((k) => (
