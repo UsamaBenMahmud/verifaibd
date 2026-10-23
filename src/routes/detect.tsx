@@ -1,43 +1,41 @@
-import { createFileRoute, useSearch, Link } from "@tanstack/react-router";
+import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Upload, Link2, Camera, X, RotateCw, Activity, CheckCircle2, AlertTriangle, ExternalLink } from "lucide-react";
+import { Upload, Link2, X, RotateCw } from "lucide-react";
 import { toast } from "sonner";
 import { useLang, t } from "@/lib/i18n";
 import { analyze, isValidUrl, MAX_BYTES, ACCEPT, rehydrateFromDb, type AnalysisResult, type AnalyzeInput } from "@/lib/detectApi";
-import { pushHistory } from "@/lib/localStore";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { CameraRecorder } from "@/components/detect/CameraRecorder";
 import { generateAnalysisPDF } from "@/lib/generatePdf";
 import { DetectionResults } from "@/components/detect/DetectionResults";
-import { ModeTabs, type DetectMode } from "@/components/detect/ModeTabs";
-import { ImageDetectPanel } from "@/components/detect/ImageDetectPanel";
 
-type HfHealth = { ok: boolean; status: string; code: number; message: string; fix?: string; user?: string | null };
 
 export const Route = createFileRoute("/detect")({
-  validateSearch: (s: Record<string, unknown>) => ({
+  validateSearch: (s: Record<string, unknown>): { url?: string; a?: string } => ({
     url: typeof s.url === "string" ? s.url : undefined,
     a: typeof s.a === "string" ? s.a : undefined,
   }),
   head: () => ({
     meta: [
-      { title: "Detect — VerifAI" },
-      { name: "description", content: "Upload a video or image and get an AI-authenticity verdict in seconds." },
-      { property: "og:title", content: "VerifAI — Analyze Video & Images" },
-      { property: "og:description", content: "Multi-agent deepfake & AI-image analysis with Bangla + English reasoning." },
+      { title: "Demo | VerifAI Deepfake Detection" },
+      { name: "description", content: "Try the VerifAI prototype: upload a video and get a Real/Fake verdict with a Bangla + English explanation." },
+      { property: "og:title", content: "Demo | VerifAI Deepfake Detection" },
+      { property: "og:description", content: "Try the VerifAI prototype: upload a video and get a Real/Fake verdict with a Bangla + English explanation." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: DetectPage,
 });
 
 type Stage = "idle" | "analyzing" | "results" | "wakingUp" | "authError";
+const mode = "video" as const;
 
 const STEPS = [
   { en: "📤 Uploading video...", bn: "📤 ভিডিও আপলোড হচ্ছে...", pct: 15 },
-  { en: "🔬 Vision Agent — Extracting frames...", bn: "🔬 ভিশন এজেন্ট — ফ্রেম এক্সট্রাকশন...", pct: 35 },
-  { en: "🧠 Model Agent — Running EfficientNet-B2...", bn: "🧠 মডেল এজেন্ট — EfficientNet-B2 চলছে...", pct: 60 },
-  { en: "🕸️ Knowledge Agent — Cross-checking patterns...", bn: "🕸️ জ্ঞান এজেন্ট — প্যাটার্ন যাচাই...", pct: 80 },
-  { en: "🤖 Reasoning Agent — Generating explanation...", bn: "🤖 যুক্তি এজেন্ট — ব্যাখ্যা তৈরি হচ্ছে...", pct: 95 },
+  { en: "🔬 Extracting frames...", bn: "🔬 ফ্রেম এক্সট্রাকশন...", pct: 35 },
+  { en: "🧠 Running detection model...", bn: "🧠 ডিটেকশন মডেল চলছে...", pct: 60 },
+  { en: "📊 Scoring frames...", bn: "📊 ফ্রেম স্কোরিং...", pct: 80 },
+  { en: "💬 Generating explanation (Gemini)...", bn: "💬 ব্যাখ্যা তৈরি হচ্ছে (Gemini)...", pct: 95 },
   { en: "✅ Analysis complete", bn: "✅ বিশ্লেষণ সম্পন্ন", pct: 100 },
 ];
 
@@ -52,33 +50,10 @@ function DetectPage() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [prefillUrl, setPrefillUrl] = useState<string | null>(null);
-  const [inputTab, setInputTab] = useState<"upload" | "url" | "camera">("upload");
-  const [mode, setMode] = useState<DetectMode>("video");
-  const [handoffImage, setHandoffImage] = useState<File | null>(null);
+  const [inputTab, setInputTab] = useState<"upload" | "url">("upload");
   const [urlVal, setUrlVal] = useState("");
   const [urlBusy, setUrlBusy] = useState(false);
-  const [showCamera, setShowCamera] = useState(false);
-  const [authFix, setAuthFix] = useState<string | null>(null);
-  const [hfHealth, setHfHealth] = useState<HfHealth | null>(null);
-  const [hfTesting, setHfTesting] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
-
-  const testHfConnection = async () => {
-    setHfTesting(true);
-    try {
-      const r = await fetch("/api/hf-healthcheck");
-      const j = (await r.json()) as HfHealth;
-      setHfHealth(j);
-      if (j.ok) toast.success(`HF connection OK${j.user ? ` (${j.user})` : ""}`);
-      else toast.error(j.message || "HF connection failed");
-    } catch (e: any) {
-      const msg = e?.message || "Healthcheck request failed";
-      setHfHealth({ ok: false, status: "network_error", code: 0, message: msg, fix: "Check your network and try again." });
-      toast.error(msg);
-    } finally {
-      setHfTesting(false);
-    }
-  };
 
   useEffect(() => {
     const fromParam = search?.url;
@@ -136,27 +111,14 @@ function DetectPage() {
       await new Promise((r) => setTimeout(r, 300));
       setResult(res);
       setStage("results");
-      try {
-        pushHistory({
-          id: `VAI-${Date.now()}`,
-          ts: Date.now(),
-          score: res.score,
-          verdict_en: res.riskFactors[0]?.titleEn || `Trust ${res.score}/100`,
-          verdict_bn: res.riskFactors[0]?.titleBn || `ট্রাস্ট ${res.score}/১০০`,
-          filename: input.kind === "video" ? input.file.name : null,
-          url: null,
-        });
-      } catch {
-        /* ignore */
-      }
       toast.success("Analysis complete");
     } catch (e: any) {
       const isAuth = e?.name === "HfAuthError" || e?.isAuthError;
       const isSleeping = e?.name === "HfSleepingError" || e?.isSleeping;
       if (isAuth) {
-        setAuthFix(e?.fix || "Update HF_API_TOKEN to a valid hf_… token and retry.");
+        
         setError(e?.message || "Hugging Face authentication failed.");
-        toast.error("Hugging Face authentication failed");
+        toast.error("Model temporarily unavailable");
         setStage("authError");
       } else {
         const msg = isSleeping
@@ -176,12 +138,6 @@ function DetectPage() {
 
   const handleFile = async (f: File) => {
     setError(null);
-    if (f.type.startsWith("image/")) {
-      toast.info(t("Image detected — switching to Image mode", "ছবি শনাক্ত হয়েছে — ইমেজ মোডে যাচ্ছে", lang));
-      setHandoffImage(f);
-      setMode("image");
-      return;
-    }
     if (f.size > MAX_BYTES) {
       const m = "File too large. Max 200MB.";
       setError(m);
@@ -245,65 +201,30 @@ function DetectPage() {
       <div className="flex items-end justify-between flex-wrap gap-3 mb-8">
         <div>
           <h1 className="font-display text-3xl sm:text-4xl font-bold">
-            {mode === "image" ? t("Analyze Image", "ছবি বিশ্লেষণ", lang) : t("Analyze Video", "ভিডিও বিশ্লেষণ", lang)}
+            {t("Analyze Video", "ভিডিও বিশ্লেষণ", lang)}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {mode === "image"
-              ? t("Upload a photo to verify if it's AI-generated or real.", "ছবিটি AI দিয়ে তৈরি নাকি আসল তা যাচাই করতে আপলোড করুন।", lang)
-              : t("Upload a video to run the deepfake detection pipeline.", "ডিপফেক যাচাই পাইপলাইন চালাতে ভিডিও আপলোড করুন।", lang)}
+            {t("Upload a video to run the deepfake detection pipeline.", "ডিপফেক যাচাই পাইপলাইন চালাতে ভিডিও আপলোড করুন।", lang)}
+          </p>
+          <p className="mt-3 inline-block rounded-md border border-cyan/30 bg-cyan/5 px-3 py-1.5 text-xs text-cyan">
+            {t("Prototype demo: runs our currently deployed model. The research model from our paper is on Kaggle.", "প্রোটোটাইপ ডেমো: আমাদের বর্তমানে চালু মডেল ব্যবহার করে। গবেষণাপত্রের মডেলটি Kaggle-এ আছে।", lang)}
           </p>
         </div>
-        {mode === "video" && (
-          <button
-            onClick={testHfConnection}
-            disabled={hfTesting}
-            className="inline-flex items-center gap-2 rounded-md border border-cyan/40 px-3 py-2 text-xs font-mono text-cyan hover:bg-cyan/10 disabled:opacity-50"
-            title="Verify HF_API_TOKEN against Hugging Face"
-          >
-            <Activity className={`h-3.5 w-3.5 ${hfTesting ? "animate-pulse" : ""}`} />
-            {hfTesting ? "Testing…" : "Test HF Connection"}
-          </button>
-        )}
       </div>
 
-      {hfHealth && (
-        <div className={`mb-4 rounded-lg p-3 text-sm flex items-start gap-2 border ${hfHealth.ok ? "border-safe/40 bg-safe/5 text-safe" : "border-warning/40 bg-warning/5 text-warning"}`}>
-          {hfHealth.ok ? <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" /> : <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />}
-          <div className="flex-1 min-w-0">
-            <div className="font-semibold">{hfHealth.ok ? "Hugging Face: connected" : "Hugging Face: " + hfHealth.status}</div>
-            <div className="text-xs opacity-90 mt-0.5">{hfHealth.message}</div>
-            {!hfHealth.ok && hfHealth.fix && (
-              <div className="text-xs opacity-80 mt-1"><span className="font-semibold">Fix:</span> {hfHealth.fix}</div>
-            )}
-          </div>
-          <button onClick={() => setHfHealth(null)} className="opacity-60 hover:opacity-100"><X className="h-3.5 w-3.5" /></button>
-        </div>
-      )}
 
-      {stage === "idle" && <ModeTabs mode={mode} onChange={setMode} />}
 
-      {mode === "image" && (
-        <ImageDetectPanel
-          initialFile={handoffImage}
-          onInitialConsumed={() => setHandoffImage(null)}
-          onVideoFile={(f) => {
-            setMode("video");
-            handleFile(f);
-          }}
-        />
-      )}
 
       {mode === "video" && stage === "idle" && (
         <div className="glass rounded-2xl p-6 sm:p-8 relative">
-          <div className="absolute top-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-safe/15 border border-safe/40 px-2.5 py-1 text-[10px] font-mono uppercase tracking-widest text-safe">
-            <span className="h-1.5 w-1.5 rounded-full bg-safe animate-pulse-dot" /> Live AI · Quad-Dataset EfficientNet-B2 · HuggingFace
+          <div className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-cyan/10 border border-cyan/40 px-2.5 py-1 text-[10px] font-mono uppercase tracking-widest text-cyan">
+            <span className="h-1.5 w-1.5 rounded-full bg-cyan" /> Prototype · Live model
           </div>
 
           <Tabs value={inputTab} onValueChange={(v) => setInputTab(v as any)}>
-            <TabsList className="grid grid-cols-3 w-full max-w-md mb-4">
+            <TabsList className="grid grid-cols-2 w-full max-w-md mb-4">
               <TabsTrigger value="upload"><Upload className="h-3.5 w-3.5 mr-1.5" />Upload</TabsTrigger>
               <TabsTrigger value="url"><Link2 className="h-3.5 w-3.5 mr-1.5" />URL</TabsTrigger>
-              <TabsTrigger value="camera"><Camera className="h-3.5 w-3.5 mr-1.5" />Camera</TabsTrigger>
             </TabsList>
 
             <TabsContent value="upload">
@@ -340,16 +261,6 @@ function DetectPage() {
               </div>
             </TabsContent>
 
-            <TabsContent value="camera">
-              <div className="border-2 border-dashed border-cyan/40 rounded-xl p-10 text-center">
-                <Camera className="h-12 w-12 text-cyan mx-auto mb-4" />
-                <p className="font-display text-xl">Record from your camera</p>
-                <p className="mt-2 text-sm text-muted-foreground">Front/back toggle · records up to 6s of video, then runs deepfake detection.</p>
-                <button onClick={() => setShowCamera(true)} className="mt-5 inline-flex items-center gap-2 rounded-md bg-cyan text-[color:var(--bg-deep)] px-4 py-2 text-sm font-bold glow-cyan">
-                  <Camera className="h-4 w-4" /> Open Camera
-                </button>
-              </div>
-            </TabsContent>
           </Tabs>
 
           {error && (
@@ -376,7 +287,6 @@ function DetectPage() {
             🔒 {t("Your upload is encrypted and auto-deleted in 24 hours.", "আপনার আপলোড এনক্রিপ্টেড এবং ২৪ ঘণ্টায় স্বয়ংক্রিয়ভাবে মুছে যাবে।", lang)}
           </p>
 
-          {showCamera && <CameraRecorder onClose={() => setShowCamera(false)} onRecorded={(file) => { setShowCamera(false); handleFile(file); }} />}
         </div>
       )}
 
@@ -396,51 +306,12 @@ function DetectPage() {
       )}
 
       {mode === "video" && stage === "authError" && (
-        <div className="glass rounded-2xl p-8" style={{ borderLeft: "4px solid #FFB800" }}>
-          <div className="flex items-start gap-4">
-            <AlertTriangle className="h-8 w-8 text-warning shrink-0 mt-0.5" />
-            <div className="flex-1 min-w-0">
-              <h2 className="font-display text-2xl">Hugging Face authentication failed</h2>
-              <p className="mt-2 text-sm text-muted-foreground">{error || "The HF_API_TOKEN was rejected by Hugging Face."}</p>
-
-              <ol className="mt-5 space-y-3 text-sm">
-                <li className="flex gap-3">
-                  <span className="h-6 w-6 rounded-full bg-cyan/15 text-cyan font-mono text-xs flex items-center justify-center shrink-0">1</span>
-                  <div>Open <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noreferrer" className="text-cyan underline inline-flex items-center gap-1">Hugging Face → Settings → Access Tokens <ExternalLink className="h-3 w-3" /></a></div>
-                </li>
-                <li className="flex gap-3">
-                  <span className="h-6 w-6 rounded-full bg-cyan/15 text-cyan font-mono text-xs flex items-center justify-center shrink-0">2</span>
-                  <div>Create a new token (role <span className="font-mono">Read</span>, with "Make calls to Inference Providers" enabled). Copy the value — it starts with <code className="font-mono text-xs bg-muted px-1 rounded">hf_</code>.</div>
-                </li>
-                <li className="flex gap-3">
-                  <span className="h-6 w-6 rounded-full bg-cyan/15 text-cyan font-mono text-xs flex items-center justify-center shrink-0">3</span>
-                  <div>Update the <code className="font-mono text-xs bg-muted px-1 rounded">HF_API_TOKEN</code> secret with that value (no <span className="font-mono">Bearer</span>, no URL, no spaces).</div>
-                </li>
-                <li className="flex gap-3">
-                  <span className="h-6 w-6 rounded-full bg-cyan/15 text-cyan font-mono text-xs flex items-center justify-center shrink-0">4</span>
-                  <div>Click <span className="font-semibold">Test HF Connection</span> below — once it shows green, retry the upload.</div>
-                </li>
-              </ol>
-
-              {authFix && (
-                <div className="mt-4 rounded-md border border-warning/30 bg-warning/5 p-3 text-xs text-muted-foreground">
-                  <span className="font-semibold text-warning">Server says:</span> {authFix}
-                </div>
-              )}
-
-              <div className="mt-6 flex flex-wrap gap-2">
-                <button onClick={testHfConnection} disabled={hfTesting} className="inline-flex items-center gap-2 rounded-md bg-cyan text-[color:var(--bg-deep)] px-4 py-2 text-sm font-bold glow-cyan disabled:opacity-50">
-                  <Activity className={`h-4 w-4 ${hfTesting ? "animate-pulse" : ""}`} /> {hfTesting ? "Testing…" : "Test HF Connection"}
-                </button>
-                <Link to="/hf-status" className="inline-flex items-center gap-2 rounded-md border border-cyan/40 px-4 py-2 text-sm text-cyan hover:bg-cyan/10">
-                  Open admin status page
-                </Link>
-                <button onClick={reset} className="inline-flex items-center gap-2 rounded-md border border-[color:var(--border)] px-4 py-2 text-sm hover:bg-muted">
-                  <RotateCw className="h-4 w-4" /> Start over
-                </button>
-              </div>
-            </div>
-          </div>
+        <div className="glass rounded-2xl p-8 text-center">
+          <h2 className="font-display text-2xl">{t("The model is temporarily unavailable", "মডেলটি সাময়িকভাবে অনুপলব্ধ", lang)}</h2>
+          <p className="mt-2 text-sm text-muted-foreground">{t("Please try again in a few minutes.", "কয়েক মিনিট পরে আবার চেষ্টা করুন।", lang)}</p>
+          <button onClick={reset} className="mt-6 inline-flex items-center gap-2 rounded-md bg-cyan text-[color:var(--bg-deep)] px-4 py-2 text-sm font-bold">
+            <RotateCw className="h-4 w-4" /> {t("Start over", "আবার শুরু করুন", lang)}
+          </button>
         </div>
       )}
 

@@ -1,8 +1,7 @@
 // Clean /detect results — verdict banner, confidence bars, raw HF JSON,
 // live Gemini explanation, action buttons. Every value comes from parseHfShape().
 import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { AlertTriangle, CheckCircle2, AlertCircle, FileText, Megaphone, Scale, Copy, Bot, Sparkles } from "lucide-react";
+import { AlertTriangle, CheckCircle2, AlertCircle, FileText, Copy, Bot, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import type { AnalysisResult } from "@/lib/detectApi";
@@ -200,18 +199,6 @@ export function DetectionResults({ result, onPdf }: { result: AnalysisResult; on
         >
           <FileText className="h-4 w-4" /> 📄 Download PDF Report
         </button>
-        <Link
-          to="/community"
-          className="flex-1 inline-flex items-center justify-center gap-2 rounded-md border border-cyan/40 text-cyan px-5 py-3 text-sm font-semibold min-h-[44px] hover:bg-cyan/10 transition"
-        >
-          <Megaphone className="h-4 w-4" /> 📢 Submit to Community
-        </Link>
-        <Link
-          to="/laws"
-          className="flex-1 inline-flex items-center justify-center gap-2 rounded-md border border-cyan/40 text-cyan px-5 py-3 text-sm font-semibold min-h-[44px] hover:bg-cyan/10 transition"
-        >
-          <Scale className="h-4 w-4" /> ⚖️ View Legal Options
-        </Link>
       </div>
     </div>
   );

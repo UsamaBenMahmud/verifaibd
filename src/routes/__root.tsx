@@ -6,17 +6,13 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect } from "react";
 import { Toaster } from "sonner";
 import appCss from "../styles.css?url";
 import { Navbar } from "@/components/nav/Navbar";
 import { Footer } from "@/components/nav/Footer";
 import { LanguageProvider } from "@/lib/i18n";
-import { supabase } from "@/integrations/supabase/client";
-import { DemoBanner } from "@/components/brand/DemoBanner";
-import { ShortcutsHelp } from "@/components/brand/ShortcutsHelp";
-import { FloatingChatBot } from "@/components/chat/FloatingChatBot";
 
 function NotFoundComponent() {
   return (
@@ -36,7 +32,7 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   return (
@@ -70,25 +66,25 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "VerifAI — Detect Deepfakes in 6 Seconds" },
+      { title: "VerifAI | Deepfake Detection" },
       {
         name: "description",
         content:
-          "Bangladesh's first AI-native deepfake detection. Bangla-first trust infrastructure for journalists, fact-checkers, and citizens.",
+          "A compact deepfake detector distilled from four expert teachers, with explanations in Bangla and English.",
       },
-      { property: "og:title", content: "VerifAI — Detect Deepfakes in 6 Seconds" },
+      { property: "og:title", content: "VerifAI | Deepfake Detection" },
       {
         property: "og:description",
         content:
-          "Bangladesh's first AI-native deepfake detection. Bangla-first trust infrastructure for journalists, fact-checkers, and citizens.",
+          "A compact deepfake detector distilled from four expert teachers, with explanations in Bangla and English.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "VerifAI — Detect Deepfakes in 6 Seconds" },
+      { name: "twitter:title", content: "VerifAI | Deepfake Detection" },
       {
         name: "twitter:description",
         content:
-          "Bangladesh's first AI-native deepfake detection. Bangla-first trust infrastructure for journalists, fact-checkers, and citizens.",
+          "A compact deepfake detector distilled from four expert teachers, with explanations in Bangla and English.",
       },
     ],
     links: [
@@ -109,7 +105,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark scroll-smooth">
       <head>
         <HeadContent />
       </head>
@@ -123,28 +119,15 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const router = useRouter();
-  useEffect(() => {
-    const { data: sub } = supabase.auth.onAuthStateChange(() => {
-      window.setTimeout(() => {
-        void router.invalidate();
-        void queryClient.invalidateQueries();
-      }, 0);
-    });
-    return () => sub.subscription.unsubscribe();
-  }, [router, queryClient]);
   return (
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>
         <div className="relative min-h-screen flex flex-col">
-          <DemoBanner />
           <Navbar />
           <main className="flex-1">
             <Outlet />
           </main>
           <Footer />
-          <ShortcutsHelp />
-          <FloatingChatBot />
         </div>
         <Toaster theme="dark" position="bottom-right" richColors />
       </LanguageProvider>

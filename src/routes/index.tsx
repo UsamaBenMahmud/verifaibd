@@ -1,375 +1,221 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { ArrowRight, Brain, Upload as UploadIcon, Languages, Newspaper, Search, Users, Shield, FileText, Bot, Activity } from "lucide-react";
-import { useServerFn } from "@tanstack/react-start";
+import { ArrowRight, ShieldAlert, MessageSquareWarning, Scale } from "lucide-react";
 import { GridBackground } from "@/components/brand/GridBackground";
-import { LiveStatsBar } from "@/components/brand/LiveStatsBar";
+import { KaggleButton } from "@/components/nav/KaggleButton";
+import { useLang, t, useT } from "@/lib/i18n";
 
-import { useLang, t } from "@/lib/i18n";
-import { bumpAndGetLiveStats } from "@/lib/localStore";
-import { useCountUp } from "@/lib/useCountUp";
-import { NewsCards } from "@/components/home/NewsCards";
-import { AiStack } from "@/components/home/AiStack";
-import { NewsTicker } from "@/components/home/NewsTicker";
-import { LiveActivity } from "@/components/home/LiveActivity";
-import { DemoWidget } from "@/components/home/DemoWidget";
-import { FutureRoadmap } from "@/components/home/FutureRoadmap";
-import { DatasetShowcase } from "@/components/home/DatasetShowcase";
-import { BeyondDetection } from "@/components/home/BeyondDetection";
-import { getRecentDeepfakes, type RecentDeepfake } from "@/lib/recentDeepfakes.functions";
+const TITLE = "VerifAI | Deepfake Detection";
+const DESC =
+  "A compact deepfake detector distilled from four expert teachers across frame, video, and audio signals, with explanations in Bangla and English.";
 
 export const Route = createFileRoute("/")({
-  head: () => ({ meta: [
-    { title: "VerifAI — Detect Deepfakes in Seconds" },
-    { name: "description", content: "Bangladesh's first AI-native deepfake detection. Quad-Dataset EfficientNet-B2 model + Gemini explainer in Bangla and English." },
-    { property: "og:title", content: "VerifAI — Bangla-First Deepfake Detection" },
-    { property: "og:description", content: "Quad-dataset EfficientNet-B2 deepfake detection for journalists, fact-checkers, and users." },
-  ]}),
+  head: () => ({
+    meta: [
+      { title: TITLE },
+      { name: "description", content: DESC },
+      { property: "og:title", content: TITLE },
+      { property: "og:description", content: DESC },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: TITLE },
+      { name: "twitter:description", content: DESC },
+    ],
+  }),
   component: Home,
 });
 
-function ScanReticle() {
+const AUC = [
+  { name: "LAV-DF", v: 99.94 },
+  { name: "DiffusionFace", v: 99.88 },
+  { name: "DFDC", v: 96.87 },
+  { name: "FaceForensics++", v: 68.97 },
+];
+
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <div className="relative mx-auto h-72 w-72 sm:h-80 sm:w-80">
-      <div className="absolute inset-0 rounded-full border border-cyan/30" />
-      <div className="absolute inset-6 rounded-full border border-cyan/20" />
-      <div className="absolute inset-12 rounded-full border-2 border-cyan/60 glow-cyan" />
-      <svg viewBox="0 0 200 200" className="absolute inset-0 m-auto h-40 w-40 text-cyan/80">
-        <path d="M100 50 C 70 50, 55 75, 55 110 C 55 145, 75 170, 100 170 C 125 170, 145 145, 145 110 C 145 75, 130 50, 100 50 Z" fill="none" stroke="currentColor" strokeWidth="1.5" />
-        <circle cx="80" cy="100" r="3" fill="currentColor" />
-        <circle cx="120" cy="100" r="3" fill="currentColor" />
-        <path d="M85 135 Q100 145 115 135" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      </svg>
-      {/* detection boxes */}
-      <div className="absolute left-[28%] top-[42%] h-6 w-10 border-2 border-danger animate-pulse-dot" style={{ animationDuration: "1.2s" }} />
-      <div className="absolute left-[56%] top-[42%] h-6 w-10 border-2 border-danger animate-pulse-dot" style={{ animationDuration: "1.4s" }} />
-      <div className="absolute left-[36%] top-[62%] h-7 w-16 border-2 border-warning animate-pulse-dot" />
-      {/* scan line */}
-      <div className="absolute left-6 right-6 top-6 h-px bg-gradient-to-r from-transparent via-cyan to-transparent animate-scan glow-cyan" />
-    </div>
+    <section id={id} className="scroll-mt-20 mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-20">
+      <h2 className="font-display text-3xl sm:text-4xl font-bold max-w-3xl">{title}</h2>
+      <div className="mt-8">{children}</div>
+    </section>
   );
 }
 
 function Home() {
   const { lang } = useLang();
+  const tr = useT();
+  const L = (en: string, bn: string) => t(en, bn, lang);
+
   return (
-    <>
+    <div>
       {/* HERO */}
-      <section className="relative overflow-hidden">
+      <section id="overview" className="relative overflow-hidden scroll-mt-20">
         <GridBackground />
-        <div className="absolute -top-40 left-1/2 -translate-x-1/2 h-[600px] w-[900px] rounded-full bg-cyan/10 blur-3xl" />
-        <div className="relative mx-auto max-w-7xl px-6 pt-16 pb-20 grid lg:grid-cols-2 gap-12 items-center">
-          <div>
-            <div className="group inline-flex items-center gap-2 rounded-full border border-cyan/40 px-4 py-2 text-[13px] font-mono uppercase tracking-widest text-cyan" style={{ background: "linear-gradient(135deg, rgba(123,47,255,0.2), rgba(0,229,255,0.2))" }}>
-              <span className="inline-block transition-transform group-hover:rotate-[5deg]">🏆</span>
-              <span>The Infinity AI BuildFest 2026 · Track 5: InfoTech · Bangladesh</span>
-            </div>
-            <h1 className="mt-6 font-display font-bold text-5xl sm:text-6xl lg:text-7xl leading-[1.05] tracking-tight">
-              Detect Deepfakes<br /><span className="text-cyan text-glow-cyan">in Seconds</span>
-            </h1>
-            <p className="mt-5 text-2xl sm:text-3xl text-cyan/90 font-bangla">সেকেন্ডেই ডিপফেক শনাক্ত করুন</p>
-            <p className="mt-6 text-base text-muted-foreground max-w-xl leading-relaxed">
-              Bangladesh's first AI-native deepfake detection platform. Built for journalists, fact-checkers, and users.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/detect" className="inline-flex items-center gap-2 rounded-md bg-cyan px-5 py-3 text-sm font-semibold text-[color:var(--bg-deep)] glow-cyan hover:glow-cyan-strong transition">
-                Analyze a Video <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link to="/dashboard" className="inline-flex items-center gap-2 rounded-md border border-cyan/40 px-5 py-3 text-sm text-cyan hover:bg-cyan/10 transition">
-                View Live Demo
-              </Link>
-            </div>
-            <LiveStatsBar />
+        <div className="relative mx-auto max-w-6xl px-4 sm:px-6 pt-20 pb-16 sm:pt-28 sm:pb-24">
+          <span className="inline-flex flex-wrap items-center gap-2 rounded-full border border-cyan/40 bg-cyan/5 px-3 py-1 text-xs font-mono text-cyan">
+            International AI Builders Congress <span className="opacity-60">·</span> CivicSphere AI · TrustID
+          </span>
+          <h1 className="mt-6 font-display text-4xl sm:text-6xl font-bold leading-tight max-w-4xl">
+            {L("Verify the media. Protect the identity.", "মিডিয়া যাচাই করুন। পরিচয় রক্ষা করুন।")}
+          </h1>
+          <p className="mt-6 text-lg text-muted-foreground max-w-2xl">
+            {L(
+              "VerifAI is a compact deepfake detector distilled from four expert teachers across frame, video, and audio signals, with explanations in Bangla and English.",
+              "VerifAI একটি কমপ্যাক্ট ডিপফেক ডিটেক্টর, যা ফ্রেম, ভিডিও ও অডিও সংকেতের চারটি বিশেষজ্ঞ শিক্ষক মডেল থেকে ডিস্টিল করা, এবং বাংলা ও ইংরেজিতে ব্যাখ্যা দেয়।",
+            )}
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link to="/detect" className="inline-flex items-center gap-2 rounded-md bg-cyan text-[color:var(--bg-deep)] px-5 py-2.5 text-sm font-semibold min-h-[44px]">
+              {tr("cta.demo")} <ArrowRight className="h-4 w-4" />
+            </Link>
+            <KaggleButton variant="outline" className="min-h-[44px]" />
           </div>
-          <div className="relative"><ScanReticle /></div>
         </div>
-      </section>
-
-      {/* REAL-TIME NEWS TICKER (NewsAPI) */}
-      <NewsTicker />
-
-      {/* TRY AI DETECTION DEMO */}
-      <DemoWidget />
-
-      {/* STATS */}
-      <section className="mx-auto max-w-7xl px-6 py-16">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <StatCard icon="🎯" n="95%" l="Detection Accuracy" />
-          <StatCard icon="⚡" n="~6–60s" l="Average Analysis" tip="6s warm / ~60s first request (free tier cold start)" />
-          <div className="glass rounded-xl p-6 text-center hover:border-cyan/40 transition">
-            <div className="text-2xl mb-2">💰</div>
-            <div className="font-display text-xl font-bold text-cyan text-glow-cyan leading-tight">🇧🇩 ~৳0.50</div>
-            <div className="text-[10px] text-muted-foreground">subsidized for public interest</div>
-            <div className="font-display text-xl font-bold text-cyan text-glow-cyan leading-tight mt-1">🌍 ~$0.004</div>
-            <div className="text-[10px] text-muted-foreground">commercial API at scale</div>
-            <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">Per Scan Cost</div>
-          </div>
-          <StatCard icon="🌐" n="BN+EN" l="Native Languages" />
-        </div>
-        <p className="mt-3 text-center text-[11px] text-muted-foreground font-mono">&nbsp;Cost covers HuggingFace inference + Gemini explanation. Free for citizens. Organizational API pricing on request.</p>
       </section>
 
       {/* PROBLEM */}
-      <section className="mx-auto max-w-7xl px-6 py-16">
-        <div className="text-center">
-          <span className="inline-block text-xs font-mono uppercase tracking-widest text-danger border border-danger/40 rounded px-3 py-1">The Problem</span>
-          <h2 className="mt-4 font-display text-3xl sm:text-4xl font-bold">Bangla deepfakes spread faster than fact-checkers can debunk them</h2>
-          <p className="mt-2 text-cyan/90 font-bangla text-lg">বাংলা ডিপফেক ছড়িয়ে পড়ে — সত্য যাচাই হওয়ার আগেই</p>
-        </div>
-        <div className="mt-8 grid md:grid-cols-3 gap-4">
+      <Section id="problem" title={L("Deepfakes spread faster than they can be checked", "ডিপফেক যাচাইয়ের চেয়ে দ্রুত ছড়ায়")}>
+        <div className="grid gap-4 md:grid-cols-3">
           {[
-            { stat: "30s", h: "to fabricate a face", p: "Open-source GAN tools now generate convincing synthetic faces in under a minute, on a laptop." },
-            { stat: "3 days", h: "average debunk time", p: "Newsroom fact-checks lag behind the viral curve — by the time the correction lands, the damage is done." },
-            { stat: "0 tools", h: "built for Bangla", p: "Every major deepfake detector ships English-only. Bangladeshi journalists and users have no native option." },
+            { icon: ShieldAlert, en: "Fraud and impersonation", bn: "প্রতারণা ও ছদ্মবেশ", den: "Fake faces and voices are used to defeat identity checks and steal money.", dbn: "ভুয়া মুখ ও কণ্ঠ ব্যবহার করে পরিচয় যাচাই এড়ানো এবং অর্থ চুরি করা হয়।" },
+            { icon: MessageSquareWarning, en: "Misinformation", bn: "ভুল তথ্য", den: "Manipulated video travels through WhatsApp and Facebook before anyone can verify it, often in Bangla.", dbn: "বিকৃত ভিডিও যাচাইয়ের আগেই হোয়াটসঅ্যাপ ও ফেসবুকে ছড়িয়ে পড়ে, প্রায়ই বাংলায়।" },
+            { icon: Scale, en: "Eroding trust", bn: "আস্থার ক্ষয়", den: "Real media can be dismissed as fake, and fake media believed as real.", dbn: "আসল মিডিয়াকে ভুয়া বলে উড়িয়ে দেওয়া যায়, আর ভুয়াকে আসল বলে বিশ্বাস করা হয়।" },
           ].map((c) => (
-            <div key={c.h} className="glass rounded-xl p-6">
-              <div className="font-display text-4xl font-bold text-danger">{c.stat}</div>
-              <h3 className="mt-2 font-display font-semibold">{c.h}</h3>
-              <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{c.p}</p>
+            <div key={c.en} className="glass rounded-xl p-6">
+              <c.icon className="h-6 w-6 text-cyan" />
+              <h3 className="mt-4 font-display text-lg font-semibold">{L(c.en, c.bn)}</h3>
+              <p className="mt-2 text-sm text-muted-foreground">{L(c.den, c.dbn)}</p>
             </div>
           ))}
         </div>
-      </section>
+      </Section>
 
-      {/* HOW IT WORKS — honest 3-step pipeline */}
-      <section className="mx-auto max-w-7xl px-6 py-16">
-        <h2 className="font-display text-3xl sm:text-4xl font-bold text-center">How It Works</h2>
-        <p className="mt-2 text-center text-muted-foreground">Quad-Dataset EfficientNet-B2 deepfake detector + Gemini explainer. Bilingual output.</p>
-        <div className="mt-10 grid md:grid-cols-4 gap-4 relative">
+      {/* HOW */}
+      <Section id="how" title={L("Multi-teacher knowledge distillation", "মাল্টি-টিচার নলেজ ডিস্টিলেশন")}>
+        <p className="text-muted-foreground max-w-3xl">
+          {L(
+            "Four specialist teachers (two frame teachers, one video teacher, one audio teacher) are run once offline and their outputs are cached. A single compact EfficientNet-B2 student (17.9M parameters) is then trained from those cached outputs, so training is faster, cheaper, and reproducible.",
+            "চারটি বিশেষজ্ঞ শিক্ষক মডেল (দুটি ফ্রেম, একটি ভিডিও, একটি অডিও) একবার অফলাইনে চালিয়ে তাদের আউটপুট সংরক্ষণ করা হয়। এরপর সেই সংরক্ষিত আউটপুট থেকে একটি কমপ্যাক্ট EfficientNet-B2 স্টুডেন্ট মডেল (১৭.৯M প্যারামিটার) প্রশিক্ষণ দেওয়া হয়, ফলে প্রশিক্ষণ দ্রুত, সাশ্রয়ী ও পুনরুৎপাদনযোগ্য।",
+          )}
+        </p>
+        <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
           {[
-            { icon: UploadIcon, title: "Input", desc: "Video upload, URL, or live camera capture" },
-            { icon: Brain, title: "Quad-Dataset EfficientNet-B2", desc: "Multi-Dataset EfficientNet-B2 encoders with Laplacian HF feature extraction, trained on four datasets (FaceForensics++, Celeb-DF v2, DFDC, DFD by Google/Jigsaw), return frame-wise probabilities averaged to final verdict" },
-            { icon: Bot, title: "Gemini Explainer", desc: "LLM converts the score into bilingual verdict + risk factors" },
-            { icon: Languages, title: "Verdict", desc: "Trust score 0–100, confidence interval, Bangla + English explanation" },
-          ].map((step, i) => (
-            <div key={step.title} className="glass rounded-xl p-6 relative">
-              <div className="absolute -top-3 left-4 font-mono text-xs px-2 py-0.5 rounded bg-cyan text-[color:var(--bg-deep)] font-bold">0{i + 1}</div>
-              <step.icon className="h-7 w-7 text-cyan mb-3" />
-              <h3 className="font-display font-semibold">{step.title}</h3>
-              <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
-            </div>
+            L("Input media", "ইনপুট মিডিয়া"),
+            L("Frame / Video / Audio teachers (offline, run once)", "ফ্রেম / ভিডিও / অডিও শিক্ষক (অফলাইন, একবার)"),
+            L("Cached outputs", "সংরক্ষিত আউটপুট"),
+            L("Student model", "স্টুডেন্ট মডেল"),
+            L("Real / Fake + confidence", "আসল / ভুয়া + আস্থা"),
+            L("Bangla + English explanation", "বাংলা + ইংরেজি ব্যাখ্যা"),
+          ].map((s, i) => (
+            <li key={i} className="glass rounded-lg p-4 text-sm">
+              <span className="font-mono text-xs text-cyan">{String(i + 1).padStart(2, "0")}</span>
+              <div className="mt-1">{s}</div>
+            </li>
           ))}
-        </div>
-      </section>
+        </ol>
+        <p className="mt-6 text-sm text-muted-foreground">
+          {L(
+            "Trained on DFDC, DiffusionFace, FaceForensics++, and LAV-DF. Celeb-DF and WildDeepfake were held out as unseen test sets.",
+            "DFDC, DiffusionFace, FaceForensics++ ও LAV-DF-এ প্রশিক্ষিত। Celeb-DF ও WildDeepfake অদেখা টেস্ট সেট হিসেবে আলাদা রাখা হয়েছে।",
+          )}
+        </p>
+      </Section>
 
-
-      {/* WHO IT'S FOR */}
-      <section className="mx-auto max-w-7xl px-6 py-16">
-        <h2 className="font-display text-3xl sm:text-4xl font-bold text-center">Who It's For</h2>
-        <div className="mt-10 grid md:grid-cols-3 gap-4">
+      {/* RESULTS */}
+      <Section id="results" title={L("Results on held-out in-domain data", "আলাদা রাখা ইন-ডোমেইন ডেটায় ফলাফল")}>
+        <div className="grid gap-3 grid-cols-2 lg:grid-cols-5">
           {[
-            { icon: Newspaper, h: "Journalists", p: "Verify before you publish. In 6 seconds." },
-            { icon: Search, h: "Fact-Checkers", p: "Bulk API for organizations like Rumor Scanner BD." },
-            { icon: Users, h: "Citizens", p: "Forward a suspicious WhatsApp video. Get truth back." },
-          ].map((c) => (
-            <div key={c.h} className="glass rounded-xl p-6 hover:border-cyan/40 transition">
-              <c.icon className="h-7 w-7 text-cyan" />
-              <h3 className="mt-3 font-display text-xl font-semibold">{c.h}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{c.p}</p>
+            ["98.98%", L("Pooled AUC", "পুলড AUC")],
+            ["96.41%", L("Accuracy", "নির্ভুলতা")],
+            ["97.59%", "F1"],
+            ["3.5%", L("Equal Error Rate", "ইকুয়াল এরর রেট")],
+            ["91.41%", L("Macro AUC (domains weighted equally)", "ম্যাক্রো AUC (ডোমেইন সমান ওজনে)")],
+          ].map(([v, l]) => (
+            <div key={l} className="glass rounded-xl p-4">
+              <div className="font-mono text-2xl text-cyan">{v}</div>
+              <div className="mt-1 text-xs text-muted-foreground">{l}</div>
             </div>
           ))}
         </div>
-      </section>
 
-      {/* EDUCATION — Understanding Deepfakes in Bangladesh */}
-      <section className="mx-auto max-w-7xl px-6 py-16">
-        <h2 className="font-display text-3xl sm:text-4xl font-bold text-center">Understanding Deepfakes in Bangladesh</h2>
-        <p className="mt-2 text-center text-cyan/90 font-bangla text-lg">বাংলাদেশে ডিপফেক: যা জানা দরকার</p>
-        <div className="mt-10 grid md:grid-cols-3 gap-4">
-          {[
-            {
-              icon: "🧠",
-              h: "How Deepfakes Are Made",
-              p: "GANs (Generative Adversarial Networks) train two competing neural networks — one generates fake faces, one detects them — until the fake is indistinguishable to humans. Modern tools make this possible in under 30 seconds.",
-              bn: "GAN দিয়ে এখন ৩০ সেকেন্ডের কম সময়ে নকল মুখ তৈরি করা যায়।",
-            },
-            {
-              icon: "⚠️",
-              h: "Who's Most at Risk",
-              p: "Women face NCII (Non-Consensual Intimate Images). Politicians face election deepfakes. Journalists face intimidation. Ordinary users face WhatsApp hoaxes in Bangla — with no tools to fight back.",
-              bn: "নারী, রাজনীতিবিদ, সাংবাদিক এবং সাধারণ নাগরিক — সবাই ঝুঁকিতে।",
-            },
-            {
-              icon: "🔬",
-              h: "How VerifAI Detects Them",
-              p: "Our deepfake detection system is trained on FOUR comprehensive datasets for maximum accuracy and robustness. Multi-Dataset EfficientNet-B2 encoders analyze RGB + Laplacian high-frequency features in parallel, then a gated fusion layer combines them — trained on FaceForensics++, Celeb-DF v2, DFDC, and DFD (Google/Jigsaw).",
-              bn: "আমাদের ডিপফেক সনাক্তকরণ সিস্টেম সর্বোচ্চ নির্ভুলতার জন্য চারটি ডেটাসেটে প্রশিক্ষিত।",
-            },
-          ].map((c) => (
-            <div key={c.h} className="glass rounded-xl p-6 hover:border-cyan/40 transition">
-              <div className="text-3xl mb-3">{c.icon}</div>
-              <h3 className="font-display text-lg font-semibold">{c.h}</h3>
-              <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{c.p}</p>
-              <p className="mt-2 text-xs text-cyan/80 font-bangla">{c.bn}</p>
-            </div>
-          ))}
-        </div>
-        <div className="mt-10">
-          <DatasetShowcase />
-        </div>
-      </section>
-
-
-      {/* LIVE FEED */}
-      <section className="mx-auto max-w-7xl px-6 py-16">
-        <div className="flex items-end justify-between mb-6 flex-wrap gap-2">
-          <div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold">Recent Verified Deepfakes</h2>
-            <p className="text-sm text-muted-foreground">Last 24 hours · Public threat feed</p>
+        <div className="mt-8 glass rounded-xl p-6">
+          <h3 className="font-display font-semibold">{L("AUC by dataset", "ডেটাসেট অনুযায়ী AUC")}</h3>
+          <div className="mt-5 space-y-4">
+            {AUC.map((d) => (
+              <div key={d.name} className="grid grid-cols-[110px_1fr_60px] sm:grid-cols-[140px_1fr_70px] items-center gap-3 text-sm">
+                <span className="text-muted-foreground truncate">{d.name}</span>
+                <div className="h-3 rounded-full bg-muted overflow-hidden" role="img" aria-label={`${d.name} AUC ${d.v}%`}>
+                  <div className="h-full bg-cyan rounded-full" style={{ width: `${d.v}%` }} />
+                </div>
+                <span className="font-mono text-right">{d.v}</span>
+              </div>
+            ))}
           </div>
-          <Link to="/dashboard" className="text-sm text-cyan hover:underline">Full dashboard →</Link>
         </div>
-        <RecentDeepfakesTable lang={lang} />
-        <LastUpdatedNote />
-        <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <LiveActivity />
-          <NewsCards />
-        </div>
-      </section>
 
-      {/* BEYOND DETECTION */}
-      <BeyondDetection />
-
-      {/* IMPACT & KPIs */}
-      <section className="mx-auto max-w-7xl px-6 py-16">
-        <div className="text-center">
-          <span className="inline-block text-xs font-mono uppercase tracking-widest text-cyan border border-cyan/40 rounded px-3 py-1">Impact & KPIs</span>
-          <h2 className="mt-4 font-display text-3xl sm:text-4xl font-bold">What success looks like</h2>
-          <p className="mt-2 text-muted-foreground">Measurable outcomes for Year 1 of deployment in Bangladesh.</p>
-        </div>
-        <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="mt-6 grid gap-3 sm:grid-cols-3">
           {[
-            { n: "≥95%", l: "Detection accuracy", sub: "On FaceForensics++ / Celeb-DF v2 / DFDC / DFD (Google/Jigsaw) holdouts" },
-            { n: "~6–60s", l: "Time to verdict", sub: "6s warm / ~60s cold start on free tier" },
-            { n: "1,000", l: "Journalists onboarded", sub: "Newsrooms + freelance fact-checkers" },
-            { n: "50,000", l: "Citizen scans / month", sub: "Free tier, Bangla-first interface" },
-          ].map((s) => (
-            <div key={s.l} className="glass rounded-xl p-6">
-              <div className="font-display text-4xl font-bold text-cyan text-glow-cyan">{s.n}</div>
-              <div className="mt-2 font-semibold text-sm">{s.l}</div>
-              <div className="mt-1 text-xs text-muted-foreground">{s.sub}</div>
+            ["17.9M", L("parameters", "প্যারামিটার")],
+            ["~8.7×", L("smaller than the four teachers combined", "চারটি শিক্ষক মডেলের সম্মিলিত আকারের চেয়ে ছোট")],
+            ["~24.7×", L("less GPU time than running all four", "চারটি চালানোর চেয়ে কম GPU সময়")],
+          ].map(([v, l]) => (
+            <div key={l} className="glass rounded-xl p-5">
+              <div className="font-mono text-2xl text-cyan">{v}</div>
+              <div className="mt-1 text-sm text-muted-foreground">{l}</div>
             </div>
           ))}
         </div>
-      </section>
+        <p className="mt-4 text-xs text-muted-foreground">
+          {L(
+            "Pooled AUC is dominated by the large, near-saturated domains; macro AUC weights each domain equally.",
+            "পুলড AUC বড় ও প্রায় স্যাচুরেটেড ডোমেইন দ্বারা প্রভাবিত; ম্যাক্রো AUC প্রতিটি ডোমেইনকে সমান ওজন দেয়।",
+          )}
+        </p>
+      </Section>
 
-      {/* FEATURES */}
-      <section className="mx-auto max-w-7xl px-6 py-16">
-        <h2 className="font-display text-3xl sm:text-4xl font-bold text-center">Built for trust, not hype</h2>
-        <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[
-            { icon: Brain, h: "ML + LLM pipeline", p: "EfficientNet-B2 vision detector feeds Gemini 2.5 Flash, which produces a calibrated bilingual verdict." },
-            { icon: Activity, h: "Confidence intervals", p: "Never '100% fake.' Every verdict ships with a confidence range so reviewers know when to look closer." },
-            { icon: Languages, h: "Bangla-first output", p: "Every explanation and risk factor is generated in Bangla and English by the LLM, not machine-translated." },
-            { icon: Shield, h: "Privacy by default", p: "Uploads are stored in signed-URL buckets with 24-hour expiry. No face database is built or retained." },
-            { icon: FileText, h: "Auditable scores", p: "Trust score, raw model probability, and sub-scores are all exposed in the result and saved to history." },
-            { icon: UploadIcon, h: "Three input modes", p: "Drag-and-drop upload, remote URL fetch, or live camera capture — all run the same pipeline." },
-          ].map((f) => (
-            <div key={f.h} className="glass rounded-xl p-5 hover:border-cyan/40 transition">
-              <f.icon className="h-6 w-6 text-cyan mb-3" />
-              <h3 className="font-display font-semibold text-lg">{f.h}</h3>
-              <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">{f.p}</p>
-            </div>
-          ))}
+      {/* LIMITATIONS */}
+      <Section id="limitations" title={L("What we are open about", "যেসব বিষয়ে আমরা স্বচ্ছ")}>
+        <div className="grid gap-8 md:grid-cols-2">
+          <div>
+            <h3 className="font-display text-lg font-semibold">{L("Limitations", "সীমাবদ্ধতা")}</h3>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground list-disc pl-5">
+              <li>{L("Limited cross-dataset generalization (Celeb-DF AUC 70.37%, WildDeepfake AUC 49.28%, both unseen in training).", "সীমিত ক্রস-ডেটাসেট সাধারণীকরণ (Celeb-DF AUC ৭০.৩৭%, WildDeepfake AUC ৪৯.২৮%, দুটিই প্রশিক্ষণে অদেখা)।")}</li>
+              <li>{L("In current tests the student relies mostly on frame cues; the audio and temporal branches add little at inference.", "বর্তমান পরীক্ষায় স্টুডেন্ট মডেল মূলত ফ্রেম সংকেতের উপর নির্ভর করে; অডিও ও টেম্পোরাল শাখা ইনফারেন্সে সামান্য যোগ করে।")}</li>
+              <li>{L("Not yet defended against adversarial attacks.", "এখনও অ্যাডভারসারিয়াল আক্রমণের বিরুদ্ধে সুরক্ষিত নয়।")}</li>
+            </ul>
+          </div>
+          <div>
+            <h3 className="font-display text-lg font-semibold">{L("Roadmap", "রোডম্যাপ")}</h3>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground list-disc pl-5">
+              <li>{L("Face-cropped input and multi-seed evaluation", "ফেস-ক্রপড ইনপুট ও মাল্টি-সিড মূল্যায়ন")}</li>
+              <li>{L("Stronger cross-dataset generalization", "শক্তিশালী ক্রস-ডেটাসেট সাধারণীকরণ")}</li>
+              <li>{L("Real-time inference", "রিয়েল-টাইম ইনফারেন্স")}</li>
+              <li>{L("Web platform, mobile app, and API", "ওয়েব প্ল্যাটফর্ম, মোবাইল অ্যাপ ও API")}</li>
+            </ul>
+          </div>
         </div>
-      </section>
+      </Section>
 
-      {/* FUTURE ROADMAP */}
-      <FutureRoadmap />
-
-      {/* OUR AI STACK */}
-      <AiStack />
-    </>
-  );
-}
-
-function relTime(iso: string) {
-  const diff = Date.now() - new Date(iso).getTime();
-  const s = Math.floor(diff / 1000);
-  if (s < 60) return `${s}s ago`;
-  const m = Math.floor(s / 60);
-  if (m < 60) return `${m} min ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  return `${Math.floor(h / 24)}d ago`;
-}
-
-function RecentDeepfakesTable({ lang }: { lang: string }) {
-  const fetchRecent = useServerFn(getRecentDeepfakes);
-  const [rows, setRows] = useState<RecentDeepfake[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    const load = () => fetchRecent().then((d) => { if (!cancelled) { setRows(d); setLoading(false); } }).catch(() => { if (!cancelled) setLoading(false); });
-    load();
-    const id = setInterval(load, 5 * 60 * 1000);
-    return () => { cancelled = true; clearInterval(id); };
-  }, [fetchRecent]);
-
-  return (
-    <div className="glass rounded-xl overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-[color:var(--bg-surface)]/60 text-xs uppercase tracking-widest text-muted-foreground">
-            <tr>
-              <th className="text-left px-4 py-3">Content</th>
-              <th className="text-left px-4 py-3">Type</th>
-              <th className="text-left px-4 py-3">Trust</th>
-              <th className="text-left px-4 py-3 hidden md:table-cell">Detected</th>
-              <th className="text-left px-4 py-3 hidden md:table-cell">Source</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              [...Array(5)].map((_, i) => (
-                <tr key={i} className="border-t border-[color:var(--border)]"><td colSpan={5} className="px-4 py-4"><div className="h-6 rounded bg-[color:var(--bg-surface)]/40 animate-pulse" /></td></tr>
-              ))
-            ) : rows.length === 0 ? (
-              <tr><td colSpan={5} className="px-4 py-8 text-center text-sm text-muted-foreground">No verified deepfakes in the public feed yet. {lang === "bn" ? "শীঘ্রই আসছে।" : "Run a scan to populate."}</td></tr>
-            ) : (
-              rows.slice(0, 5).map((r) => (
-                <tr key={r.id} className="border-t border-[color:var(--border)] hover:bg-cyan/5">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-14 rounded bg-gradient-to-br from-cyan/20 to-violet/20 border border-cyan/30 shrink-0" />
-                      <div className="min-w-0"><div className="truncate max-w-xs">{r.title}</div><div className="text-xs text-muted-foreground font-mono">{r.short_id}</div></div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3"><span className="text-xs px-2 py-1 rounded border border-[color:var(--border)] capitalize">{r.content_type}</span></td>
-                  <td className="px-4 py-3"><span className={`text-xs font-bold px-2 py-1 rounded ${r.trust_score < 30 ? "bg-danger/15 text-danger" : r.trust_score < 60 ? "bg-warning/15 text-warning" : "bg-safe/15 text-safe"}`}>{r.trust_score}/100</span></td>
-                  <td className="px-4 py-3 hidden md:table-cell text-muted-foreground">{relTime(r.created_at)}</td>
-                  <td className="px-4 py-3 hidden md:table-cell"><div className="font-mono text-xs">{r.source}</div><div className="text-[10px] text-muted-foreground">cred {r.source_credibility}/100</div></td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-function LastUpdatedNote() {
-  const [time] = useState(() => {
-    const d = new Date();
-    return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: true });
-  });
-  return (
-    <div className="mt-3 text-xs text-muted-foreground font-mono flex items-center gap-2">
-      <span className="inline-block h-1.5 w-1.5 rounded-full bg-safe animate-pulse-green" />
-      Last updated: Today at {time} · Auto-refreshes every 5 minutes
-    </div>
-  );
-}
-
-function StatCard({ icon, n, l, tip }: { icon: string; n: string; l: string; tip?: string }) {
-  return (
-    <div className="glass rounded-xl p-6 text-center hover:border-cyan/40 transition" title={tip}>
-      <div className="text-2xl mb-2">{icon}</div>
-      <div className="font-display text-4xl font-bold text-cyan text-glow-cyan">{n}</div>
-      <div className="mt-1 text-xs uppercase tracking-widest text-muted-foreground">{l}</div>
-      {tip && <div className="mt-1 text-[10px] text-muted-foreground">{tip}</div>}
+      {/* MODEL & TEAM */}
+      <Section id="model" title={L("Model & Team", "মডেল ও টিম")}>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="glass rounded-xl p-6">
+            <h3 className="font-display text-lg font-semibold">{L("Research model", "গবেষণা মডেল")}</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {L("The distilled EfficientNet-B2 student described above is published on Kaggle.", "উপরে বর্ণিত ডিস্টিলড EfficientNet-B2 স্টুডেন্ট মডেলটি Kaggle-এ প্রকাশিত।")}
+            </p>
+            <KaggleButton className="mt-5" />
+          </div>
+          <div className="glass rounded-xl p-6">
+            <h3 className="font-display text-lg font-semibold">Team JUSTNova</h3>
+            <ul className="mt-3 space-y-1 text-sm">
+              <li>Syed Azmul Hasan</li>
+              <li>Md. Ahsan Khan</li>
+              <li>Usama Ben Mahmud</li>
+            </ul>
+            <p className="mt-3 text-sm text-muted-foreground">Jashore University of Science and Technology</p>
+          </div>
+        </div>
+      </Section>
     </div>
   );
 }
