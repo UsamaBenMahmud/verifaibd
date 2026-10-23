@@ -9,157 +9,19 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as WatchlistRouteImport } from './routes/watchlist'
-import { Route as TelegramBotRouteImport } from './routes/telegram-bot'
-import { Route as SubmitRumorRouteImport } from './routes/submit-rumor'
-import { Route as SignupRouteImport } from './routes/signup'
-import { Route as ScoringRouteImport } from './routes/scoring'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as QuizRouteImport } from './routes/quiz'
-import { Route as ProtectRouteImport } from './routes/protect'
-import { Route as PricingRouteImport } from './routes/pricing'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as LawsRouteImport } from './routes/laws'
-import { Route as HistoryRouteImport } from './routes/history'
-import { Route as HfStatusRouteImport } from './routes/hf-status'
-import { Route as HelpRouteImport } from './routes/help'
-import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
-import { Route as FaqRouteImport } from './routes/faq'
-import { Route as ExtensionRouteImport } from './routes/extension'
-import { Route as DocsRouteImport } from './routes/docs'
-import { Route as DetectImageAiRouteImport } from './routes/detect-image-ai'
 import { Route as DetectRouteImport } from './routes/detect'
-import { Route as DashboardRouteImport } from './routes/dashboard'
-import { Route as CommunityRouteImport } from './routes/community'
-import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as EmbedIdRouteImport } from './routes/embed.$id'
 import { Route as ApiHfHealthcheckRouteImport } from './routes/api/hf-healthcheck'
 import { Route as ApiAnalyzeImageRouteImport } from './routes/api/analyze-image'
 
-const WatchlistRoute = WatchlistRouteImport.update({
-  id: '/watchlist',
-  path: '/watchlist',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TelegramBotRoute = TelegramBotRouteImport.update({
-  id: '/telegram-bot',
-  path: '/telegram-bot',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SubmitRumorRoute = SubmitRumorRouteImport.update({
-  id: '/submit-rumor',
-  path: '/submit-rumor',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SignupRoute = SignupRouteImport.update({
-  id: '/signup',
-  path: '/signup',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ScoringRoute = ScoringRouteImport.update({
-  id: '/scoring',
-  path: '/scoring',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const QuizRoute = QuizRouteImport.update({
-  id: '/quiz',
-  path: '/quiz',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProtectRoute = ProtectRouteImport.update({
-  id: '/protect',
-  path: '/protect',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PricingRoute = PricingRouteImport.update({
-  id: '/pricing',
-  path: '/pricing',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LawsRoute = LawsRouteImport.update({
-  id: '/laws',
-  path: '/laws',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HistoryRoute = HistoryRouteImport.update({
-  id: '/history',
-  path: '/history',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HfStatusRoute = HfStatusRouteImport.update({
-  id: '/hf-status',
-  path: '/hf-status',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HelpRoute = HelpRouteImport.update({
-  id: '/help',
-  path: '/help',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
-  id: '/forgot-password',
-  path: '/forgot-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FaqRoute = FaqRouteImport.update({
-  id: '/faq',
-  path: '/faq',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ExtensionRoute = ExtensionRouteImport.update({
-  id: '/extension',
-  path: '/extension',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DocsRoute = DocsRouteImport.update({
-  id: '/docs',
-  path: '/docs',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DetectImageAiRoute = DetectImageAiRouteImport.update({
-  id: '/detect-image-ai',
-  path: '/detect-image-ai',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const DetectRoute = DetectRouteImport.update({
   id: '/detect',
   path: '/detect',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DashboardRoute = DashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CommunityRoute = CommunityRouteImport.update({
-  id: '/community',
-  path: '/community',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EmbedIdRoute = EmbedIdRouteImport.update({
-  id: '/embed/$id',
-  path: '/embed/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHfHealthcheckRoute = ApiHfHealthcheckRouteImport.update({
@@ -175,347 +37,45 @@ const ApiAnalyzeImageRoute = ApiAnalyzeImageRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
-  '/community': typeof CommunityRoute
-  '/dashboard': typeof DashboardRoute
   '/detect': typeof DetectRoute
-  '/detect-image-ai': typeof DetectImageAiRoute
-  '/docs': typeof DocsRoute
-  '/extension': typeof ExtensionRoute
-  '/faq': typeof FaqRoute
-  '/forgot-password': typeof ForgotPasswordRoute
-  '/help': typeof HelpRoute
-  '/hf-status': typeof HfStatusRoute
-  '/history': typeof HistoryRoute
-  '/laws': typeof LawsRoute
-  '/login': typeof LoginRoute
-  '/pricing': typeof PricingRoute
-  '/protect': typeof ProtectRoute
-  '/quiz': typeof QuizRoute
-  '/reset-password': typeof ResetPasswordRoute
-  '/scoring': typeof ScoringRoute
-  '/signup': typeof SignupRoute
-  '/submit-rumor': typeof SubmitRumorRoute
-  '/telegram-bot': typeof TelegramBotRoute
-  '/watchlist': typeof WatchlistRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-healthcheck': typeof ApiHfHealthcheckRoute
-  '/embed/$id': typeof EmbedIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
-  '/community': typeof CommunityRoute
-  '/dashboard': typeof DashboardRoute
   '/detect': typeof DetectRoute
-  '/detect-image-ai': typeof DetectImageAiRoute
-  '/docs': typeof DocsRoute
-  '/extension': typeof ExtensionRoute
-  '/faq': typeof FaqRoute
-  '/forgot-password': typeof ForgotPasswordRoute
-  '/help': typeof HelpRoute
-  '/hf-status': typeof HfStatusRoute
-  '/history': typeof HistoryRoute
-  '/laws': typeof LawsRoute
-  '/login': typeof LoginRoute
-  '/pricing': typeof PricingRoute
-  '/protect': typeof ProtectRoute
-  '/quiz': typeof QuizRoute
-  '/reset-password': typeof ResetPasswordRoute
-  '/scoring': typeof ScoringRoute
-  '/signup': typeof SignupRoute
-  '/submit-rumor': typeof SubmitRumorRoute
-  '/telegram-bot': typeof TelegramBotRoute
-  '/watchlist': typeof WatchlistRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-healthcheck': typeof ApiHfHealthcheckRoute
-  '/embed/$id': typeof EmbedIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
-  '/community': typeof CommunityRoute
-  '/dashboard': typeof DashboardRoute
   '/detect': typeof DetectRoute
-  '/detect-image-ai': typeof DetectImageAiRoute
-  '/docs': typeof DocsRoute
-  '/extension': typeof ExtensionRoute
-  '/faq': typeof FaqRoute
-  '/forgot-password': typeof ForgotPasswordRoute
-  '/help': typeof HelpRoute
-  '/hf-status': typeof HfStatusRoute
-  '/history': typeof HistoryRoute
-  '/laws': typeof LawsRoute
-  '/login': typeof LoginRoute
-  '/pricing': typeof PricingRoute
-  '/protect': typeof ProtectRoute
-  '/quiz': typeof QuizRoute
-  '/reset-password': typeof ResetPasswordRoute
-  '/scoring': typeof ScoringRoute
-  '/signup': typeof SignupRoute
-  '/submit-rumor': typeof SubmitRumorRoute
-  '/telegram-bot': typeof TelegramBotRoute
-  '/watchlist': typeof WatchlistRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-healthcheck': typeof ApiHfHealthcheckRoute
-  '/embed/$id': typeof EmbedIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/admin'
-    | '/community'
-    | '/dashboard'
-    | '/detect'
-    | '/detect-image-ai'
-    | '/docs'
-    | '/extension'
-    | '/faq'
-    | '/forgot-password'
-    | '/help'
-    | '/hf-status'
-    | '/history'
-    | '/laws'
-    | '/login'
-    | '/pricing'
-    | '/protect'
-    | '/quiz'
-    | '/reset-password'
-    | '/scoring'
-    | '/signup'
-    | '/submit-rumor'
-    | '/telegram-bot'
-    | '/watchlist'
-    | '/api/analyze-image'
-    | '/api/hf-healthcheck'
-    | '/embed/$id'
+  fullPaths: '/' | '/detect' | '/api/analyze-image' | '/api/hf-healthcheck'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/admin'
-    | '/community'
-    | '/dashboard'
-    | '/detect'
-    | '/detect-image-ai'
-    | '/docs'
-    | '/extension'
-    | '/faq'
-    | '/forgot-password'
-    | '/help'
-    | '/hf-status'
-    | '/history'
-    | '/laws'
-    | '/login'
-    | '/pricing'
-    | '/protect'
-    | '/quiz'
-    | '/reset-password'
-    | '/scoring'
-    | '/signup'
-    | '/submit-rumor'
-    | '/telegram-bot'
-    | '/watchlist'
-    | '/api/analyze-image'
-    | '/api/hf-healthcheck'
-    | '/embed/$id'
+  to: '/' | '/detect' | '/api/analyze-image' | '/api/hf-healthcheck'
   id:
     | '__root__'
     | '/'
-    | '/admin'
-    | '/community'
-    | '/dashboard'
     | '/detect'
-    | '/detect-image-ai'
-    | '/docs'
-    | '/extension'
-    | '/faq'
-    | '/forgot-password'
-    | '/help'
-    | '/hf-status'
-    | '/history'
-    | '/laws'
-    | '/login'
-    | '/pricing'
-    | '/protect'
-    | '/quiz'
-    | '/reset-password'
-    | '/scoring'
-    | '/signup'
-    | '/submit-rumor'
-    | '/telegram-bot'
-    | '/watchlist'
     | '/api/analyze-image'
     | '/api/hf-healthcheck'
-    | '/embed/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AdminRoute: typeof AdminRoute
-  CommunityRoute: typeof CommunityRoute
-  DashboardRoute: typeof DashboardRoute
   DetectRoute: typeof DetectRoute
-  DetectImageAiRoute: typeof DetectImageAiRoute
-  DocsRoute: typeof DocsRoute
-  ExtensionRoute: typeof ExtensionRoute
-  FaqRoute: typeof FaqRoute
-  ForgotPasswordRoute: typeof ForgotPasswordRoute
-  HelpRoute: typeof HelpRoute
-  HfStatusRoute: typeof HfStatusRoute
-  HistoryRoute: typeof HistoryRoute
-  LawsRoute: typeof LawsRoute
-  LoginRoute: typeof LoginRoute
-  PricingRoute: typeof PricingRoute
-  ProtectRoute: typeof ProtectRoute
-  QuizRoute: typeof QuizRoute
-  ResetPasswordRoute: typeof ResetPasswordRoute
-  ScoringRoute: typeof ScoringRoute
-  SignupRoute: typeof SignupRoute
-  SubmitRumorRoute: typeof SubmitRumorRoute
-  TelegramBotRoute: typeof TelegramBotRoute
-  WatchlistRoute: typeof WatchlistRoute
   ApiAnalyzeImageRoute: typeof ApiAnalyzeImageRoute
   ApiHfHealthcheckRoute: typeof ApiHfHealthcheckRoute
-  EmbedIdRoute: typeof EmbedIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/watchlist': {
-      id: '/watchlist'
-      path: '/watchlist'
-      fullPath: '/watchlist'
-      preLoaderRoute: typeof WatchlistRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/telegram-bot': {
-      id: '/telegram-bot'
-      path: '/telegram-bot'
-      fullPath: '/telegram-bot'
-      preLoaderRoute: typeof TelegramBotRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/submit-rumor': {
-      id: '/submit-rumor'
-      path: '/submit-rumor'
-      fullPath: '/submit-rumor'
-      preLoaderRoute: typeof SubmitRumorRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/signup': {
-      id: '/signup'
-      path: '/signup'
-      fullPath: '/signup'
-      preLoaderRoute: typeof SignupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/scoring': {
-      id: '/scoring'
-      path: '/scoring'
-      fullPath: '/scoring'
-      preLoaderRoute: typeof ScoringRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reset-password': {
-      id: '/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/quiz': {
-      id: '/quiz'
-      path: '/quiz'
-      fullPath: '/quiz'
-      preLoaderRoute: typeof QuizRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/protect': {
-      id: '/protect'
-      path: '/protect'
-      fullPath: '/protect'
-      preLoaderRoute: typeof ProtectRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/pricing': {
-      id: '/pricing'
-      path: '/pricing'
-      fullPath: '/pricing'
-      preLoaderRoute: typeof PricingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/laws': {
-      id: '/laws'
-      path: '/laws'
-      fullPath: '/laws'
-      preLoaderRoute: typeof LawsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/history': {
-      id: '/history'
-      path: '/history'
-      fullPath: '/history'
-      preLoaderRoute: typeof HistoryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/hf-status': {
-      id: '/hf-status'
-      path: '/hf-status'
-      fullPath: '/hf-status'
-      preLoaderRoute: typeof HfStatusRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/help': {
-      id: '/help'
-      path: '/help'
-      fullPath: '/help'
-      preLoaderRoute: typeof HelpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/forgot-password': {
-      id: '/forgot-password'
-      path: '/forgot-password'
-      fullPath: '/forgot-password'
-      preLoaderRoute: typeof ForgotPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/faq': {
-      id: '/faq'
-      path: '/faq'
-      fullPath: '/faq'
-      preLoaderRoute: typeof FaqRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/extension': {
-      id: '/extension'
-      path: '/extension'
-      fullPath: '/extension'
-      preLoaderRoute: typeof ExtensionRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/docs': {
-      id: '/docs'
-      path: '/docs'
-      fullPath: '/docs'
-      preLoaderRoute: typeof DocsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/detect-image-ai': {
-      id: '/detect-image-ai'
-      path: '/detect-image-ai'
-      fullPath: '/detect-image-ai'
-      preLoaderRoute: typeof DetectImageAiRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/detect': {
       id: '/detect'
       path: '/detect'
@@ -523,39 +83,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DetectRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/dashboard': {
-      id: '/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/community': {
-      id: '/community'
-      path: '/community'
-      fullPath: '/community'
-      preLoaderRoute: typeof CommunityRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/': {
       id: '/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/embed/$id': {
-      id: '/embed/$id'
-      path: '/embed/$id'
-      fullPath: '/embed/$id'
-      preLoaderRoute: typeof EmbedIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/hf-healthcheck': {
@@ -577,32 +109,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AdminRoute: AdminRoute,
-  CommunityRoute: CommunityRoute,
-  DashboardRoute: DashboardRoute,
   DetectRoute: DetectRoute,
-  DetectImageAiRoute: DetectImageAiRoute,
-  DocsRoute: DocsRoute,
-  ExtensionRoute: ExtensionRoute,
-  FaqRoute: FaqRoute,
-  ForgotPasswordRoute: ForgotPasswordRoute,
-  HelpRoute: HelpRoute,
-  HfStatusRoute: HfStatusRoute,
-  HistoryRoute: HistoryRoute,
-  LawsRoute: LawsRoute,
-  LoginRoute: LoginRoute,
-  PricingRoute: PricingRoute,
-  ProtectRoute: ProtectRoute,
-  QuizRoute: QuizRoute,
-  ResetPasswordRoute: ResetPasswordRoute,
-  ScoringRoute: ScoringRoute,
-  SignupRoute: SignupRoute,
-  SubmitRumorRoute: SubmitRumorRoute,
-  TelegramBotRoute: TelegramBotRoute,
-  WatchlistRoute: WatchlistRoute,
   ApiAnalyzeImageRoute: ApiAnalyzeImageRoute,
   ApiHfHealthcheckRoute: ApiHfHealthcheckRoute,
-  EmbedIdRoute: EmbedIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
