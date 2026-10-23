@@ -32,10 +32,10 @@ const mode = "video" as const;
 
 const STEPS = [
   { en: "📤 Uploading video...", bn: "📤 ভিডিও আপলোড হচ্ছে...", pct: 15 },
-  { en: "🔬 Vision Agent — Extracting frames...", bn: "🔬 ভিশন এজেন্ট — ফ্রেম এক্সট্রাকশন...", pct: 35 },
-  { en: "🧠 Model Agent — Running EfficientNet-B2...", bn: "🧠 মডেল এজেন্ট — EfficientNet-B2 চলছে...", pct: 60 },
-  { en: "🕸️ Knowledge Agent — Cross-checking patterns...", bn: "🕸️ জ্ঞান এজেন্ট — প্যাটার্ন যাচাই...", pct: 80 },
-  { en: "🤖 Reasoning Agent — Generating explanation...", bn: "🤖 যুক্তি এজেন্ট — ব্যাখ্যা তৈরি হচ্ছে...", pct: 95 },
+  { en: "🔬 Extracting frames...", bn: "🔬 ফ্রেম এক্সট্রাকশন...", pct: 35 },
+  { en: "🧠 Running detection model...", bn: "🧠 ডিটেকশন মডেল চলছে...", pct: 60 },
+  { en: "📊 Scoring frames...", bn: "📊 ফ্রেম স্কোরিং...", pct: 80 },
+  { en: "💬 Generating explanation (Gemini)...", bn: "💬 ব্যাখ্যা তৈরি হচ্ছে (Gemini)...", pct: 95 },
   { en: "✅ Analysis complete", bn: "✅ বিশ্লেষণ সম্পন্ন", pct: 100 },
 ];
 
@@ -53,7 +53,6 @@ function DetectPage() {
   const [inputTab, setInputTab] = useState<"upload" | "url">("upload");
   const [urlVal, setUrlVal] = useState("");
   const [urlBusy, setUrlBusy] = useState(false);
-  const [authFix, setAuthFix] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -117,9 +116,9 @@ function DetectPage() {
       const isAuth = e?.name === "HfAuthError" || e?.isAuthError;
       const isSleeping = e?.name === "HfSleepingError" || e?.isSleeping;
       if (isAuth) {
-        setAuthFix(e?.fix || "Update HF_API_TOKEN to a valid hf_… token and retry.");
+        
         setError(e?.message || "Hugging Face authentication failed.");
-        toast.error("Hugging Face authentication failed");
+        toast.error("Model temporarily unavailable");
         setStage("authError");
       } else {
         const msg = isSleeping
