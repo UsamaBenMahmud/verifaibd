@@ -45,6 +45,11 @@ export type AnalysisResult = {
   rawHf?: unknown;             // exact data[0] from HF for the transparency JSON
   totalFrames?: number | null; // extracted from rawHf if present
   framesAnalyzed?: number | null;
+  receiptId?: string;
+  deleteToken?: string;
+  ledger?: { consent_at: string | null; analyzed_at: string; media_deleted_at: string; signed_at: string };
+  explanationEn?: string;
+  explanationBn?: string;
 };
 
 // Parse the canonical HuggingFace Gradio response shape into the fields used
@@ -78,7 +83,7 @@ export function parseHfShape(hfRaw: unknown): {
   return { verdictLabel, fakeScoreRaw, realScoreRaw, fakePercent, realPercent, trustScore, winningConfidence, rawHf: root };
 }
 
-export type AnalyzeInput = { kind: "video"; file: File };
+export type AnalyzeInput = { kind: "video"; file: File; consentId: string };
 
 export class HfSleepingError extends Error {
   isSleeping = true as const;
@@ -122,19 +127,7 @@ export async function analyze(input: AnalyzeInput, signal?: AbortSignal): Promis
   const fd = new FormData();
   fd.append("original", input.file, input.file.name);
 
-  // If it's a video, extract frames client-side (HF Inference API is image-only).
-  // If it's an image masquerading as "video" kind, just send the file as a frame.
-  if (input.file.type.startsWith("video/")) {
-    const { extractFrames } = await import("@/lib/clientFrameExtractor");
-    const { originals } = await extractFrames(input.file, 8);
-    if (originals.length === 0) throw new Error("Could not extract frames from video");
-    originals.forEach((f, i) => {
-      const blob = dataUrlToBlob(f.dataUrl);
-      fd.append("frames", blob, `frame-${i}.jpg`);
-    });
-  } else {
-    fd.append("frames", input.file, input.file.name);
-  }
+  fd.append("consent_id", input.consentId);
 
   const res = await fetch("/api/analyze-image", { method: "POST", body: fd, signal });
   if (res.status === 401 || res.status === 403) {
