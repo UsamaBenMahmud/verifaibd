@@ -139,7 +139,7 @@ export function generateAnalysisPDF(result: AnalysisResult, analysisId?: string 
     sectionHeader(doc, "Methodology", 4);
 
     const paras = [
-      "Model: EfficientNet-B2 (6-channel), fine-tuned on FaceForensics++ and Celeb-DF v2 for face manipulation and synthetic-generation detection. Runs on a Hugging Face Space; first call may take 30–60s if the Space is cold.",
+      "Model: EfficientNet-B2 (6-channel), currently deployed prototype model. Runs on a Hugging Face Space; first call may take 30–60s if the Space is cold.",
       "Pipeline: 1) Video upload → temporary Storage. 2) HF Space inference returns fake/real probability per video. 3) Google Gemini (2.5 Flash) generates the bilingual explanation and risk-factor list from the model output. 4) Result persisted; 24-hour auto-delete.",
       "Calibration: Raw model probabilities are mapped to a 0–100 trust score. Confidence is max(p_fake, p_real). When the model returns 45–65% (uncertainty band), the score is widened to discourage false confidence.",
       "Roadmap signals not yet measured (do not appear in this report): EXIF/C2PA metadata integrity, reverse-image / knowledge-graph context, audio-visual lip-sync. These were removed from the score cards rather than shown with placeholder numbers.",
