@@ -10,8 +10,6 @@ function authHeader(): Record<string, string> {
   return raw.startsWith("hf_") ? { Authorization: `Bearer ${raw}` } : {};
 }
 
-  },
-});
 
 // ----- Gradio Space client: /upload then /run/predict -----
 // ----- Gradio v6 Space client: /gradio_api/upload + /gradio_api/call/predict -----
