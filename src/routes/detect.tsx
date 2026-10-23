@@ -10,7 +10,7 @@ import { DetectionResults } from "@/components/detect/DetectionResults";
 
 
 export const Route = createFileRoute("/detect")({
-  validateSearch: (s: Record<string, unknown>) => ({
+  validateSearch: (s: Record<string, unknown>): { url?: string; a?: string } => ({
     url: typeof s.url === "string" ? s.url : undefined,
     a: typeof s.a === "string" ? s.a : undefined,
   }),
