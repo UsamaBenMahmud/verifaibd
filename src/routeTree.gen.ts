@@ -13,7 +13,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DetectRouteImport } from './routes/detect'
 import { Route as DotwellKnownVerifaiKeysDotjsonRouteImport } from './routes/[.]well-known/verifai-keys[.]json'
 import { Route as ApiAnalyzeImageRouteImport } from './routes/api/analyze-image'
-import { Route as ApiHfHealthcheckRouteImport } from './routes/api/hf-healthcheck'
 import { Route as V1VerifyRouteImport } from './routes/v1/verify'
 
 const IndexRoute = IndexRouteImport.update({
@@ -37,11 +36,6 @@ const ApiAnalyzeImageRoute = ApiAnalyzeImageRouteImport.update({
   path: '/api/analyze-image',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiHfHealthcheckRoute = ApiHfHealthcheckRouteImport.update({
-  id: '/api/hf-healthcheck',
-  path: '/api/hf-healthcheck',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const V1VerifyRoute = V1VerifyRouteImport.update({
   id: '/v1/verify',
   path: '/v1/verify',
@@ -53,7 +47,6 @@ export interface FileRoutesByFullPath {
   '/detect': typeof DetectRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
-  '/api/hf-healthcheck': typeof ApiHfHealthcheckRoute
   '/v1/verify': typeof V1VerifyRoute
 }
 export interface FileRoutesByTo {
@@ -61,7 +54,6 @@ export interface FileRoutesByTo {
   '/detect': typeof DetectRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
-  '/api/hf-healthcheck': typeof ApiHfHealthcheckRoute
   '/v1/verify': typeof V1VerifyRoute
 }
 export interface FileRoutesById {
@@ -70,7 +62,6 @@ export interface FileRoutesById {
   '/detect': typeof DetectRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
-  '/api/hf-healthcheck': typeof ApiHfHealthcheckRoute
   '/v1/verify': typeof V1VerifyRoute
 }
 export interface FileRouteTypes {
@@ -80,7 +71,6 @@ export interface FileRouteTypes {
     | '/detect'
     | '/.well-known/verifai-keys.json'
     | '/api/analyze-image'
-    | '/api/hf-healthcheck'
     | '/v1/verify'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -88,7 +78,6 @@ export interface FileRouteTypes {
     | '/detect'
     | '/.well-known/verifai-keys.json'
     | '/api/analyze-image'
-    | '/api/hf-healthcheck'
     | '/v1/verify'
   id:
     | '__root__'
@@ -96,7 +85,6 @@ export interface FileRouteTypes {
     | '/detect'
     | '/.well-known/verifai-keys.json'
     | '/api/analyze-image'
-    | '/api/hf-healthcheck'
     | '/v1/verify'
   fileRoutesById: FileRoutesById
 }
@@ -105,7 +93,6 @@ export interface RootRouteChildren {
   DetectRoute: typeof DetectRoute
   DotwellKnownVerifaiKeysDotjsonRoute: typeof DotwellKnownVerifaiKeysDotjsonRoute
   ApiAnalyzeImageRoute: typeof ApiAnalyzeImageRoute
-  ApiHfHealthcheckRoute: typeof ApiHfHealthcheckRoute
   V1VerifyRoute: typeof V1VerifyRoute
 }
 
@@ -139,13 +126,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAnalyzeImageRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/hf-healthcheck': {
-      id: '/api/hf-healthcheck'
-      path: '/api/hf-healthcheck'
-      fullPath: '/api/hf-healthcheck'
-      preLoaderRoute: typeof ApiHfHealthcheckRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/v1/verify': {
       id: '/v1/verify'
       path: '/v1/verify'
@@ -161,7 +141,6 @@ const rootRouteChildren: RootRouteChildren = {
   DetectRoute: DetectRoute,
   DotwellKnownVerifaiKeysDotjsonRoute: DotwellKnownVerifaiKeysDotjsonRoute,
   ApiAnalyzeImageRoute: ApiAnalyzeImageRoute,
-  ApiHfHealthcheckRoute: ApiHfHealthcheckRoute,
   V1VerifyRoute: V1VerifyRoute,
 }
 export const routeTree = rootRouteImport
