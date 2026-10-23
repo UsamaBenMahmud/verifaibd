@@ -1,33 +1,40 @@
-# Image Upload & Verification in the Detect Section
+# VerifAI — Congress rewrite (CivicSphere AI · TrustID track)
 
-## What happens now
-- `/detect` only accepts video files — uploading an image shows the error "Only video files are supported".
-- A fully working AI image verifier already exists (Sightengine + Gemini explanation) but only on the separate `/detect-image-ai` page.
+Implements the uploaded brief in one pass. VerifAI name, dark navy/cyan look, EN|বাং toggle, and the existing detection backend all stay.
 
-## What will change
+## Pages kept
+- `/` — a single home page with these sections in order: Hero, Problem, How It Works, Results, Limitations & Roadmap, Model & Team (each has an anchor for the navbar)
+- `/detect` — the cleaned-up demo
+- The Hero badge reads "International AI Builders Congress · CivicSphere AI · TrustID track"
 
-### 1. Image / Video mode on the Detect page
-- Add a clear **🎬 Video / 🖼️ Image** mode switch at the top of `/detect` (reuse the existing ModeTabs styling).
-- Page title and helper text update per mode (bilingual EN/BN), e.g. "Analyze Image — upload a photo to verify if it's AI-generated or real."
+## Removed
+Routes: detect-image-ai, dashboard, community, quiz, laws, docs, submit-rumor, history, admin, hf-status, pricing, faq, help, extension, telegram-bot, protect, login, signup, forgot/reset-password, scoring, watchlist, embed.$id.
+Components that only those pages use: admin, auth, community, dashboard, docs, help, laws, marketing, quiz, scoring, home/* (except whatever we reuse), LiveStatsBar, DemoBanner, ShortcutsHelp, FloatingChatBot, NewsTicker/News, Marquee, UserMenu, AdminSessionTimer, CameraModal/CameraRecorder, ReportDialog, Image panels/ModeTabs.
+Unused server functions (news, activity, recentDeepfakes, rumorStats, imageAi, sightengine probe) and the quiz images are deleted too. Unused packages get removed.
 
-### 2. Image mode — real verification, not a preview notice
-- **Upload tab:** drag & drop or pick JPG / PNG / WebP (max 10MB), with image thumbnail preview.
-- **URL tab:** paste a public image URL and analyze directly.
-- Runs the real image model already built in `src/lib/imageAi.functions.ts`:
-  - AI-generated score + verdict (AI / Authentic / Uncertain) with confidence
-  - Generator attribution when available, plus the Gemini "visual estimate" fallback
-  - Bilingual (Bangla + English) explanation
-- Result card shows verdict banner, confidence bar, explanation, and a "Try the full Image Detector" link to `/detect-image-ai` for the detailed breakdown and PDF report.
-- Saves to local history just like video analyses.
+## Content
+All copy comes from the brief, word for word: the problem cards (no numbers), the distillation flow diagram, the result stat cards with an AUC-by-dataset bar chart, the efficiency cards and footnote, limitations (Celeb-DF 70.37%, WildDeepfake 49.28%), a plain roadmap list, and the team (Team JUSTNova, JUST). Every one of the four places that link to the model ("View Model on Kaggle" / "Kaggle-এ মডেল দেখুন") opens the Kaggle URL in a new tab with noopener noreferrer. All Bangla strings go into the existing i18n system.
 
-### 3. Smart file detection
-- If a user drops an **image** while in Video mode (or vice versa), automatically switch to the right mode and analyze it — no more dead-end error message.
+## Navbar / Footer
+- Navbar: Logo, Overview, How it works, Results, Limitations, Demo, EN|বাং, Kaggle button. There is also a mobile menu.
+- Footer: "VerifAI · Team JUSTNova · International AI Builders Congress", the Kaggle link, and "Previously built for Infinity AI BuildFest 2026".
 
-### 4. Video flow untouched
-- The existing video deepfake pipeline, camera recorder, HF health check, and results UI stay exactly as they are.
+## /detect
+- Works without signing in. It keeps file upload, video URL, sample clips, the trust score with its confidence range, and the bilingual explanation.
+- Removed: camera mode, image tab, history saving, extra settings, and the HF test button.
+- Prototype label under the title, exactly as written in the brief (the backend still runs the Hugging Face Space, not the Kaggle model).
+- The page names only the LLM the explanation step actually calls. I check this in code first and remove any other model name.
+- The anonymous path gets checked: if analysis saves or calls are blocked for signed-out users, only that function is opened up, and the existing rate limit stays.
+
+## Honesty / SEO
+- Remove "Bangladesh's first", "6 seconds", MIT, 847 landmarks, 15+ tools, 50+ countries, 1,000+ hours, costs/KPIs, 95/92.1/94.3%.
+- Root and route titles: "VerifAI | Deepfake Detection" with a matching description and OG/Twitter tags.
+- Cyan is the only accent color. Coral is used only for a Fake verdict.
 
 ## Technical details
-- `src/routes/detect.tsx` — add mode state, image upload/URL handlers (base64 conversion, validation), image analyzing + result stages calling `analyzeAiImage` / `explainAiImage` / `estimateGenerator` server fns.
-- New `src/components/detect/ImageResultCard.tsx` — compact verdict UI reusing the patterns from `/detect-image-ai`.
-- `src/components/detect/ModeTabs.tsx` — trimmed to Video/Image (the "preview notice" component is removed since image mode is now real).
-- No backend/database changes needed — server functions and secrets already exist.
+- Delete route files; routeTree regenerates. Grep for every `to="/..."` to make sure no broken links remain.
+- `__root.tsx`: drop DemoBanner, ShortcutsHelp, FloatingChatBot, and the auth invalidation listener.
+- Rewrite `index.tsx`, `Navbar.tsx`, and `Footer.tsx`. Use a simple CSS bar chart (no new dependency).
+- Prune `i18n.tsx` keys and add the new ones.
+- Verify with build logs plus a Playwright pass at 1280px and 390px across home and /detect, including a signed-out analysis.
+- Afterwards, report back the list of what was removed and what changed.
