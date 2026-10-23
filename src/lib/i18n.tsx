@@ -10,6 +10,12 @@ const STRINGS = {
   "nav.results": { en: "Results", bn: "ফলাফল" },
   "nav.limits": { en: "Limitations", bn: "সীমাবদ্ধতা" },
   "nav.demo": { en: "Demo", bn: "ডেমো" },
+  "nav.trust": { en: "Trust Center", bn: "ট্রাস্ট সেন্টার" },
+  "nav.developers": { en: "Developers", bn: "ডেভেলপার" },
+  "nav.pricing": { en: "Pricing", bn: "প্রাইসিং" },
+  "nav.model": { en: "Model", bn: "মডেল" },
+  "nav.architecture": { en: "Architecture", bn: "আর্কিটেকচার" },
+  "nav.modelcard": { en: "Model Card", bn: "মডেল কার্ড" },
   "cta.kaggle": { en: "View Model on Kaggle", bn: "Kaggle-এ মডেল দেখুন" },
   "cta.demo": { en: "Try the Demo", bn: "ডেমো ব্যবহার করুন" },
 } as const;
