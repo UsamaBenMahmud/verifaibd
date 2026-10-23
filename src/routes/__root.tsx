@@ -66,29 +66,30 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "VerifAI | Deepfake Detection" },
+      { title: "VerifAI | Privacy-preserving deepfake defense" },
       {
         name: "description",
         content:
-          "A compact deepfake detector distilled from four expert teachers, with explanations in Bangla and English.",
+          "Privacy-preserving deepfake defense for sovereign digital identity. Media is deleted after analysis; only a signed receipt is kept.",
       },
-      { property: "og:title", content: "VerifAI | Deepfake Detection" },
+      { property: "og:title", content: "VerifAI | Privacy-preserving deepfake defense" },
       {
         property: "og:description",
         content:
-          "A compact deepfake detector distilled from four expert teachers, with explanations in Bangla and English.",
+          "Privacy-preserving deepfake defense for sovereign digital identity. Media is deleted after analysis; only a signed receipt is kept.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "VerifAI | Deepfake Detection" },
+      { name: "twitter:title", content: "VerifAI | Privacy-preserving deepfake defense" },
       {
         name: "twitter:description",
         content:
-          "A compact deepfake detector distilled from four expert teachers, with explanations in Bangla and English.",
+          "Privacy-preserving deepfake defense for sovereign digital identity. Media is deleted after analysis; only a signed receipt is kept.",
       },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
+      { rel: "icon", type: "image/png", href: "/favicon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -122,14 +123,15 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded focus:bg-cyan focus:px-3 focus:py-2 focus:text-[color:var(--bg-deep)]">Skip to content</a>
         <div className="relative min-h-screen flex flex-col">
           <Navbar />
-          <main className="flex-1">
+          <main id="main" className="flex-1">
             <Outlet />
           </main>
           <Footer />
         </div>
-        <Toaster theme="dark" position="bottom-right" richColors />
+        <Toaster theme="system" position="bottom-right" richColors />
       </LanguageProvider>
     </QueryClientProvider>
   );
