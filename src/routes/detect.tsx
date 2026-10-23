@@ -311,51 +311,12 @@ function DetectPage() {
       )}
 
       {mode === "video" && stage === "authError" && (
-        <div className="glass rounded-2xl p-8" style={{ borderLeft: "4px solid #FFB800" }}>
-          <div className="flex items-start gap-4">
-            <AlertTriangle className="h-8 w-8 text-warning shrink-0 mt-0.5" />
-            <div className="flex-1 min-w-0">
-              <h2 className="font-display text-2xl">Hugging Face authentication failed</h2>
-              <p className="mt-2 text-sm text-muted-foreground">{error || "The HF_API_TOKEN was rejected by Hugging Face."}</p>
-
-              <ol className="mt-5 space-y-3 text-sm">
-                <li className="flex gap-3">
-                  <span className="h-6 w-6 rounded-full bg-cyan/15 text-cyan font-mono text-xs flex items-center justify-center shrink-0">1</span>
-                  <div>Open <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noreferrer" className="text-cyan underline inline-flex items-center gap-1">Hugging Face → Settings → Access Tokens <ExternalLink className="h-3 w-3" /></a></div>
-                </li>
-                <li className="flex gap-3">
-                  <span className="h-6 w-6 rounded-full bg-cyan/15 text-cyan font-mono text-xs flex items-center justify-center shrink-0">2</span>
-                  <div>Create a new token (role <span className="font-mono">Read</span>, with "Make calls to Inference Providers" enabled). Copy the value — it starts with <code className="font-mono text-xs bg-muted px-1 rounded">hf_</code>.</div>
-                </li>
-                <li className="flex gap-3">
-                  <span className="h-6 w-6 rounded-full bg-cyan/15 text-cyan font-mono text-xs flex items-center justify-center shrink-0">3</span>
-                  <div>Update the <code className="font-mono text-xs bg-muted px-1 rounded">HF_API_TOKEN</code> secret with that value (no <span className="font-mono">Bearer</span>, no URL, no spaces).</div>
-                </li>
-                <li className="flex gap-3">
-                  <span className="h-6 w-6 rounded-full bg-cyan/15 text-cyan font-mono text-xs flex items-center justify-center shrink-0">4</span>
-                  <div>Click <span className="font-semibold">Test HF Connection</span> below — once it shows green, retry the upload.</div>
-                </li>
-              </ol>
-
-              {authFix && (
-                <div className="mt-4 rounded-md border border-warning/30 bg-warning/5 p-3 text-xs text-muted-foreground">
-                  <span className="font-semibold text-warning">Server says:</span> {authFix}
-                </div>
-              )}
-
-              <div className="mt-6 flex flex-wrap gap-2">
-                <button onClick={testHfConnection} disabled={hfTesting} className="inline-flex items-center gap-2 rounded-md bg-cyan text-[color:var(--bg-deep)] px-4 py-2 text-sm font-bold glow-cyan disabled:opacity-50">
-                  <Activity className={`h-4 w-4 ${hfTesting ? "animate-pulse" : ""}`} /> {hfTesting ? "Testing…" : "Test HF Connection"}
-                </button>
-                <Link to="/hf-status" className="inline-flex items-center gap-2 rounded-md border border-cyan/40 px-4 py-2 text-sm text-cyan hover:bg-cyan/10">
-                  Open admin status page
-                </Link>
-                <button onClick={reset} className="inline-flex items-center gap-2 rounded-md border border-[color:var(--border)] px-4 py-2 text-sm hover:bg-muted">
-                  <RotateCw className="h-4 w-4" /> Start over
-                </button>
-              </div>
-            </div>
-          </div>
+        <div className="glass rounded-2xl p-8 text-center">
+          <h2 className="font-display text-2xl">{t("The model is temporarily unavailable", "মডেলটি সাময়িকভাবে অনুপলব্ধ", lang)}</h2>
+          <p className="mt-2 text-sm text-muted-foreground">{t("Please try again in a few minutes.", "কয়েক মিনিট পরে আবার চেষ্টা করুন।", lang)}</p>
+          <button onClick={reset} className="mt-6 inline-flex items-center gap-2 rounded-md bg-cyan text-[color:var(--bg-deep)] px-4 py-2 text-sm font-bold">
+            <RotateCw className="h-4 w-4" /> {t("Start over", "আবার শুরু করুন", lang)}
+          </button>
         </div>
       )}
 
