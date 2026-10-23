@@ -1,44 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, ShieldAlert, MessageSquareWarning, Scale } from "lucide-react";
+import { ArrowRight, Fingerprint, Landmark, Newspaper, Smartphone, ShieldCheck, Trash2, FileSignature } from "lucide-react";
 import { GridBackground } from "@/components/brand/GridBackground";
 import { KaggleButton } from "@/components/nav/KaggleButton";
+import { Reveal, Section, Planned } from "@/components/ui-kit";
 import { useLang, t, useT } from "@/lib/i18n";
-
-const TITLE = "VerifAI | Deepfake Detection";
-const DESC =
-  "A compact deepfake detector distilled from four expert teachers across frame, video, and audio signals, with explanations in Bangla and English.";
+import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESC },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESC },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: TITLE },
-      { name: "twitter:description", content: DESC },
-    ],
-  }),
+  head: () =>
+    pageHead(
+      "VerifAI | Privacy-preserving deepfake defense",
+      "Deepfake detection for sovereign digital identity: consent first, media deleted after analysis, and a signed receipt you can verify yourself.",
+    ),
   component: Home,
 });
-
-const AUC = [
-  { name: "LAV-DF", v: 99.94 },
-  { name: "DiffusionFace", v: 99.88 },
-  { name: "DFDC", v: 96.87 },
-  { name: "FaceForensics++", v: 68.97 },
-];
-
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-  return (
-    <section id={id} className="scroll-mt-20 mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-20">
-      <h2 className="font-display text-3xl sm:text-4xl font-bold max-w-3xl">{title}</h2>
-      <div className="mt-8">{children}</div>
-    </section>
-  );
-}
 
 function Home() {
   const { lang } = useLang();
@@ -47,20 +22,19 @@ function Home() {
 
   return (
     <div>
-      {/* HERO */}
-      <section id="overview" className="relative overflow-hidden scroll-mt-20">
+      <section className="relative overflow-hidden">
         <GridBackground />
         <div className="relative mx-auto max-w-6xl px-4 sm:px-6 pt-20 pb-16 sm:pt-28 sm:pb-24">
           <span className="inline-flex flex-wrap items-center gap-2 rounded-full border border-cyan/40 bg-cyan/5 px-3 py-1 text-xs font-mono text-cyan">
-            International AI Builders Congress <span className="opacity-60">·</span> CivicSphere AI · TrustID
+            International AI Builders Congress · {L("Trust with data protection", "ডেটা সুরক্ষার সাথে আস্থা")}
           </span>
           <h1 className="mt-6 font-display text-4xl sm:text-6xl font-bold leading-tight max-w-4xl">
-            {L("Verify the media. Protect the identity.", "মিডিয়া যাচাই করুন। পরিচয় রক্ষা করুন।")}
+            {L("Privacy-preserving deepfake defense for sovereign digital identity.", "সার্বভৌম ডিজিটাল পরিচয়ের জন্য গোপনীয়তা-রক্ষাকারী ডিপফেক প্রতিরক্ষা।")}
           </h1>
           <p className="mt-6 text-lg text-muted-foreground max-w-2xl">
             {L(
-              "VerifAI is a compact deepfake detector distilled from four expert teachers across frame, video, and audio signals, with explanations in Bangla and English.",
-              "VerifAI একটি কমপ্যাক্ট ডিপফেক ডিটেক্টর, যা ফ্রেম, ভিডিও ও অডিও সংকেতের চারটি বিশেষজ্ঞ শিক্ষক মডেল থেকে ডিস্টিল করা, এবং বাংলা ও ইংরেজিতে ব্যাখ্যা দেয়।",
+              "Check a video with your consent. We delete the media right after analysis and give you a signed receipt that anyone can verify, without ever seeing your file.",
+              "আপনার সম্মতিতে ভিডিও যাচাই করুন। বিশ্লেষণের পরপরই আমরা মিডিয়া মুছে ফেলি এবং একটি স্বাক্ষরিত রসিদ দিই, যা আপনার ফাইল না দেখেই যে কেউ যাচাই করতে পারে।",
             )}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -72,149 +46,73 @@ function Home() {
         </div>
       </section>
 
-      {/* PROBLEM */}
-      <Section id="problem" title={L("Deepfakes spread faster than they can be checked", "ডিপফেক যাচাইয়ের চেয়ে দ্রুত ছড়ায়")}>
+      <Section title={L("How your data is handled", "আপনার ডেটা কীভাবে পরিচালিত হয়")}>
         <div className="grid gap-4 md:grid-cols-3">
           {[
-            { icon: ShieldAlert, en: "Fraud and impersonation", bn: "প্রতারণা ও ছদ্মবেশ", den: "Fake faces and voices are used to defeat identity checks and steal money.", dbn: "ভুয়া মুখ ও কণ্ঠ ব্যবহার করে পরিচয় যাচাই এড়ানো এবং অর্থ চুরি করা হয়।" },
-            { icon: MessageSquareWarning, en: "Misinformation", bn: "ভুল তথ্য", den: "Manipulated video travels through WhatsApp and Facebook before anyone can verify it, often in Bangla.", dbn: "বিকৃত ভিডিও যাচাইয়ের আগেই হোয়াটসঅ্যাপ ও ফেসবুকে ছড়িয়ে পড়ে, প্রায়ই বাংলায়।" },
-            { icon: Scale, en: "Eroding trust", bn: "আস্থার ক্ষয়", den: "Real media can be dismissed as fake, and fake media believed as real.", dbn: "আসল মিডিয়াকে ভুয়া বলে উড়িয়ে দেওয়া যায়, আর ভুয়াকে আসল বলে বিশ্বাস করা হয়।" },
+            { icon: ShieldCheck, en: "Consent first", bn: "আগে সম্মতি", den: "A plain Bangla and English consent card before every upload.", dbn: "প্রতিটি আপলোডের আগে সহজ বাংলা ও ইংরেজিতে সম্মতি কার্ড।" },
+            { icon: Trash2, en: "Process and delete", bn: "বিশ্লেষণ ও মুছে ফেলা", den: "Media is discarded right after analysis. Only a hash and the verdict are kept.", dbn: "বিশ্লেষণের পরপরই মিডিয়া মুছে ফেলা হয়। শুধু হ্যাশ ও ফলাফল রাখা হয়।" },
+            { icon: FileSignature, en: "Signed receipt", bn: "স্বাক্ষরিত রসিদ", den: "An Ed25519-signed receipt you can check in your browser. Tamper-evident, not a blockchain.", dbn: "Ed25519 স্বাক্ষরিত রসিদ, যা ব্রাউজারেই যাচাই করা যায়। টেম্পার-এভিডেন্ট, ব্লকচেইন নয়।" },
           ].map((c) => (
-            <div key={c.en} className="glass rounded-xl p-6">
+            <Reveal key={c.en} className="glass rounded-2xl p-6">
               <c.icon className="h-6 w-6 text-cyan" />
               <h3 className="mt-4 font-display text-lg font-semibold">{L(c.en, c.bn)}</h3>
               <p className="mt-2 text-sm text-muted-foreground">{L(c.den, c.dbn)}</p>
-            </div>
+            </Reveal>
           ))}
         </div>
       </Section>
 
-      {/* HOW */}
-      <Section id="how" title={L("Multi-teacher knowledge distillation", "মাল্টি-টিচার নলেজ ডিস্টিলেশন")}>
-        <p className="text-muted-foreground max-w-3xl">
-          {L(
-            "Four specialist teachers (two frame teachers, one video teacher, one audio teacher) are run once offline and their outputs are cached. A single compact EfficientNet-B2 student (17.9M parameters) is then trained from those cached outputs, so training is faster, cheaper, and reproducible.",
-            "চারটি বিশেষজ্ঞ শিক্ষক মডেল (দুটি ফ্রেম, একটি ভিডিও, একটি অডিও) একবার অফলাইনে চালিয়ে তাদের আউটপুট সংরক্ষণ করা হয়। এরপর সেই সংরক্ষিত আউটপুট থেকে একটি কমপ্যাক্ট EfficientNet-B2 স্টুডেন্ট মডেল (১৭.৯M প্যারামিটার) প্রশিক্ষণ দেওয়া হয়, ফলে প্রশিক্ষণ দ্রুত, সাশ্রয়ী ও পুনরুৎপাদনযোগ্য।",
-          )}
-        </p>
-        <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+      <Section title={L("Use cases", "ব্যবহারের ক্ষেত্র")}>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            L("Input media", "ইনপুট মিডিয়া"),
-            L("Frame / Video / Audio teachers (offline, run once)", "ফ্রেম / ভিডিও / অডিও শিক্ষক (অফলাইন, একবার)"),
-            L("Cached outputs", "সংরক্ষিত আউটপুট"),
-            L("Student model", "স্টুডেন্ট মডেল"),
-            L("Real / Fake + confidence", "আসল / ভুয়া + আস্থা"),
-            L("Bangla + English explanation", "বাংলা + ইংরেজি ব্যাখ্যা"),
-          ].map((s, i) => (
-            <li key={i} className="glass rounded-lg p-4 text-sm">
-              <span className="font-mono text-xs text-cyan">{String(i + 1).padStart(2, "0")}</span>
-              <div className="mt-1">{s}</div>
+            { icon: Fingerprint, en: "Identity onboarding (eKYC)", bn: "পরিচয় অনবোর্ডিং (eKYC)", den: "Detect deepfake injection in selfie and video checks.", dbn: "সেলফি ও ভিডিও যাচাইয়ে ডিপফেক ইনজেকশন শনাক্ত করুন।", wide: true },
+            { icon: Landmark, en: "Government e-services", bn: "সরকারি ই-সেবা", den: "Verify media submitted by citizens.", dbn: "নাগরিকদের জমা দেওয়া মিডিয়া যাচাই করুন।" },
+            { icon: Newspaper, en: "Newsrooms and fact-checkers", bn: "নিউজরুম ও ফ্যাক্ট-চেকার", den: "Verify before publishing.", dbn: "প্রকাশের আগে যাচাই করুন।" },
+            { icon: Smartphone, en: "Citizens", bn: "নাগরিক", den: "Check a suspicious Bangla WhatsApp or Facebook video.", dbn: "সন্দেহজনক বাংলা হোয়াটসঅ্যাপ বা ফেসবুক ভিডিও যাচাই করুন।", wide: true },
+          ].map((c) => (
+            <Reveal key={c.en} className={`glass rounded-2xl p-6 ${c.wide ? "lg:col-span-2" : "lg:col-span-1"} sm:col-span-1`}>
+              <c.icon className="h-6 w-6 text-cyan" />
+              <h3 className="mt-4 font-display text-lg font-semibold">{L(c.en, c.bn)}</h3>
+              <p className="mt-2 text-sm text-muted-foreground">{L(c.den, c.dbn)}</p>
+            </Reveal>
+          ))}
+        </div>
+      </Section>
+
+      <Section title={L("The model", "মডেল")}>
+        <div className="grid gap-4 md:grid-cols-3">
+          <Reveal className="glass rounded-2xl p-6 md:col-span-2">
+            <p className="text-muted-foreground">
+              {L(
+                "Four specialist teachers are run once offline and cached. A compact 17.9M-parameter EfficientNet-B2 student is trained from those outputs.",
+                "চারটি বিশেষজ্ঞ শিক্ষক মডেল একবার অফলাইনে চালিয়ে সংরক্ষণ করা হয়। সেই আউটপুট থেকে ১৭.৯M প্যারামিটারের একটি কমপ্যাক্ট EfficientNet-B2 স্টুডেন্ট প্রশিক্ষিত।",
+              )}
+            </p>
+            <Link to="/model" className="mt-4 inline-flex items-center gap-1 text-sm text-cyan hover:underline">{L("Read the model card", "মডেল কার্ড পড়ুন")} <ArrowRight className="h-4 w-4" /></Link>
+          </Reveal>
+          <Reveal className="glass rounded-2xl p-6">
+            <div className="font-mono text-3xl text-cyan">98.98%</div>
+            <div className="mt-1 text-sm text-muted-foreground">{L("Pooled AUC (held-out, in-domain)", "পুলড AUC (আলাদা রাখা, ইন-ডোমেইন)")}</div>
+            <div className="mt-4 font-mono text-xl">70.37%</div>
+            <div className="text-sm text-muted-foreground">{L("Celeb-DF (unseen) — generalization is limited", "Celeb-DF (অদেখা) — সাধারণীকরণ সীমিত")}</div>
+          </Reveal>
+        </div>
+      </Section>
+
+      <Section id="roadmap" title={L("Sovereignty roadmap", "সার্বভৌমত্ব রোডম্যাপ")}>
+        <p className="text-muted-foreground max-w-2xl">{L("None of these exist yet. They are what we plan to build next.", "এগুলোর কোনোটিই এখনও নেই। এগুলো আমাদের পরবর্তী পরিকল্পনা।")}</p>
+        <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+          {[
+            L("On-device inference with a quantized student model", "কোয়ান্টাইজড স্টুডেন্ট মডেল দিয়ে ডিভাইসেই ইনফারেন্স"),
+            L("Federated learning for fraud signals", "প্রতারণা সংকেতের জন্য ফেডারেটেড লার্নিং"),
+            L("Zero-knowledge selective disclosure", "জিরো-নলেজ সিলেক্টিভ ডিসক্লোজার"),
+            L("Public-ledger anchoring of receipt hashes", "রসিদ হ্যাশ পাবলিক লেজারে অ্যাঙ্করিং"),
+          ].map((s) => (
+            <li key={s} className="glass rounded-xl p-4 flex items-center justify-between gap-3 text-sm">
+              <span>{s}</span> <Planned label={L("Planned", "পরিকল্পিত")} />
             </li>
           ))}
-        </ol>
-        <p className="mt-6 text-sm text-muted-foreground">
-          {L(
-            "Trained on DFDC, DiffusionFace, FaceForensics++, and LAV-DF. Celeb-DF and WildDeepfake were held out as unseen test sets.",
-            "DFDC, DiffusionFace, FaceForensics++ ও LAV-DF-এ প্রশিক্ষিত। Celeb-DF ও WildDeepfake অদেখা টেস্ট সেট হিসেবে আলাদা রাখা হয়েছে।",
-          )}
-        </p>
-      </Section>
-
-      {/* RESULTS */}
-      <Section id="results" title={L("Results on held-out in-domain data", "আলাদা রাখা ইন-ডোমেইন ডেটায় ফলাফল")}>
-        <div className="grid gap-3 grid-cols-2 lg:grid-cols-5">
-          {[
-            ["98.98%", L("Pooled AUC", "পুলড AUC")],
-            ["96.41%", L("Accuracy", "নির্ভুলতা")],
-            ["97.59%", "F1"],
-            ["3.5%", L("Equal Error Rate", "ইকুয়াল এরর রেট")],
-            ["91.41%", L("Macro AUC (domains weighted equally)", "ম্যাক্রো AUC (ডোমেইন সমান ওজনে)")],
-          ].map(([v, l]) => (
-            <div key={l} className="glass rounded-xl p-4">
-              <div className="font-mono text-2xl text-cyan">{v}</div>
-              <div className="mt-1 text-xs text-muted-foreground">{l}</div>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-8 glass rounded-xl p-6">
-          <h3 className="font-display font-semibold">{L("AUC by dataset", "ডেটাসেট অনুযায়ী AUC")}</h3>
-          <div className="mt-5 space-y-4">
-            {AUC.map((d) => (
-              <div key={d.name} className="grid grid-cols-[110px_1fr_60px] sm:grid-cols-[140px_1fr_70px] items-center gap-3 text-sm">
-                <span className="text-muted-foreground truncate">{d.name}</span>
-                <div className="h-3 rounded-full bg-muted overflow-hidden" role="img" aria-label={`${d.name} AUC ${d.v}%`}>
-                  <div className="h-full bg-cyan rounded-full" style={{ width: `${d.v}%` }} />
-                </div>
-                <span className="font-mono text-right">{d.v}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
-          {[
-            ["17.9M", L("parameters", "প্যারামিটার")],
-            ["~8.7×", L("smaller than the four teachers combined", "চারটি শিক্ষক মডেলের সম্মিলিত আকারের চেয়ে ছোট")],
-            ["~24.7×", L("less GPU time than running all four", "চারটি চালানোর চেয়ে কম GPU সময়")],
-          ].map(([v, l]) => (
-            <div key={l} className="glass rounded-xl p-5">
-              <div className="font-mono text-2xl text-cyan">{v}</div>
-              <div className="mt-1 text-sm text-muted-foreground">{l}</div>
-            </div>
-          ))}
-        </div>
-        <p className="mt-4 text-xs text-muted-foreground">
-          {L(
-            "Pooled AUC is dominated by the large, near-saturated domains; macro AUC weights each domain equally.",
-            "পুলড AUC বড় ও প্রায় স্যাচুরেটেড ডোমেইন দ্বারা প্রভাবিত; ম্যাক্রো AUC প্রতিটি ডোমেইনকে সমান ওজন দেয়।",
-          )}
-        </p>
-      </Section>
-
-      {/* LIMITATIONS */}
-      <Section id="limitations" title={L("What we are open about", "যেসব বিষয়ে আমরা স্বচ্ছ")}>
-        <div className="grid gap-8 md:grid-cols-2">
-          <div>
-            <h3 className="font-display text-lg font-semibold">{L("Limitations", "সীমাবদ্ধতা")}</h3>
-            <ul className="mt-4 space-y-3 text-sm text-muted-foreground list-disc pl-5">
-              <li>{L("Limited cross-dataset generalization (Celeb-DF AUC 70.37%, WildDeepfake AUC 49.28%, both unseen in training).", "সীমিত ক্রস-ডেটাসেট সাধারণীকরণ (Celeb-DF AUC ৭০.৩৭%, WildDeepfake AUC ৪৯.২৮%, দুটিই প্রশিক্ষণে অদেখা)।")}</li>
-              <li>{L("In current tests the student relies mostly on frame cues; the audio and temporal branches add little at inference.", "বর্তমান পরীক্ষায় স্টুডেন্ট মডেল মূলত ফ্রেম সংকেতের উপর নির্ভর করে; অডিও ও টেম্পোরাল শাখা ইনফারেন্সে সামান্য যোগ করে।")}</li>
-              <li>{L("Not yet defended against adversarial attacks.", "এখনও অ্যাডভারসারিয়াল আক্রমণের বিরুদ্ধে সুরক্ষিত নয়।")}</li>
-            </ul>
-          </div>
-          <div>
-            <h3 className="font-display text-lg font-semibold">{L("Roadmap", "রোডম্যাপ")}</h3>
-            <ul className="mt-4 space-y-3 text-sm text-muted-foreground list-disc pl-5">
-              <li>{L("Face-cropped input and multi-seed evaluation", "ফেস-ক্রপড ইনপুট ও মাল্টি-সিড মূল্যায়ন")}</li>
-              <li>{L("Stronger cross-dataset generalization", "শক্তিশালী ক্রস-ডেটাসেট সাধারণীকরণ")}</li>
-              <li>{L("Real-time inference", "রিয়েল-টাইম ইনফারেন্স")}</li>
-              <li>{L("Web platform, mobile app, and API", "ওয়েব প্ল্যাটফর্ম, মোবাইল অ্যাপ ও API")}</li>
-            </ul>
-          </div>
-        </div>
-      </Section>
-
-      {/* MODEL & TEAM */}
-      <Section id="model" title={L("Model & Team", "মডেল ও টিম")}>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="glass rounded-xl p-6">
-            <h3 className="font-display text-lg font-semibold">{L("Research model", "গবেষণা মডেল")}</h3>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {L("The distilled EfficientNet-B2 student described above is published on Kaggle.", "উপরে বর্ণিত ডিস্টিলড EfficientNet-B2 স্টুডেন্ট মডেলটি Kaggle-এ প্রকাশিত।")}
-            </p>
-            <KaggleButton className="mt-5" />
-          </div>
-          <div className="glass rounded-xl p-6">
-            <h3 className="font-display text-lg font-semibold">Team JUSTNova</h3>
-            <ul className="mt-3 space-y-1 text-sm">
-              <li>Syed Azmul Hasan</li>
-              <li>Md. Ahsan Khan</li>
-              <li>Usama Ben Mahmud</li>
-            </ul>
-            <p className="mt-3 text-sm text-muted-foreground">Jashore University of Science and Technology</p>
-          </div>
-        </div>
+        </ul>
       </Section>
     </div>
   );

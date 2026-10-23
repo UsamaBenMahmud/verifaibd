@@ -137,6 +137,57 @@ export type Database = {
         }
         Relationships: []
       }
+      api_keys: {
+        Row: {
+          created_at: string
+          id: string
+          key_hash: string
+          key_prefix: string
+          name: string
+          revoked_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          key_hash: string
+          key_prefix: string
+          name: string
+          revoked_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          key_hash?: string
+          key_prefix?: string
+          name?: string
+          revoked_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      api_usage: {
+        Row: {
+          created_at: string
+          id: string
+          is_sandbox: boolean
+          key_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_sandbox?: boolean
+          key_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_sandbox?: boolean
+          key_id?: string | null
+        }
+        Relationships: []
+      }
       community_posts: {
         Row: {
           body: string
@@ -164,6 +215,30 @@ export type Database = {
           tags?: string[]
           user_id?: string | null
           username_anon?: string
+        }
+        Relationships: []
+      }
+      consent_records: {
+        Row: {
+          created_at: string
+          id: string
+          language: string
+          purpose: string
+          retention_text: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          language?: string
+          purpose: string
+          retention_text: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          language?: string
+          purpose?: string
+          retention_text?: string
         }
         Relationships: []
       }
@@ -251,6 +326,33 @@ export type Database = {
           id?: string
           source?: string
           user_agent?: string | null
+        }
+        Relationships: []
+      }
+      pilot_waitlist: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          name: string
+          organization: string
+          use_case: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          name: string
+          organization: string
+          use_case: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          organization?: string
+          use_case?: string
         }
         Relationships: []
       }
@@ -398,6 +500,63 @@ export type Database = {
           social_links?: Json
           sort_order?: number
           updated_at?: string
+        }
+        Relationships: []
+      }
+      verification_receipts: {
+        Row: {
+          analyzed_at: string | null
+          consent_at: string | null
+          consent_id: string | null
+          created_at: string
+          delete_token_hash: string | null
+          id: string
+          key_id: string
+          media_deleted_at: string | null
+          media_sha256: string
+          model_version: string
+          score: number
+          signature: string
+          signed_at: string | null
+          signed_payload: string
+          source: string
+          verdict: string
+        }
+        Insert: {
+          analyzed_at?: string | null
+          consent_at?: string | null
+          consent_id?: string | null
+          created_at?: string
+          delete_token_hash?: string | null
+          id?: string
+          key_id: string
+          media_deleted_at?: string | null
+          media_sha256: string
+          model_version: string
+          score: number
+          signature: string
+          signed_at?: string | null
+          signed_payload: string
+          source?: string
+          verdict: string
+        }
+        Update: {
+          analyzed_at?: string | null
+          consent_at?: string | null
+          consent_id?: string | null
+          created_at?: string
+          delete_token_hash?: string | null
+          id?: string
+          key_id?: string
+          media_deleted_at?: string | null
+          media_sha256?: string
+          model_version?: string
+          score?: number
+          signature?: string
+          signed_at?: string | null
+          signed_payload?: string
+          source?: string
+          verdict?: string
         }
         Relationships: []
       }
