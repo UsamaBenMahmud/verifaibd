@@ -12,3 +12,6 @@
 - Security headers (CSP etc.) are added in `src/server.ts`; new external hosts the browser calls must be added to its CSP. Why: one place for response hardening.
 - Every route sets `staticData.sitemap`; `/sitemap.xml` is derived from the router. Why: sitemap stays in sync with pages.
 - Server logs must never include IPs, emails or file names — log short error messages only.
+- Pilot leads, human-review tickets, impact stats and status history go through `src/lib/pilot.functions.ts`; shared rules (form schema, 20-analysis "Pilot phase" threshold, badge HTML) live in `src/lib/pilot.ts` and are covered by `src/lib/__tests__/pilot.test.ts`. Why: public pages only ever see aggregated totals.
+- Model uptime comes from `health_checks`, written hourly by pg_cron calling `/api/public/health-tick` (deduped to one row per 5 min). Why: the status page shows only stored, real checks.
+- `/admin/leads` checks `is_admin` server-side on every call; the page itself is noindex and client-only.

@@ -10,17 +10,24 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AboutRouteImport } from './routes/about'
 import { Route as AnalyzeRouteImport } from './routes/analyze'
+import { Route as ArchitectureRouteImport } from './routes/architecture'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DetectRouteImport } from './routes/detect'
 import { Route as DevelopersRouteImport } from './routes/developers'
 import { Route as ModelRouteImport } from './routes/model'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResponsibleUseRouteImport } from './routes/responsible-use'
+import { Route as RoadmapRouteImport } from './routes/roadmap'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as StatusRouteImport } from './routes/status'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TrustRouteImport } from './routes/trust'
+import { Route as UseCasesRouteImport } from './routes/use-cases'
 import { Route as DotwellKnownVerifaiKeysDotjsonRouteImport } from './routes/[.]well-known/verifai-keys[.]json'
+import { Route as AdminLeadsRouteImport } from './routes/admin.leads'
 import { Route as ApiAnalyzeImageRouteImport } from './routes/api/analyze-image'
 import { Route as ApiHfStatusRouteImport } from './routes/api/hf-status'
 import { Route as ApiSandboxKeyRouteImport } from './routes/api/sandbox-key'
@@ -28,15 +35,26 @@ import { Route as ReportIdRouteImport } from './routes/report.$id'
 import { Route as V1AnalyzeRouteImport } from './routes/v1/analyze'
 import { Route as V1VerifyRouteImport } from './routes/v1/verify'
 import { Route as VerifyIdRouteImport } from './routes/verify.$id'
+import { Route as ApiPublicHealthTickRouteImport } from './routes/api/public/health-tick'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AnalyzeRoute = AnalyzeRouteImport.update({
   id: '/analyze',
   path: '/analyze',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArchitectureRoute = ArchitectureRouteImport.update({
+  id: '/architecture',
+  path: '/architecture',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -59,6 +77,11 @@ const ModelRoute = ModelRouteImport.update({
   path: '/model',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -69,9 +92,19 @@ const ResponsibleUseRoute = ResponsibleUseRouteImport.update({
   path: '/responsible-use',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RoadmapRoute = RoadmapRouteImport.update({
+  id: '/roadmap',
+  path: '/roadmap',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StatusRoute = StatusRouteImport.update({
+  id: '/status',
+  path: '/status',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -84,12 +117,22 @@ const TrustRoute = TrustRouteImport.update({
   path: '/trust',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UseCasesRoute = UseCasesRouteImport.update({
+  id: '/use-cases',
+  path: '/use-cases',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DotwellKnownVerifaiKeysDotjsonRoute =
   DotwellKnownVerifaiKeysDotjsonRouteImport.update({
     id: '/.well-known/verifai-keys.json',
     path: '/.well-known/verifai-keys.json',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AdminLeadsRoute = AdminLeadsRouteImport.update({
+  id: '/admin/leads',
+  path: '/admin/leads',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAnalyzeImageRoute = ApiAnalyzeImageRouteImport.update({
   id: '/api/analyze-image',
   path: '/api/analyze-image',
@@ -125,20 +168,32 @@ const VerifyIdRoute = VerifyIdRouteImport.update({
   path: '/verify/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHealthTickRoute = ApiPublicHealthTickRouteImport.update({
+  id: '/api/public/health-tick',
+  path: '/api/public/health-tick',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/analyze': typeof AnalyzeRoute
+  '/architecture': typeof ArchitectureRoute
   '/contact': typeof ContactRoute
   '/detect': typeof DetectRoute
   '/developers': typeof DevelopersRoute
   '/model': typeof ModelRoute
+  '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/responsible-use': typeof ResponsibleUseRoute
+  '/roadmap': typeof RoadmapRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/status': typeof StatusRoute
   '/terms': typeof TermsRoute
   '/trust': typeof TrustRoute
+  '/use-cases': typeof UseCasesRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
+  '/admin/leads': typeof AdminLeadsRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-status': typeof ApiHfStatusRoute
   '/api/sandbox-key': typeof ApiSandboxKeyRoute
@@ -146,20 +201,28 @@ export interface FileRoutesByFullPath {
   '/v1/analyze': typeof V1AnalyzeRoute
   '/v1/verify': typeof V1VerifyRoute
   '/verify/$id': typeof VerifyIdRoute
+  '/api/public/health-tick': typeof ApiPublicHealthTickRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/analyze': typeof AnalyzeRoute
+  '/architecture': typeof ArchitectureRoute
   '/contact': typeof ContactRoute
   '/detect': typeof DetectRoute
   '/developers': typeof DevelopersRoute
   '/model': typeof ModelRoute
+  '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/responsible-use': typeof ResponsibleUseRoute
+  '/roadmap': typeof RoadmapRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/status': typeof StatusRoute
   '/terms': typeof TermsRoute
   '/trust': typeof TrustRoute
+  '/use-cases': typeof UseCasesRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
+  '/admin/leads': typeof AdminLeadsRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-status': typeof ApiHfStatusRoute
   '/api/sandbox-key': typeof ApiSandboxKeyRoute
@@ -167,21 +230,29 @@ export interface FileRoutesByTo {
   '/v1/analyze': typeof V1AnalyzeRoute
   '/v1/verify': typeof V1VerifyRoute
   '/verify/$id': typeof VerifyIdRoute
+  '/api/public/health-tick': typeof ApiPublicHealthTickRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/analyze': typeof AnalyzeRoute
+  '/architecture': typeof ArchitectureRoute
   '/contact': typeof ContactRoute
   '/detect': typeof DetectRoute
   '/developers': typeof DevelopersRoute
   '/model': typeof ModelRoute
+  '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/responsible-use': typeof ResponsibleUseRoute
+  '/roadmap': typeof RoadmapRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/status': typeof StatusRoute
   '/terms': typeof TermsRoute
   '/trust': typeof TrustRoute
+  '/use-cases': typeof UseCasesRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
+  '/admin/leads': typeof AdminLeadsRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-status': typeof ApiHfStatusRoute
   '/api/sandbox-key': typeof ApiSandboxKeyRoute
@@ -189,22 +260,30 @@ export interface FileRoutesById {
   '/v1/analyze': typeof V1AnalyzeRoute
   '/v1/verify': typeof V1VerifyRoute
   '/verify/$id': typeof VerifyIdRoute
+  '/api/public/health-tick': typeof ApiPublicHealthTickRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
     | '/analyze'
+    | '/architecture'
     | '/contact'
     | '/detect'
     | '/developers'
     | '/model'
+    | '/pricing'
     | '/privacy'
     | '/responsible-use'
+    | '/roadmap'
     | '/sitemap.xml'
+    | '/status'
     | '/terms'
     | '/trust'
+    | '/use-cases'
     | '/.well-known/verifai-keys.json'
+    | '/admin/leads'
     | '/api/analyze-image'
     | '/api/hf-status'
     | '/api/sandbox-key'
@@ -212,20 +291,28 @@ export interface FileRouteTypes {
     | '/v1/analyze'
     | '/v1/verify'
     | '/verify/$id'
+    | '/api/public/health-tick'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/about'
     | '/analyze'
+    | '/architecture'
     | '/contact'
     | '/detect'
     | '/developers'
     | '/model'
+    | '/pricing'
     | '/privacy'
     | '/responsible-use'
+    | '/roadmap'
     | '/sitemap.xml'
+    | '/status'
     | '/terms'
     | '/trust'
+    | '/use-cases'
     | '/.well-known/verifai-keys.json'
+    | '/admin/leads'
     | '/api/analyze-image'
     | '/api/hf-status'
     | '/api/sandbox-key'
@@ -233,20 +320,28 @@ export interface FileRouteTypes {
     | '/v1/analyze'
     | '/v1/verify'
     | '/verify/$id'
+    | '/api/public/health-tick'
   id:
     | '__root__'
     | '/'
+    | '/about'
     | '/analyze'
+    | '/architecture'
     | '/contact'
     | '/detect'
     | '/developers'
     | '/model'
+    | '/pricing'
     | '/privacy'
     | '/responsible-use'
+    | '/roadmap'
     | '/sitemap.xml'
+    | '/status'
     | '/terms'
     | '/trust'
+    | '/use-cases'
     | '/.well-known/verifai-keys.json'
+    | '/admin/leads'
     | '/api/analyze-image'
     | '/api/hf-status'
     | '/api/sandbox-key'
@@ -254,21 +349,29 @@ export interface FileRouteTypes {
     | '/v1/analyze'
     | '/v1/verify'
     | '/verify/$id'
+    | '/api/public/health-tick'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AboutRoute: typeof AboutRoute
   AnalyzeRoute: typeof AnalyzeRoute
+  ArchitectureRoute: typeof ArchitectureRoute
   ContactRoute: typeof ContactRoute
   DetectRoute: typeof DetectRoute
   DevelopersRoute: typeof DevelopersRoute
   ModelRoute: typeof ModelRoute
+  PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   ResponsibleUseRoute: typeof ResponsibleUseRoute
+  RoadmapRoute: typeof RoadmapRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  StatusRoute: typeof StatusRoute
   TermsRoute: typeof TermsRoute
   TrustRoute: typeof TrustRoute
+  UseCasesRoute: typeof UseCasesRoute
   DotwellKnownVerifaiKeysDotjsonRoute: typeof DotwellKnownVerifaiKeysDotjsonRoute
+  AdminLeadsRoute: typeof AdminLeadsRoute
   ApiAnalyzeImageRoute: typeof ApiAnalyzeImageRoute
   ApiHfStatusRoute: typeof ApiHfStatusRoute
   ApiSandboxKeyRoute: typeof ApiSandboxKeyRoute
@@ -276,6 +379,7 @@ export interface RootRouteChildren {
   V1AnalyzeRoute: typeof V1AnalyzeRoute
   V1VerifyRoute: typeof V1VerifyRoute
   VerifyIdRoute: typeof VerifyIdRoute
+  ApiPublicHealthTickRoute: typeof ApiPublicHealthTickRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -287,11 +391,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/analyze': {
       id: '/analyze'
       path: '/analyze'
       fullPath: '/analyze'
       preLoaderRoute: typeof AnalyzeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/architecture': {
+      id: '/architecture'
+      path: '/architecture'
+      fullPath: '/architecture'
+      preLoaderRoute: typeof ArchitectureRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -322,6 +440,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ModelRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -336,11 +461,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResponsibleUseRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/roadmap': {
+      id: '/roadmap'
+      path: '/roadmap'
+      fullPath: '/roadmap'
+      preLoaderRoute: typeof RoadmapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/status': {
+      id: '/status'
+      path: '/status'
+      fullPath: '/status'
+      preLoaderRoute: typeof StatusRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -357,11 +496,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TrustRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/use-cases': {
+      id: '/use-cases'
+      path: '/use-cases'
+      fullPath: '/use-cases'
+      preLoaderRoute: typeof UseCasesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/.well-known/verifai-keys.json': {
       id: '/.well-known/verifai-keys.json'
       path: '/.well-known/verifai-keys.json'
       fullPath: '/.well-known/verifai-keys.json'
       preLoaderRoute: typeof DotwellKnownVerifaiKeysDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/leads': {
+      id: '/admin/leads'
+      path: '/admin/leads'
+      fullPath: '/admin/leads'
+      preLoaderRoute: typeof AdminLeadsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/analyze-image': {
@@ -413,22 +566,36 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerifyIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/health-tick': {
+      id: '/api/public/health-tick'
+      path: '/api/public/health-tick'
+      fullPath: '/api/public/health-tick'
+      preLoaderRoute: typeof ApiPublicHealthTickRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AboutRoute: AboutRoute,
   AnalyzeRoute: AnalyzeRoute,
+  ArchitectureRoute: ArchitectureRoute,
   ContactRoute: ContactRoute,
   DetectRoute: DetectRoute,
   DevelopersRoute: DevelopersRoute,
   ModelRoute: ModelRoute,
+  PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   ResponsibleUseRoute: ResponsibleUseRoute,
+  RoadmapRoute: RoadmapRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  StatusRoute: StatusRoute,
   TermsRoute: TermsRoute,
   TrustRoute: TrustRoute,
+  UseCasesRoute: UseCasesRoute,
   DotwellKnownVerifaiKeysDotjsonRoute: DotwellKnownVerifaiKeysDotjsonRoute,
+  AdminLeadsRoute: AdminLeadsRoute,
   ApiAnalyzeImageRoute: ApiAnalyzeImageRoute,
   ApiHfStatusRoute: ApiHfStatusRoute,
   ApiSandboxKeyRoute: ApiSandboxKeyRoute,
@@ -436,6 +603,7 @@ const rootRouteChildren: RootRouteChildren = {
   V1AnalyzeRoute: V1AnalyzeRoute,
   V1VerifyRoute: V1VerifyRoute,
   VerifyIdRoute: VerifyIdRoute,
+  ApiPublicHealthTickRoute: ApiPublicHealthTickRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

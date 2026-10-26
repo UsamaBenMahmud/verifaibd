@@ -350,28 +350,58 @@ export type Database = {
         }
         Relationships: []
       }
+      health_checks: {
+        Row: {
+          checked_at: string
+          id: string
+          latency_ms: number | null
+          ok: boolean
+          status: string
+        }
+        Insert: {
+          checked_at?: string
+          id?: string
+          latency_ms?: number | null
+          ok: boolean
+          status: string
+        }
+        Update: {
+          checked_at?: string
+          id?: string
+          latency_ms?: number | null
+          ok?: boolean
+          status?: string
+        }
+        Relationships: []
+      }
       pilot_waitlist: {
         Row: {
+          consent_at: string | null
           created_at: string
           email: string
           id: string
           name: string
+          org_type: string | null
           organization: string
           use_case: string
         }
         Insert: {
+          consent_at?: string | null
           created_at?: string
           email: string
           id?: string
           name: string
+          org_type?: string | null
           organization: string
           use_case: string
         }
         Update: {
+          consent_at?: string | null
           created_at?: string
           email?: string
           id?: string
           name?: string
+          org_type?: string | null
           organization?: string
           use_case?: string
         }
@@ -482,6 +512,30 @@ export type Database = {
           created_at?: string
           id?: string
           receipt_id?: string
+        }
+        Relationships: []
+      }
+      review_requests: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          receipt_id: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          receipt_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          receipt_id?: string
+          status?: string
         }
         Relationships: []
       }

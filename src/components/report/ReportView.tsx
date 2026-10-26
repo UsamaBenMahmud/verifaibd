@@ -11,6 +11,7 @@ import { canonicalPayload, sha256Hex, verifySignature } from "@/lib/receiptCrypt
 import { submitFeedback } from "@/lib/trust.functions";
 import { PrivacyLedger, type Ledger } from "@/components/detect/PrivacyLedger";
 import { ScoreRing } from "./ScoreRing";
+import { ReviewAndEmbed } from "./ReviewAndEmbed";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 export type StoredReport = Report & { explanation?: { en: string; bn: string } };
@@ -207,6 +208,8 @@ export function ReportView({ receipt, rawHf }: { receipt: ReceiptRow; rawHf?: un
         </div>
         <Feedback id={receipt.id} />
       </section>
+
+      <ReviewAndEmbed id={receipt.id} verdict={rep.verdict} createdAt={receipt.created_at} />
 
       {/* Ledger + receipt */}
       <section className="surface rounded-2xl p-6 space-y-4">

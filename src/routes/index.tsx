@@ -4,6 +4,7 @@ import { HfButton, KaggleButton } from "@/components/nav/KaggleButton";
 import { DeepfakeVisual } from "@/components/home/DeepfakeVisual";
 import { Analyzer } from "@/components/analyze/Analyzer";
 import { Reveal, Section } from "@/components/ui-kit";
+import { ImpactStats } from "@/components/home/ImpactStats";
 import { useLang, t, useT } from "@/lib/i18n";
 import { pageHead, ogFor, SITE } from "@/lib/seo";
 
@@ -123,6 +124,10 @@ function Home() {
             </Reveal>
           ))}
         </div>
+      </Section>
+
+      <Section title={L("Real usage so far", "এ পর্যন্ত আসল ব্যবহার")}>
+        <ImpactStats />
       </Section>
 
       <Section title={L("What we are open about", "আমরা যা খোলাখুলি বলি")}>

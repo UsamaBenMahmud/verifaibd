@@ -27,6 +27,12 @@ export function CommandPalette() {
     { to: "/trust", en: "Trust Center", bn: "ট্রাস্ট সেন্টার" },
     { to: "/developers", en: "Developers", bn: "ডেভেলপার" },
     { to: "/model", en: "Model card", bn: "মডেল কার্ড" },
+    { to: "/use-cases", en: "Use cases", bn: "ব্যবহারের ক্ষেত্র" },
+    { to: "/pricing", en: "Pricing", bn: "মূল্য" },
+    { to: "/architecture", en: "Architecture", bn: "আর্কিটেকচার" },
+    { to: "/roadmap", en: "Roadmap", bn: "রোডম্যাপ" },
+    { to: "/status", en: "Status", bn: "স্ট্যাটাস" },
+    { to: "/about", en: "About", bn: "আমাদের কথা" },
   ] as const;
 
   return (

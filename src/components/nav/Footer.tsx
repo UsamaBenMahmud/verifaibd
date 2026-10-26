@@ -20,6 +20,12 @@ export function Footer() {
           <Link to="/trust" className={cls}>{tr("nav.trust")}</Link>
           <Link to="/developers" className={cls}>{tr("nav.developers")}</Link>
           <Link to="/model" className={cls}>{tr("nav.model")}</Link>
+          <Link to="/use-cases" className={cls}>{t("Use cases", "ব্যবহারের ক্ষেত্র", lang)}</Link>
+          <Link to="/pricing" className={cls}>{t("Pricing", "মূল্য", lang)}</Link>
+          <Link to="/architecture" className={cls}>{t("Architecture", "আর্কিটেকচার", lang)}</Link>
+          <Link to="/roadmap" className={cls}>{t("Roadmap", "রোডম্যাপ", lang)}</Link>
+          <Link to="/status" className={cls}>{t("Status", "স্ট্যাটাস", lang)}</Link>
+          <Link to="/about" className={cls}>{t("About", "আমাদের কথা", lang)}</Link>
           <Link to="/privacy" className={cls}>{t("Privacy", "গোপনীয়তা", lang)}</Link>
           <Link to="/terms" className={cls}>{t("Terms", "শর্তাবলি", lang)}</Link>
           <Link to="/responsible-use" className={cls}>{t("Responsible use", "দায়িত্বশীল ব্যবহার", lang)}</Link>
