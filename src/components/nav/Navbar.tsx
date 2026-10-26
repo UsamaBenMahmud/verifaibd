@@ -65,13 +65,13 @@ export function Navbar() {
           <StatusChip />
           <CommandPalette />
           <KeyboardShortcuts />
-          <button onClick={toggle} aria-label="Switch language" className="rounded-xl border border-border px-2.5 py-1.5 text-xs font-mono">
+          <button onClick={toggle} aria-label="Switch language" className="whitespace-nowrap rounded-xl border border-border px-2.5 py-1.5 text-xs font-mono">
             <span className={lang === "en" ? "text-foreground font-semibold" : "text-muted-foreground"}>EN</span>
             <span className="text-muted-foreground"> | </span>
             <span className={lang === "bn" ? "text-foreground font-semibold" : "text-muted-foreground"}>বাং</span>
           </button>
           <ThemeToggle />
-          <HfButton variant="solid" className="hidden lg:inline-flex" />
+          <span className="hidden lg:inline-flex"><HfButton variant="solid" /></span>
           <button onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open} className="p-2 xl:hidden">
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
