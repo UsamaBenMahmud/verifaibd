@@ -10,7 +10,7 @@ import { pageHead } from "@/lib/seo";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { listApiKeys, createApiKey, revokeApiKey } from "@/lib/trust.functions";
-import { SANDBOX_KEY, LIVE_LIMIT_PER_HOUR, SANDBOX_LIMIT_PER_HOUR } from "@/lib/apiLimits";
+import { LIVE_LIMIT_PER_HOUR, SANDBOX_LIMIT_PER_HOUR, SANDBOX_KEY_TTL_MINUTES, MAX_MB, WEB_MAX_SECONDS } from "@/lib/apiLimits";
 
 export const Route = createFileRoute("/developers")({
   head: () => pageHead("Developers | VerifAI API", "POST /v1/analyze returns a verdict, score and signed receipt. API keys, rate limits, code samples and a sandbox."),
@@ -74,7 +74,7 @@ function Developers() {
             <h3 className="font-semibold mb-3">{L("Sample response", "নমুনা উত্তর")}</h3>
             <Code>{SAMPLE}</Code>
             <ul className="mt-4 text-sm text-muted-foreground space-y-1 list-disc pl-5">
-              <li>{L("Header", "হেডার")}: <code>x-api-key</code>. {L("Body: multipart field", "বডি: মাল্টিপার্ট ফিল্ড")} <code>file</code> (≤ 50MB).</li>
+              <li>{L("Header", "হেডার")}: <code>x-api-key</code>. {L("Body: multipart field", "বডি: মাল্টিপার্ট ফিল্ড")} <code>file</code> (MP4/MOV/WebM, ≤ {MAX_MB} MB, ≤ {WEB_MAX_SECONDS} s).</li>
               <li>{L(`Rate limit: ${LIVE_LIMIT_PER_HOUR} requests per hour per key (429 when exceeded).`, `রেট লিমিট: প্রতি কী-তে ঘণ্টায় ${LIVE_LIMIT_PER_HOUR}টি অনুরোধ (বেশি হলে 429)।`)}</li>
               <li><code>score</code> = {L("fake probability, 0 to 1.", "ভুয়া সম্ভাবনা, ০ থেকে ১।")}</li>
             </ul>
@@ -97,10 +97,20 @@ function Sandbox() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [out, setOut] = useState("");
+  const [sbx, setSbx] = useState<{ key: string; expires_at: string } | null>(null);
+  const getKey = async () => {
+    if (sbx && new Date(sbx.expires_at).getTime() > Date.now() + 60_000) return sbx.key;
+    const r = await fetch("/api/sandbox-key", { method: "POST" });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error ?? "Could not create sandbox key");
+    setSbx(j);
+    return j.key as string;
+  };
   const run = async () => {
     if (!file) return;
     setBusy(true); setOut("");
     try {
+      const SANDBOX_KEY = await getKey();
       const fd = new FormData(); fd.append("file", file);
       const res = await fetch("/v1/analyze", { method: "POST", headers: { "x-api-key": SANDBOX_KEY }, body: fd });
       setOut(`HTTP ${res.status}\n${await res.text()}`);
@@ -109,7 +119,7 @@ function Sandbox() {
   };
   return (
     <div className="surface rounded-2xl p-6 space-y-4">
-      <p className="text-sm text-muted-foreground">{L(`Uses the public test key `, `পাবলিক টেস্ট কী ব্যবহার করে `)}<code>{SANDBOX_KEY}</code>{L(` (shared limit: ${SANDBOX_LIMIT_PER_HOUR} per hour).`, ` (যৌথ সীমা: ঘণ্টায় ${SANDBOX_LIMIT_PER_HOUR})।`)}</p>
+      <p className="text-sm text-muted-foreground">{L(`Creates a private test key just for you. It expires after ${SANDBOX_KEY_TTL_MINUTES} minutes and allows ${SANDBOX_LIMIT_PER_HOUR} requests per hour.`, `শুধু আপনার জন্য একটি টেস্ট কী তৈরি হয়। এটি ${SANDBOX_KEY_TTL_MINUTES} মিনিটে মেয়াদোত্তীর্ণ হয় এবং ঘণ্টায় ${SANDBOX_LIMIT_PER_HOUR}টি অনুরোধ দেয়।`)}{sbx && <> <code className="break-all">{sbx.key}</code> ({L("until", "পর্যন্ত")} {new Date(sbx.expires_at).toLocaleTimeString()})</>}</p>
       <div className="flex flex-wrap gap-3 items-center">
         <input type="file" accept="video/*" className="max-w-full text-sm" aria-label={L("Choose a video", "ভিডিও বাছুন")} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
         <button onClick={run} disabled={!file || busy} className="rounded-xl bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold disabled:opacity-50 inline-flex items-center gap-2">
