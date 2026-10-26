@@ -5,14 +5,31 @@ import { DeepfakeVisual } from "@/components/home/DeepfakeVisual";
 import { Analyzer } from "@/components/analyze/Analyzer";
 import { Reveal, Section } from "@/components/ui-kit";
 import { useLang, t, useT } from "@/lib/i18n";
-import { pageHead } from "@/lib/seo";
+import { pageHead, ogFor, SITE } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
-  head: () =>
-    pageHead(
+  staticData: { sitemap: true },
+  head: () => ({
+    ...pageHead(
       "VerifAI | Verify the media. Protect the identity.",
       "Upload a short video and get an automated deepfake estimate from our distilled model, with a signed receipt and media deleted after analysis.",
+      "/",
+      ogFor("home"),
     ),
+    scripts: [{
+      type: "application/ld+json",
+      children: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        name: "VerifAI",
+        applicationCategory: "SecurityApplication",
+        operatingSystem: "Web",
+        url: SITE,
+        description: "Automated deepfake estimates for short videos, with signed receipts. Media is deleted after analysis.",
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      }),
+    }],
+  }),
   component: Home,
 });
 

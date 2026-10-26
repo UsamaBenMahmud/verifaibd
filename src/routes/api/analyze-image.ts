@@ -3,7 +3,7 @@
 // dropped from memory; only a signed receipt (hash + verdict) is stored.
 import { createFileRoute } from "@tanstack/react-router";
 import { runVerification } from "@/lib/receipts.server";
-import { WEB_LIMIT_PER_HOUR, WEB_MAX_BYTES, isOverWebLimit } from "@/lib/apiLimits";
+import { WEB_LIMIT_PER_HOUR, WEB_MAX_BYTES, ALLOWED_VIDEO_TYPE, UPLOAD_LIMIT_MESSAGE, TYPE_MESSAGE, isOverWebLimit } from "@/lib/apiLimits";
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -12,6 +12,7 @@ function json(body: unknown, status = 200) {
 const UUID = /^[0-9a-f-]{36}$/i;
 
 export const Route = createFileRoute("/api/analyze-image")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {
@@ -19,8 +20,8 @@ export const Route = createFileRoute("/api/analyze-image")({
           const form = await request.formData();
           const original = form.get("original") ?? form.get("file");
           if (!(original instanceof File)) return json({ error: "No file provided" }, 400);
-          if (original.size > WEB_MAX_BYTES) return json({ error: "File too large (max 25 MB)." }, 413);
-          if (original.type && !/^video\/(mp4|quicktime|webm)$/.test(original.type)) return json({ error: "Only MP4, MOV or WebM videos are accepted." }, 415);
+          if (original.size > WEB_MAX_BYTES) return json({ error: UPLOAD_LIMIT_MESSAGE.en, error_bn: UPLOAD_LIMIT_MESSAGE.bn }, 413);
+          if (original.type && !ALLOWED_VIDEO_TYPE.test(original.type)) return json({ error: TYPE_MESSAGE.en, error_bn: TYPE_MESSAGE.bn }, 415);
           const consentId = String(form.get("consent_id") ?? "");
           if (!UUID.test(consentId)) return json({ error: "Consent is required before analysis." }, 400);
 
@@ -47,7 +48,7 @@ export const Route = createFileRoute("/api/analyze-image")({
           return json(out.analysis);
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
-          console.error("[analyze-image]", err);
+          console.error("[analyze-image]", message.slice(0, 200));
           if (message.startsWith("HF_LOADING:")) return json({ error: "The model is waking up — please wait ~60s and try again." }, 503);
           if (message.startsWith("HF_UNAVAILABLE:")) return json({ error: message.replace("HF_UNAVAILABLE:", "") || "Model temporarily unavailable." }, 503);
           if (message.startsWith("HF_AUTH:")) return json({ error: "The model is temporarily unavailable." }, 401);

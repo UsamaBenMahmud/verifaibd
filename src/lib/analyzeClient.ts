@@ -1,6 +1,6 @@
 // Browser helper for the Analyze page: validation + POST /api/analyze-image.
 import type { Report } from "./report";
-import { WEB_MAX_BYTES, WEB_MAX_SECONDS } from "./apiLimits";
+import { WEB_MAX_BYTES, WEB_MAX_SECONDS, UPLOAD_LIMIT_MESSAGE, TYPE_MESSAGE } from "./apiLimits";
 
 export const ACCEPT = "video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm";
 const TYPES = ["video/mp4", "video/quicktime", "video/webm"];
@@ -27,12 +27,12 @@ export type ValidationError = { en: string; bn: string };
 export async function validateVideo(file: File): Promise<ValidationError | null> {
   const ext = file.name.toLowerCase().split(".").pop() ?? "";
   if (!TYPES.includes(file.type) && !["mp4", "mov", "webm"].includes(ext))
-    return { en: "Please choose an MP4, MOV or WebM video.", bn: "MP4, MOV বা WebM ভিডিও বেছে নিন।" };
+    return TYPE_MESSAGE;
   if (file.size > WEB_MAX_BYTES)
-    return { en: "This video is larger than 25 MB. Please trim or compress it.", bn: "ভিডিওটি ২৫ MB-এর বেশি। ছোট বা কম্প্রেস করে আবার চেষ্টা করুন।" };
+    return UPLOAD_LIMIT_MESSAGE;
   const dur = await readDuration(file);
   if (dur !== null && dur > WEB_MAX_SECONDS + 0.5)
-    return { en: `This video is ${Math.round(dur)} s long. The limit is 30 seconds.`, bn: `ভিডিওটি ${Math.round(dur)} সেকেন্ড। সীমা ৩০ সেকেন্ড।` };
+    return UPLOAD_LIMIT_MESSAGE;
   return null;
 }
 

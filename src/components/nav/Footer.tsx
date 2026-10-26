@@ -20,6 +20,10 @@ export function Footer() {
           <Link to="/trust" className={cls}>{tr("nav.trust")}</Link>
           <Link to="/developers" className={cls}>{tr("nav.developers")}</Link>
           <Link to="/model" className={cls}>{tr("nav.model")}</Link>
+          <Link to="/privacy" className={cls}>{t("Privacy", "গোপনীয়তা", lang)}</Link>
+          <Link to="/terms" className={cls}>{t("Terms", "শর্তাবলি", lang)}</Link>
+          <Link to="/responsible-use" className={cls}>{t("Responsible use", "দায়িত্বশীল ব্যবহার", lang)}</Link>
+          <Link to="/contact" className={cls}>{t("Contact", "যোগাযোগ", lang)}</Link>
         </nav>
         <div className="flex flex-col gap-2">
           <KaggleButton />

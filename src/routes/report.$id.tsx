@@ -4,6 +4,7 @@ import { ReportView, type ReceiptRow } from "@/components/report/ReportView";
 import { useLang, t } from "@/lib/i18n";
 
 export const Route = createFileRoute("/report/$id")({
+  staticData: { sitemap: false },
   loader: async ({ params }) => {
     if (!/^[0-9a-f-]{36}$/i.test(params.id)) throw notFound();
     const r = await getReceipt({ data: { id: params.id } });

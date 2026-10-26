@@ -1,0 +1,5 @@
+Contact: https://verifaibd.lovable.app/contact
+Expires: 2027-10-26T00:00:00.000Z
+Preferred-Languages: en, bn
+Canonical: https://verifaibd.lovable.app/.well-known/security.txt
+Policy: https://verifaibd.lovable.app/responsible-use

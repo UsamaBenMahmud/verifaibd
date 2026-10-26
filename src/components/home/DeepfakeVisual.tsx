@@ -1,7 +1,9 @@
 // Client-only wrapper for the 3D deepfake visual — the Canvas must never
 // render on the server (SSR), so we gate on mount.
-import { useEffect, useState } from "react";
-import { ScannerScene } from "./ScannerScene";
+import { lazy, Suspense, useEffect, useState } from "react";
+
+// Loaded after the page shows so three.js does not block first paint.
+const ScannerScene = lazy(() => import("./ScannerScene").then((m) => ({ default: m.ScannerScene })));
 import { useLang, t } from "@/lib/i18n";
 
 export function DeepfakeVisual() {
@@ -14,7 +16,7 @@ export function DeepfakeVisual() {
     <div className="glass rounded-2xl overflow-hidden">
       <div className="relative h-[340px] sm:h-[420px]">
         {mounted ? (
-          <ScannerScene />
+          <Suspense fallback={<div className="absolute inset-0 skeleton" aria-hidden />}><ScannerScene /></Suspense>
         ) : (
           <div className="absolute inset-0 skeleton" aria-hidden />
         )}

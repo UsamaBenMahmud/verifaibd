@@ -2,10 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader, Section } from "@/components/ui-kit";
 import { KaggleButton, HfButton } from "@/components/nav/KaggleButton";
 import { useLang, t } from "@/lib/i18n";
-import { pageHead } from "@/lib/seo";
+import { pageHead, ogFor } from "@/lib/seo";
 
 export const Route = createFileRoute("/model")({
-  head: () => pageHead("Model Card | VerifAI", "Intended use, training data, held-out evaluation and limitations of the VerifAI distilled deepfake detector."),
+  staticData: { sitemap: true },
+  head: () => pageHead("Model Card | VerifAI", "Intended use, training data, held-out evaluation and limitations of the VerifAI distilled deepfake detector.", "/model", ogFor("model")),
   component: ModelCard,
 });
 

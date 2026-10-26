@@ -9,10 +9,12 @@ export function StatusChip() {
   const { data, isLoading } = useQuery({
     queryKey: ["hf-status"],
     queryFn: async (): Promise<Status> => {
-      const r = await fetch("/api/hf-status");
+      const r = await fetch("/api/hf-status", { signal: AbortSignal.timeout(12_000) });
+      if (!r.ok) return "offline";
       const j = await r.json();
       return j.status as Status;
     },
+    retry: false,
     refetchInterval: 60_000,
     staleTime: 55_000,
   });
