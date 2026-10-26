@@ -15,3 +15,4 @@
 - Pilot leads, human-review tickets, impact stats and status history go through `src/lib/pilot.functions.ts`; shared rules (form schema, 20-analysis "Pilot phase" threshold, badge HTML) live in `src/lib/pilot.ts` and are covered by `src/lib/__tests__/pilot.test.ts`. Why: public pages only ever see aggregated totals.
 - Model uptime comes from `health_checks`, written hourly by pg_cron calling `/api/public/health-tick` (deduped to one row per 5 min). Why: the status page shows only stored, real checks.
 - `/admin/leads` checks `is_admin` server-side on every call; the page itself is noindex and client-only.
+- The browser extension source lives in `extension/` and ships as `public/verifai-extension.zip`; rebuild the zip after editing it. It calls `/v1/analyze` with the user's own API key. Why: no separate backend path for the extension.
