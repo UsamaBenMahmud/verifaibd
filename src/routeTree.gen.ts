@@ -18,6 +18,7 @@ import { Route as TrustRouteImport } from './routes/trust'
 import { Route as DotwellKnownVerifaiKeysDotjsonRouteImport } from './routes/[.]well-known/verifai-keys[.]json'
 import { Route as ApiAnalyzeImageRouteImport } from './routes/api/analyze-image'
 import { Route as ApiHfStatusRouteImport } from './routes/api/hf-status'
+import { Route as ApiSandboxKeyRouteImport } from './routes/api/sandbox-key'
 import { Route as ReportIdRouteImport } from './routes/report.$id'
 import { Route as V1AnalyzeRouteImport } from './routes/v1/analyze'
 import { Route as V1VerifyRouteImport } from './routes/v1/verify'
@@ -69,6 +70,11 @@ const ApiHfStatusRoute = ApiHfStatusRouteImport.update({
   path: '/api/hf-status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSandboxKeyRoute = ApiSandboxKeyRouteImport.update({
+  id: '/api/sandbox-key',
+  path: '/api/sandbox-key',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReportIdRoute = ReportIdRouteImport.update({
   id: '/report/$id',
   path: '/report/$id',
@@ -100,6 +106,7 @@ export interface FileRoutesByFullPath {
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-status': typeof ApiHfStatusRoute
+  '/api/sandbox-key': typeof ApiSandboxKeyRoute
   '/report/$id': typeof ReportIdRoute
   '/v1/analyze': typeof V1AnalyzeRoute
   '/v1/verify': typeof V1VerifyRoute
@@ -115,6 +122,7 @@ export interface FileRoutesByTo {
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-status': typeof ApiHfStatusRoute
+  '/api/sandbox-key': typeof ApiSandboxKeyRoute
   '/report/$id': typeof ReportIdRoute
   '/v1/analyze': typeof V1AnalyzeRoute
   '/v1/verify': typeof V1VerifyRoute
@@ -131,6 +139,7 @@ export interface FileRoutesById {
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-status': typeof ApiHfStatusRoute
+  '/api/sandbox-key': typeof ApiSandboxKeyRoute
   '/report/$id': typeof ReportIdRoute
   '/v1/analyze': typeof V1AnalyzeRoute
   '/v1/verify': typeof V1VerifyRoute
@@ -148,6 +157,7 @@ export interface FileRouteTypes {
     | '/.well-known/verifai-keys.json'
     | '/api/analyze-image'
     | '/api/hf-status'
+    | '/api/sandbox-key'
     | '/report/$id'
     | '/v1/analyze'
     | '/v1/verify'
@@ -163,6 +173,7 @@ export interface FileRouteTypes {
     | '/.well-known/verifai-keys.json'
     | '/api/analyze-image'
     | '/api/hf-status'
+    | '/api/sandbox-key'
     | '/report/$id'
     | '/v1/analyze'
     | '/v1/verify'
@@ -178,6 +189,7 @@ export interface FileRouteTypes {
     | '/.well-known/verifai-keys.json'
     | '/api/analyze-image'
     | '/api/hf-status'
+    | '/api/sandbox-key'
     | '/report/$id'
     | '/v1/analyze'
     | '/v1/verify'
@@ -194,6 +206,7 @@ export interface RootRouteChildren {
   DotwellKnownVerifaiKeysDotjsonRoute: typeof DotwellKnownVerifaiKeysDotjsonRoute
   ApiAnalyzeImageRoute: typeof ApiAnalyzeImageRoute
   ApiHfStatusRoute: typeof ApiHfStatusRoute
+  ApiSandboxKeyRoute: typeof ApiSandboxKeyRoute
   ReportIdRoute: typeof ReportIdRoute
   V1AnalyzeRoute: typeof V1AnalyzeRoute
   V1VerifyRoute: typeof V1VerifyRoute
@@ -265,6 +278,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHfStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/sandbox-key': {
+      id: '/api/sandbox-key'
+      path: '/api/sandbox-key'
+      fullPath: '/api/sandbox-key'
+      preLoaderRoute: typeof ApiSandboxKeyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/report/$id': {
       id: '/report/$id'
       path: '/report/$id'
@@ -306,6 +326,7 @@ const rootRouteChildren: RootRouteChildren = {
   DotwellKnownVerifaiKeysDotjsonRoute: DotwellKnownVerifaiKeysDotjsonRoute,
   ApiAnalyzeImageRoute: ApiAnalyzeImageRoute,
   ApiHfStatusRoute: ApiHfStatusRoute,
+  ApiSandboxKeyRoute: ApiSandboxKeyRoute,
   ReportIdRoute: ReportIdRoute,
   V1AnalyzeRoute: V1AnalyzeRoute,
   V1VerifyRoute: V1VerifyRoute,
