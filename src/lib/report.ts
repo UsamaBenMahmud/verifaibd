@@ -17,6 +17,8 @@ export type Report = {
   frame_scores?: FrameScore[];
   signals?: { visual?: number; temporal?: number; audio?: number };
   space_verdict_text?: string; // the verdict string exactly as the Space printed it
+  audio_used?: boolean; // whether the Space says it used the audio branch
+  space_note?: string; // free-text note returned by the Space
 };
 
 // Probabilities inside this band are reported as "uncertain" instead of real/fake.
@@ -86,6 +88,9 @@ export function normalizeSpaceOutput(raw: unknown, modelVersion: string): Report
     }
     if (p === undefined) return null;
     const out: Report = { verdict: verdictFor(p), score: round4(p), model_version: typeof o.model_version === "string" ? o.model_version : modelVersion };
+    if (typeof o.prediction === "string") out.space_verdict_text = o.prediction.toUpperCase();
+    if (typeof o.audio_used === "boolean") out.audio_used = o.audio_used;
+    if (typeof o.note === "string" && o.note.trim()) out.space_note = o.note.trim().slice(0, 500);
     const fa = num(o.frames_analyzed); if (fa !== undefined) out.frames_analyzed = fa;
     const d = num(o.duration_s); if (d !== undefined) out.duration_s = d;
     const f = num(o.fps); if (f !== undefined) out.fps = f;

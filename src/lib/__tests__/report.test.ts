@@ -15,6 +15,10 @@ describe("Space output normalizer", () => {
     expect(r.frame_scores).toEqual([{ t: 1, p_fake: 0.8 }]);
     expect(r.signals).toEqual({ visual: 0.7 });
   });
+  it("parses the live Space JSON output", () => {
+    const r = normalizeSpaceOutput({ data: [{ status: "success", prediction: "FAKE", fake_probability: 0.7911, real_probability: 0.2089, audio_used: false, note: "n" }] }, "m");
+    expect(r).toEqual({ verdict: "fake", score: 0.7911, model_version: "m", space_verdict_text: "FAKE", audio_used: false, space_note: "n" });
+  });
   it("returns null when the Space gives no probability", () => {
     expect(normalizeSpaceOutput({ data: ["something went wrong"] }, "m")).toBeNull();
   });

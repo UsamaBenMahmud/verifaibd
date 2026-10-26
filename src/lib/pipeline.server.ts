@@ -54,7 +54,8 @@ export async function classifyViaSpace(
   const callRes = await fetchWithRetry(`${HF_SPACE_BASE}/gradio_api/call/predict`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json", ...auth },
-    body: JSON.stringify({ data: [fileDescriptor] }),
+    // The Space input is a Gradio Video component: { video: FileData, subtitles: null }.
+    body: JSON.stringify({ data: [{ video: fileDescriptor, subtitles: null }] }),
   });
 
   if (callRes.status === 503 || callRes.status === 504) throw new Error("HF_LOADING:Space is waking up");

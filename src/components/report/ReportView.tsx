@@ -57,6 +57,7 @@ export function ReportView({ receipt, rawHf }: { receipt: ReceiptRow; rawHf?: un
   if (rep.resolution) summary.push([L("Resolution", "রেজোলিউশন"), rep.resolution]);
   if (rep.fps !== undefined) summary.push(["FPS", String(rep.fps)]);
   if (rep.processing_ms !== undefined) summary.push([L("Processing time", "প্রসেসিং সময়"), `${(rep.processing_ms / 1000).toFixed(1)} s`]);
+  if (rep.audio_used !== undefined) summary.push([L("Audio used", "অডিও ব্যবহৃত"), rep.audio_used ? L("Yes", "হ্যাঁ") : L("No", "না")]);
   summary.push([L("Model version", "মডেল সংস্করণ"), rep.model_version]);
 
   const json = JSON.stringify({ report_id: receipt.id, created_at: receipt.created_at, media_sha256: receipt.media_sha256, report: rep, receipt: { signature: receipt.signature, key_id: receipt.key_id, signed_payload: receipt.signed_payload }, ...(rawHf !== undefined ? { raw_space_output: rawHf } : {}) }, null, 2);
@@ -100,6 +101,7 @@ export function ReportView({ receipt, rawHf }: { receipt: ReceiptRow; rawHf?: un
             <h2 className={`font-display text-3xl sm:text-4xl font-bold ${v.text}`}>{L(v.en, v.bn)}</h2>
             <p className="mt-1 text-sm">{confidenceLabel(rep.score, lang)}</p>
             <p className="mt-3 text-sm text-muted-foreground">{L("Automated estimate, not proof.", "স্বয়ংক্রিয় অনুমান, প্রমাণ নয়।")}</p>
+            {rep.space_note && <p className="mt-2 text-xs text-muted-foreground max-w-xl">{L("Model note", "মডেলের নোট")}: {rep.space_note}</p>}
             {rep.space_verdict_text && <p className="mt-1 text-xs font-mono text-muted-foreground">{L("Space output", "Space আউটপুট")}: {rep.space_verdict_text}</p>}
           </div>
         </div>
