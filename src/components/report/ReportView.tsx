@@ -90,7 +90,7 @@ export function ReportView({ receipt, rawHf }: { receipt: ReceiptRow; rawHf?: un
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end"><HelpDrawer /></div>
+      <div className="flex justify-end"><ExplainScoreDrawer /><HelpDrawer /></div>
 
       {/* Verdict */}
       <section className={`glass rounded-2xl border p-6 sm:p-8 ${v.border}`} aria-live="polite">
@@ -299,6 +299,24 @@ function HelpDrawer() {
           <p><b className="text-foreground">{L("Missing blocks", "অনুপস্থিত অংশ")}</b> — {L("we only show what the model actually returned. If a block is missing, the model did not provide that data.", "মডেল যা দেয় শুধু তাই দেখাই। কোনো অংশ না থাকলে মডেল সেই তথ্য দেয়নি।")}</p>
           <p><b className="text-foreground">{L("Receipt", "রসিদ")}</b> — {L("a digital signature over the file hash and verdict. Anyone can check it hasn't been altered.", "ফাইল হ্যাশ ও ফলাফলের উপর ডিজিটাল স্বাক্ষর। যে কেউ যাচাই করতে পারে এটি বদলানো হয়নি।")}</p>
           <p>{L("This is an automated estimate, not proof. Always confirm with other sources.", "এটি স্বয়ংক্রিয় অনুমান, প্রমাণ নয়। সবসময় অন্য উৎসে যাচাই করুন।")}</p>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function ExplainScoreDrawer() {
+  const { lang } = useLang();
+  const L = (en: string, bn: string) => t(en, bn, lang);
+  return (
+    <Sheet>
+      <SheetTrigger className="btn-secondary"><HelpCircle className="h-4 w-4" />{L("Explain this score", "এই স্কোরের ব্যাখ্যা")}</SheetTrigger>
+      <SheetContent className="overflow-y-auto">
+        <SheetHeader><SheetTitle>{L("Explain this score", "এই স্কোরের ব্যাখ্যা")}</SheetTitle></SheetHeader>
+        <div className="mt-4 space-y-4 text-sm text-muted-foreground px-4">
+          <p><b className="text-foreground">{L("What the score means", "স্কোরের অর্থ")}</b> — {L("It is how likely our model thinks the video was manipulated, from 0% (looks real) to 100% (looks fake). It is a probability, not a measurement of truth.", "মডেলের ধারণায় ভিডিওটি বিকৃত হওয়ার সম্ভাবনা, ০% (আসল মনে হয়) থেকে ১০০% (ভুয়া মনে হয়)। এটি সম্ভাবনা, সত্যের পরিমাপ নয়।")}</p>
+          <p><b className="text-foreground">{L("What Uncertain means", "অনিশ্চিত মানে কী")}</b> — {L("Between 40% and 60% the model cannot lean either way. Treat it as \"we don't know\" and check other sources.", "৪০% থেকে ৬০%-এর মধ্যে মডেল কোনো দিকে ঝুঁকতে পারে না। একে \"জানা নেই\" ধরুন এবং অন্য উৎসে যাচাই করুন।")}</p>
+          <p><b className="text-foreground">{L("Why it is not proof", "কেন এটি প্রমাণ নয়")}</b> — {L("Models make mistakes, especially on new kinds of fakes, low quality, heavy compression or unusual lighting. A score can be wrong in both directions, so never use it alone to accuse anyone or as legal evidence.", "মডেল ভুল করে, বিশেষ করে নতুন ধরনের ভুয়া, নিম্নমান, বেশি কম্প্রেশন বা অস্বাভাবিক আলোতে। স্কোর দুই দিকেই ভুল হতে পারে, তাই কাউকে অভিযুক্ত করতে বা আইনি প্রমাণ হিসেবে একা ব্যবহার করবেন না।")}</p>
         </div>
       </SheetContent>
     </Sheet>
