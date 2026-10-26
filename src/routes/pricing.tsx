@@ -1,0 +1,56 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { PageHeader, Section, Planned } from "@/components/ui-kit";
+import { PilotForm } from "@/components/PilotForm";
+import { useLang, t } from "@/lib/i18n";
+import { pageHead } from "@/lib/seo";
+import { WEB_LIMIT_PER_HOUR, LIVE_LIMIT_PER_HOUR, SANDBOX_LIMIT_PER_HOUR, MAX_MB } from "@/lib/apiLimits";
+import { CONTACT_EMAIL } from "@/lib/links";
+
+export const Route = createFileRoute("/pricing")({
+  staticData: { sitemap: true },
+  head: () => pageHead("Pricing | VerifAI", "Free for citizens, free pilots for NGOs, newsrooms and universities, and per-verification Enterprise API pricing on request.", "/pricing"),
+  component: Pricing,
+});
+
+function Pricing() {
+  const { lang } = useLang();
+  const L = (en: string, bn: string) => t(en, bn, lang);
+  const tiers = [
+    { name: L("Citizen", "নাগরিক"), price: L("Free", "বিনামূল্যে"), body: L(`Fair use: ${WEB_LIMIT_PER_HOUR} analyses per hour, ${MAX_MB} MB per video.`, `ন্যায্য ব্যবহার: ঘণ্টায় ${WEB_LIMIT_PER_HOUR}টি বিশ্লেষণ, ভিডিও প্রতি ${MAX_MB} MB।`) },
+    { name: L("Pilot", "পাইলট"), price: L("Free for approved partners", "অনুমোদিত অংশীদারদের জন্য বিনামূল্যে"), body: L("For NGOs, newsrooms and universities. Four-week pilot with API access.", "এনজিও, নিউজরুম ও বিশ্ববিদ্যালয়ের জন্য। API সহ চার সপ্তাহের পাইলট।") },
+    { name: L("Enterprise API", "এন্টারপ্রাইজ API"), price: L("Contact us", "যোগাযোগ করুন"), body: L("Priced per verification. Volume and terms agreed directly.", "প্রতি যাচাই অনুযায়ী মূল্য। পরিমাণ ও শর্ত সরাসরি ঠিক হয়।") },
+  ];
+  const rows: [string, string, string, React.ReactNode][] = [
+    [L("Limits", "সীমা"), L(`${WEB_LIMIT_PER_HOUR}/hour (web)`, `ঘণ্টায় ${WEB_LIMIT_PER_HOUR} (ওয়েব)`), L(`${SANDBOX_LIMIT_PER_HOUR}/hour sandbox, ${LIVE_LIMIT_PER_HOUR}/hour live key`, `স্যান্ডবক্স ঘণ্টায় ${SANDBOX_LIMIT_PER_HOUR}, লাইভ ঘণ্টায় ${LIVE_LIMIT_PER_HOUR}`), L("Agreed per contract", "চুক্তি অনুযায়ী")],
+    [L("API access", "API অ্যাক্সেস"), L("Sandbox key only", "শুধু স্যান্ডবক্স কী"), L("Yes", "হ্যাঁ"), L("Yes", "হ্যাঁ")],
+    [L("Signed receipts", "স্বাক্ষরিত রসিদ"), L("Yes", "হ্যাঁ"), L("Yes", "হ্যাঁ"), L("Yes", "হ্যাঁ")],
+    [L("Support", "সহায়তা"), L("Community / email", "ইমেইল"), L("Direct with the team", "দলের সাথে সরাসরি"), L("Contact us", "যোগাযোগ করুন")],
+    [L("SLA", "SLA"), "—", "—", <Planned key="p" label={L("Planned", "পরিকল্পিত")} />],
+  ];
+  return (
+    <div>
+      <PageHeader eyebrow={L("Pricing", "মূল্য")} title={L("Free for citizens. Fair for organizations.", "নাগরিকদের জন্য বিনামূল্যে। প্রতিষ্ঠানের জন্য ন্যায্য।")} intro={L("No invented prices. Enterprise terms are agreed directly.", "কোনো বানানো দাম নেই। এন্টারপ্রাইজ শর্ত সরাসরি ঠিক হয়।")} />
+      <Section>
+        <div className="grid gap-4 md:grid-cols-3">
+          {tiers.map((x) => (
+            <div key={x.name} className="surface rounded-2xl p-6">
+              <h2 className="font-display text-xl font-semibold">{x.name}</h2>
+              <p className="mt-2 font-mono text-highlight">{x.price}</p>
+              <p className="mt-3 text-sm text-muted-foreground">{x.body}</p>
+            </div>
+          ))}
+        </div>
+      </Section>
+      <Section title={L("Compare", "তুলনা")}>
+        <div className="surface rounded-2xl overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-left text-muted-foreground"><tr><th className="p-4" scope="col"></th>{tiers.map((x) => <th key={x.name} scope="col" className="p-4 font-medium">{x.name}</th>)}</tr></thead>
+            <tbody>{rows.map((r) => <tr key={r[0]} className="border-t border-border">{r.map((c, i) => i === 0 ? <th key={i} scope="row" className="p-4 text-left font-medium">{c}</th> : <td key={i} className="p-4 text-muted-foreground">{c}</td>)}</tr>)}</tbody>
+          </table>
+        </div>
+        <p className="mt-4 text-sm text-muted-foreground">{L("Enterprise:", "এন্টারপ্রাইজ:")} <a className="underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
+      </Section>
+      <Section id="pilot" title={L("Request a pilot", "পাইলটের অনুরোধ")}><PilotForm /></Section>
+    </div>
+  );
+}
