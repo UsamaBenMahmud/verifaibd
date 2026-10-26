@@ -6,14 +6,14 @@ import { Copy, KeyRound, Loader2 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { PageHeader, Section } from "@/components/ui-kit";
 import { useLang, t } from "@/lib/i18n";
-import { pageHead } from "@/lib/seo";
+import { pageHead, ogFor } from "@/lib/seo";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { listApiKeys, createApiKey, revokeApiKey } from "@/lib/trust.functions";
 import { LIVE_LIMIT_PER_HOUR, SANDBOX_LIMIT_PER_HOUR, SANDBOX_KEY_TTL_MINUTES, MAX_MB, WEB_MAX_SECONDS } from "@/lib/apiLimits";
 
 export const Route = createFileRoute("/developers")({
-  head: () => pageHead("Developers | VerifAI API", "POST /v1/analyze returns a verdict, score and signed receipt. API keys, rate limits, code samples and a sandbox."),
+  head: () => pageHead("Developers | VerifAI API", "POST /v1/analyze returns a verdict, score and signed receipt. API keys, rate limits, code samples and a sandbox.", "/developers", ogFor("developers")),
   component: Developers,
 });
 
