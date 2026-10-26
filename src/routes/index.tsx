@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Fingerprint, Landmark, Newspaper, Smartphone, Upload, ShieldCheck, Cpu, FileSignature } from "lucide-react";
 import { HfButton, KaggleButton } from "@/components/nav/KaggleButton";
 import { DeepfakeVisual } from "@/components/home/DeepfakeVisual";
+import { Analyzer } from "@/components/analyze/Analyzer";
 import { Reveal, Section } from "@/components/ui-kit";
 import { useLang, t, useT } from "@/lib/i18n";
 import { pageHead } from "@/lib/seo";
@@ -35,12 +36,12 @@ function Home() {
     <div>
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 hero-glow" aria-hidden />
-        <div className="relative mx-auto max-w-6xl px-4 sm:px-6 pt-16 pb-16 sm:pt-24 sm:pb-20 grid gap-10 lg:grid-cols-2 lg:items-center">
-          <div>
+        <div className="relative mx-auto max-w-6xl px-4 sm:px-6 pt-12 pb-12 sm:pt-16 sm:pb-16">
+          <div className="max-w-3xl">
             <span className="inline-flex rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
               International AI Builders Congress · CivicSphere AI · TrustID
             </span>
-            <h1 className="mt-6 font-display text-4xl sm:text-6xl font-bold leading-[1.05]">
+            <h1 className="mt-6 font-display text-4xl sm:text-5xl font-bold leading-[1.05]">
               {L("Verify the media. Protect the identity.", "মিডিয়া যাচাই করুন। পরিচয় সুরক্ষিত রাখুন।")}
             </h1>
             <p className="mt-6 text-lg text-muted-foreground max-w-xl">
@@ -48,13 +49,17 @@ function Home() {
                 "একটি ছোট ভিডিও আপলোড করুন। Hugging Face-এ আমাদের ডিস্টিলড ডিপফেক মডেল স্বয়ংক্রিয় অনুমান দেয়, মিডিয়া মুছে ফেলা হয়, আর আপনি পান স্বাক্ষরিত রিপোর্ট।")}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/analyze" className="btn-primary">{tr("cta.analyze")} <ArrowRight className="h-4 w-4" /></Link>
+              <a href="#analyzer" className="btn-primary">{tr("cta.analyze")} <ArrowRight className="h-4 w-4" /></a>
               <HfButton className="min-h-[44px]" />
             </div>
           </div>
-          <Reveal><DeepfakeVisual /></Reveal>
+          <div className="mt-10 pb-20 md:pb-0"><Analyzer showTitle={false} /></div>
         </div>
       </section>
+
+      <Section title={L("How detection works", "শনাক্তকরণ যেভাবে কাজ করে")}>
+        <Reveal><DeepfakeVisual /></Reveal>
+      </Section>
 
       <Section id="how" title={L("How it works", "কীভাবে কাজ করে")}>
         <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

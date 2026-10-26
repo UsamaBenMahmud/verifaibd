@@ -1,7 +1,7 @@
 // Client-only wrapper for the 3D deepfake visual — the Canvas must never
 // render on the server (SSR), so we gate on mount.
 import { useEffect, useState } from "react";
-import { DeepfakeScene } from "./DeepfakeScene";
+import { ScannerScene } from "./ScannerScene";
 import { useLang, t } from "@/lib/i18n";
 
 export function DeepfakeVisual() {
@@ -14,7 +14,7 @@ export function DeepfakeVisual() {
     <div className="glass rounded-2xl overflow-hidden">
       <div className="relative h-[340px] sm:h-[420px]">
         {mounted ? (
-          <DeepfakeScene />
+          <ScannerScene />
         ) : (
           <div className="absolute inset-0 skeleton" aria-hidden />
         )}
@@ -32,8 +32,8 @@ export function DeepfakeVisual() {
       <div className="border-t border-[color:var(--border)] px-4 py-3">
         <p className="text-sm text-muted-foreground">
           {L(
-            "Anatomy of a deepfake — one face, two realities. Our model learns to tell them apart.",
-            "একটি ডিপফেকের শারীরবৃত্তি — এক মুখ, দুই বাস্তবতা। আমাদের মডেল এদের পার্থক্য করতে শেখে।",
+            "How detection works — the model scans every face, frame by frame, and flags the ones that look synthetic.",
+            "শনাক্তকরণ যেভাবে কাজ করে — মডেল প্রতিটি ফ্রেমে মুখ স্ক্যান করে এবং কৃত্রিম মনে হলে চিহ্নিত করে।",
           )}
         </p>
       </div>
