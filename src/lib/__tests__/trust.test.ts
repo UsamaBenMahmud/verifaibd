@@ -30,3 +30,23 @@ describe("API rate limits", () => {
     expect(isOverLimit(10, true)).toBe(true);
   });
 });
+
+import { API_MAX_BYTES, WEB_MAX_BYTES, isSandboxKeyExpired, receiptVerdict, SANDBOX_KEY_TTL_MINUTES } from "../apiLimits";
+
+describe("audit rules", () => {
+  it("API and web share one 25 MB upload limit", () => {
+    expect(API_MAX_BYTES).toBe(25 * 1024 * 1024);
+    expect(API_MAX_BYTES).toBe(WEB_MAX_BYTES);
+  });
+  it("sandbox keys last 60 minutes and then expire", () => {
+    expect(SANDBOX_KEY_TTL_MINUTES).toBe(60);
+    const now = new Date("2026-10-26T10:00:00Z");
+    expect(isSandboxKeyExpired("2026-10-26T10:30:00Z", now)).toBe(false);
+    expect(isSandboxKeyExpired("2026-10-26T09:59:59Z", now)).toBe(true);
+  });
+  it("signed receipts use three verdicts with a 40–60% Uncertain band", () => {
+    expect(receiptVerdict(0.79)).toBe("LIKELY_FAKE");
+    expect(receiptVerdict(0.5)).toBe("UNCERTAIN");
+    expect(receiptVerdict(0.2)).toBe("LIKELY_REAL");
+  });
+});
