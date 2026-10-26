@@ -5,6 +5,8 @@ import { DeepfakeVisual } from "@/components/home/DeepfakeVisual";
 import { Analyzer } from "@/components/analyze/Analyzer";
 import { Reveal, Section } from "@/components/ui-kit";
 import { ImpactStats } from "@/components/home/ImpactStats";
+import { DemoVideo } from "@/components/home/DemoVideo";
+import { CaseWalkthrough } from "@/components/home/CaseWalkthrough";
 import { useLang, t, useT } from "@/lib/i18n";
 import { pageHead, ogFor, SITE } from "@/lib/seo";
 
@@ -75,6 +77,10 @@ function Home() {
         </div>
       </section>
 
+      <Section id="demo" title={L("Watch the 90-second demo", "৯০ সেকেন্ডের ডেমো দেখুন")}>
+        <DemoVideo />
+      </Section>
+
       <Section title={L("How detection works", "শনাক্তকরণ যেভাবে কাজ করে")}>
         <Reveal><DeepfakeVisual /></Reveal>
       </Section>
@@ -124,6 +130,10 @@ function Home() {
             </Reveal>
           ))}
         </div>
+      </Section>
+
+      <Section id="case" title={L("Case walkthrough: the sample clip", "কেস ওয়াকথ্রু: নমুনা ক্লিপ")}>
+        <CaseWalkthrough />
       </Section>
 
       <Section title={L("Real usage so far", "এ পর্যন্ত আসল ব্যবহার")}>
