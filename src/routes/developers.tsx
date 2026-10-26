@@ -22,8 +22,19 @@ const SAMPLE = `{
   "score": 0.2535,
   "model_version": "aahsann/verifai-deepfake-detector",
   "receipt_id": "3f0c…",
-  "receipt_url": "https://verifaibd.lovable.app/report/3f0c…"
-}`;
+  "receipt_url": "https://verifaibd.lovable.app/report/3f0c…",
+  "report": {
+    "verdict": "real",
+    "score": 0.2535,
+    "model_version": "aahsann/verifai-deepfake-detector",
+    "frames_analyzed": 50,
+    "processing_ms": 9120
+  }
+}
+// Optional report fields (frames_analyzed, duration_s, fps, resolution,
+// frame_scores, signals) appear only when the model returns them.
+// "verdict" in the top level is the signed binary label; report.verdict
+// adds "uncertain" for fake probabilities between 0.4 and 0.6.`;
 
 function Code({ children }: { children: string }) {
   return (
@@ -51,7 +62,7 @@ function Developers() {
       <PageHeader eyebrow={L("Developers", "ডেভেলপার")} title="POST /v1/analyze" intro={L("Send a video, get a verdict, score and a signed receipt. The media is deleted after analysis.", "ভিডিও পাঠান, ফলাফল, স্কোর ও স্বাক্ষরিত রসিদ পান। বিশ্লেষণের পর মিডিয়া মুছে ফেলা হয়।")} />
       <Section title={L("Quick start", "দ্রুত শুরু")}>
         <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
-          <div className="glass rounded-2xl p-6 min-w-0">
+          <div className="surface rounded-2xl p-6 min-w-0">
             <div role="tablist" className="flex gap-2 mb-3">
               {(["curl", "js", "py"] as const).map((k) => (
                 <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-xl px-3 py-1 text-xs font-mono ${tab === k ? "bg-primary text-primary-foreground" : "border border-[color:var(--border)]"}`}>{k === "js" ? "JavaScript" : k === "py" ? "Python" : "curl"}</button>
@@ -59,7 +70,7 @@ function Developers() {
             </div>
             <Code>{samples[tab]}</Code>
           </div>
-          <div className="glass rounded-2xl p-6 min-w-0">
+          <div className="surface rounded-2xl p-6 min-w-0">
             <h3 className="font-semibold mb-3">{L("Sample response", "নমুনা উত্তর")}</h3>
             <Code>{SAMPLE}</Code>
             <ul className="mt-4 text-sm text-muted-foreground space-y-1 list-disc pl-5">
@@ -97,7 +108,7 @@ function Sandbox() {
     setBusy(false);
   };
   return (
-    <div className="glass rounded-2xl p-6 space-y-4">
+    <div className="surface rounded-2xl p-6 space-y-4">
       <p className="text-sm text-muted-foreground">{L(`Uses the public test key `, `পাবলিক টেস্ট কী ব্যবহার করে `)}<code>{SANDBOX_KEY}</code>{L(` (shared limit: ${SANDBOX_LIMIT_PER_HOUR} per hour).`, ` (যৌথ সীমা: ঘণ্টায় ${SANDBOX_LIMIT_PER_HOUR})।`)}</p>
       <div className="flex flex-wrap gap-3 items-center">
         <input type="file" accept="video/*" className="max-w-full text-sm" aria-label={L("Choose a video", "ভিডিও বাছুন")} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
@@ -149,7 +160,7 @@ function SignIn() {
   };
   const input = "w-full rounded-xl bg-muted border border-[color:var(--border)] px-3 py-2 text-sm mt-1";
   return (
-    <div className="glass rounded-2xl p-6 max-w-md">
+    <div className="surface rounded-2xl p-6 max-w-md">
       <p className="text-sm text-muted-foreground">{L("Sign in to create API keys. The public demo needs no account.", "API কী তৈরি করতে সাইন ইন করুন। পাবলিক ডেমোতে অ্যাকাউন্ট লাগে না।")}</p>
       <button onClick={google} className="mt-4 w-full rounded-xl border border-[color:var(--border)] px-4 py-2 text-sm font-semibold">{L("Continue with Google", "Google দিয়ে চালিয়ে যান")}</button>
       <form onSubmit={submit} className="mt-4 space-y-3">
@@ -179,7 +190,7 @@ function Keys({ email }: { email: string }) {
     catch { toast.error(L("Could not create key", "কী তৈরি হয়নি")); }
   };
   return (
-    <div className="glass rounded-2xl p-6 space-y-4">
+    <div className="surface rounded-2xl p-6 space-y-4">
       <div className="flex justify-between items-center gap-3 flex-wrap">
         <span className="text-sm text-muted-foreground">{L("Signed in as", "সাইন ইন")} {email}</span>
         <button onClick={() => supabase.auth.signOut()} className="text-xs text-highlight hover:underline">{L("Sign out", "সাইন আউট")}</button>

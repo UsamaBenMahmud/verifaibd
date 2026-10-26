@@ -58,6 +58,7 @@ export const Route = createFileRoute("/v1/analyze")({
             model_version: out.model_version,
             receipt_id: out.receipt_id,
             receipt_url: `${origin}/report/${out.receipt_id}`,
+            report: out.analysis.report,
           });
         } catch (err) {
           const m = err instanceof Error ? err.message : String(err);
