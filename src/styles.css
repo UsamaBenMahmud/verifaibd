@@ -190,7 +190,13 @@ html.light {
 
 .reveal { opacity: 0; transform: translateY(12px); transition: opacity .5s ease, transform .5s ease; }
 .reveal.in { opacity: 1; transform: none; }
+@keyframes success-pop { 0% { transform: scale(.85); opacity: 0; } 60% { transform: scale(1.06); opacity: 1; } 100% { transform: none; } }
+.success-pop { animation: success-pop .45s ease-out both; }
+.btn-press { transition: transform .12s ease; }
+.btn-press:active { transform: scale(.97); }
 @media (prefers-reduced-motion: reduce) {
+  .success-pop { animation: none; }
+  .btn-press:active { transform: none; }
   .reveal { opacity: 1; transform: none; transition: none; }
   html { scroll-behavior: auto !important; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
@@ -202,6 +208,7 @@ html.light {
   background: var(--primary); color: var(--primary-foreground); font-weight: 600; font-size: 0.875rem;
   transition: opacity .2s;
   &:hover { opacity: 0.9; }
+  &:active { transform: scale(.97); }
   &:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 @utility btn-secondary {

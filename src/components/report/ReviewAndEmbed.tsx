@@ -28,7 +28,7 @@ export function ReviewAndEmbed({ id, verdict, createdAt }: { id: string; verdict
       <section className="surface rounded-2xl p-6">
         <h3 className="font-display font-semibold flex items-center gap-2"><UserCheck className="h-4 w-4" />{L("Request human review", "মানব পর্যালোচনার অনুরোধ")}</h3>
         <p className="mt-1 text-sm text-muted-foreground">{L("A VerifAI analyst looks at this report. Add an email if you want a reply.", "একজন VerifAI বিশ্লেষক রিপোর্টটি দেখবেন। উত্তর চাইলে ইমেইল দিন।")}</p>
-        {ticket ? <p className="mt-3 text-sm" role="status">{L("Ticket created", "টিকিট তৈরি হয়েছে")}: <span className="font-mono">{ticket}</span></p> : (
+        {ticket ? <p className="mt-3 text-sm success-pop" role="status">{L("Ticket created", "টিকিট তৈরি হয়েছে")}: <span className="font-mono">{ticket}</span></p> : (
           <form onSubmit={submit} className="mt-3 flex flex-col sm:flex-row gap-2">
             <input type="email" maxLength={255} placeholder={L("Email (optional)", "ইমেইল (ঐচ্ছিক)")} value={email} onChange={(e) => setEmail(e.target.value)} className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm" />
             <button disabled={busy} className="btn-secondary">{L("Request review", "অনুরোধ করুন")}</button>
