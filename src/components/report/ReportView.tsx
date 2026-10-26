@@ -267,7 +267,7 @@ function ReceiptCheck({ receipt: r }: { receipt: ReceiptRow }) {
       </div>
       <div aria-live="polite">
         {sig === "checking" && <span className="inline-flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />{L("Checking signature…", "স্বাক্ষর যাচাই হচ্ছে…")}</span>}
-        {sig === "valid" && <span className="inline-flex items-center gap-2 rounded-full border border-real/50 px-3 py-1 text-sm text-real"><CheckCircle2 className="h-4 w-4" />{L("Ed25519 signature valid", "Ed25519 স্বাক্ষর বৈধ")}</span>}
+        {sig === "valid" && <span className="inline-flex items-center gap-2 rounded-full border border-real/50 px-3 py-1 text-sm text-real success-pop"><CheckCircle2 className="h-4 w-4" aria-hidden />{L("Ed25519 signature valid", "Ed25519 স্বাক্ষর বৈধ")}</span>}
         {sig === "invalid" && <span className="inline-flex items-center gap-2 rounded-full border border-fake/50 px-3 py-1 text-sm text-fake"><XCircle className="h-4 w-4" />{L("Signature could not be verified", "স্বাক্ষর যাচাই করা যায়নি")}</span>}
       </div>
       <dl className="grid gap-2 text-xs font-mono break-all">
