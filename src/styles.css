@@ -164,8 +164,6 @@ html.light {
   .font-bangla, [lang="bn"], html[lang="bn"] body { font-family: var(--font-bangla), var(--font-sans); }
   html[lang="bn"] h1, html[lang="bn"] h2, html[lang="bn"] h3 { font-family: var(--font-bangla), var(--font-display); letter-spacing: 0; }
   .font-mono { font-family: var(--font-mono); }
-  /* Bangla conjuncts break under mono + wide tracking: fall back to the Bangla face. */
-  html[lang="bn"] .font-mono:lang(bn), html[lang="bn"] .tracking-widest, html[lang="bn"] .tracking-wider { font-family: var(--font-bangla), var(--font-mono); letter-spacing: 0; }
 }
 
 @utility glass {
@@ -220,3 +218,6 @@ html.light {
   transition: background .2s;
   &:hover { background: var(--accent); }
 }
+
+/* Bangla conjuncts break under mono + wide tracking: fall back to the Bangla face. */
+  html[lang="bn"] html[lang="bn"] .tracking-widest, html[lang="bn"] .tracking-wider { font-family: var(--font-bangla), var(--font-mono); letter-spacing: 0; }
