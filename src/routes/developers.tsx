@@ -13,6 +13,7 @@ import { listApiKeys, createApiKey, revokeApiKey } from "@/lib/trust.functions";
 import { LIVE_LIMIT_PER_HOUR, SANDBOX_LIMIT_PER_HOUR, SANDBOX_KEY_TTL_MINUTES, MAX_MB, WEB_MAX_SECONDS } from "@/lib/apiLimits";
 
 export const Route = createFileRoute("/developers")({
+  staticData: { sitemap: true },
   head: () => pageHead("Developers | VerifAI API", "POST /v1/analyze returns a verdict, score and signed receipt. API keys, rate limits, code samples and a sandbox.", "/developers", ogFor("developers")),
   component: Developers,
 });

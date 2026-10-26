@@ -8,6 +8,7 @@ import { useLang, t, useT } from "@/lib/i18n";
 import { pageHead, ogFor, SITE } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({
     ...pageHead(
       "VerifAI | Verify the media. Protect the identity.",

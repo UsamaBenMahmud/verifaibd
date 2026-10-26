@@ -5,6 +5,7 @@ import { SANDBOX_KEY_TTL_MINUTES, SANDBOX_KEYS_PER_HOUR } from "@/lib/apiLimits"
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
 export const Route = createFileRoute("/api/sandbox-key")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

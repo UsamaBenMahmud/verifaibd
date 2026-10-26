@@ -4,6 +4,7 @@ import { useLang, t } from "@/lib/i18n";
 import { pageHead, ogFor } from "@/lib/seo";
 
 export const Route = createFileRoute("/trust")({
+  staticData: { sitemap: true },
   head: () => pageHead("Trust Center | VerifAI", "What VerifAI processes, why, how long it is kept, where it is stored and who can access it.", "/trust", ogFor("trust")),
   component: Trust,
 });

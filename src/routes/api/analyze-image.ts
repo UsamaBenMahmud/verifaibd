@@ -12,6 +12,7 @@ function json(body: unknown, status = 200) {
 const UUID = /^[0-9a-f-]{36}$/i;
 
 export const Route = createFileRoute("/api/analyze-image")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

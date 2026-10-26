@@ -5,6 +5,7 @@ import { useLang, t } from "@/lib/i18n";
 import { pageHead, ogFor } from "@/lib/seo";
 
 export const Route = createFileRoute("/model")({
+  staticData: { sitemap: true },
   head: () => pageHead("Model Card | VerifAI", "Intended use, training data, held-out evaluation and limitations of the VerifAI distilled deepfake detector.", "/model", ogFor("model")),
   component: ModelCard,
 });

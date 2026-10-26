@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { HF_SPACE_BASE } from "@/lib/pipeline.server";
 
 export const Route = createFileRoute("/api/hf-status")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async () => {
