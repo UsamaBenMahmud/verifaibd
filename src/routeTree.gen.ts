@@ -17,6 +17,7 @@ import { Route as TrustRouteImport } from './routes/trust'
 import { Route as DotwellKnownVerifaiKeysDotjsonRouteImport } from './routes/[.]well-known/verifai-keys[.]json'
 import { Route as ApiAnalyzeImageRouteImport } from './routes/api/analyze-image'
 import { Route as ApiHfStatusRouteImport } from './routes/api/hf-status'
+import { Route as ReportIdRouteImport } from './routes/report.$id'
 import { Route as V1AnalyzeRouteImport } from './routes/v1/analyze'
 import { Route as V1VerifyRouteImport } from './routes/v1/verify'
 import { Route as VerifyIdRouteImport } from './routes/verify.$id'
@@ -62,6 +63,11 @@ const ApiHfStatusRoute = ApiHfStatusRouteImport.update({
   path: '/api/hf-status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReportIdRoute = ReportIdRouteImport.update({
+  id: '/report/$id',
+  path: '/report/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const V1AnalyzeRoute = V1AnalyzeRouteImport.update({
   id: '/v1/analyze',
   path: '/v1/analyze',
@@ -87,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-status': typeof ApiHfStatusRoute
+  '/report/$id': typeof ReportIdRoute
   '/v1/analyze': typeof V1AnalyzeRoute
   '/v1/verify': typeof V1VerifyRoute
   '/verify/$id': typeof VerifyIdRoute
@@ -100,6 +107,7 @@ export interface FileRoutesByTo {
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-status': typeof ApiHfStatusRoute
+  '/report/$id': typeof ReportIdRoute
   '/v1/analyze': typeof V1AnalyzeRoute
   '/v1/verify': typeof V1VerifyRoute
   '/verify/$id': typeof VerifyIdRoute
@@ -114,6 +122,7 @@ export interface FileRoutesById {
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-status': typeof ApiHfStatusRoute
+  '/report/$id': typeof ReportIdRoute
   '/v1/analyze': typeof V1AnalyzeRoute
   '/v1/verify': typeof V1VerifyRoute
   '/verify/$id': typeof VerifyIdRoute
@@ -129,6 +138,7 @@ export interface FileRouteTypes {
     | '/.well-known/verifai-keys.json'
     | '/api/analyze-image'
     | '/api/hf-status'
+    | '/report/$id'
     | '/v1/analyze'
     | '/v1/verify'
     | '/verify/$id'
@@ -142,6 +152,7 @@ export interface FileRouteTypes {
     | '/.well-known/verifai-keys.json'
     | '/api/analyze-image'
     | '/api/hf-status'
+    | '/report/$id'
     | '/v1/analyze'
     | '/v1/verify'
     | '/verify/$id'
@@ -155,6 +166,7 @@ export interface FileRouteTypes {
     | '/.well-known/verifai-keys.json'
     | '/api/analyze-image'
     | '/api/hf-status'
+    | '/report/$id'
     | '/v1/analyze'
     | '/v1/verify'
     | '/verify/$id'
@@ -169,6 +181,7 @@ export interface RootRouteChildren {
   DotwellKnownVerifaiKeysDotjsonRoute: typeof DotwellKnownVerifaiKeysDotjsonRoute
   ApiAnalyzeImageRoute: typeof ApiAnalyzeImageRoute
   ApiHfStatusRoute: typeof ApiHfStatusRoute
+  ReportIdRoute: typeof ReportIdRoute
   V1AnalyzeRoute: typeof V1AnalyzeRoute
   V1VerifyRoute: typeof V1VerifyRoute
   VerifyIdRoute: typeof VerifyIdRoute
@@ -232,6 +245,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHfStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/report/$id': {
+      id: '/report/$id'
+      path: '/report/$id'
+      fullPath: '/report/$id'
+      preLoaderRoute: typeof ReportIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/v1/analyze': {
       id: '/v1/analyze'
       path: '/v1/analyze'
@@ -265,6 +285,7 @@ const rootRouteChildren: RootRouteChildren = {
   DotwellKnownVerifaiKeysDotjsonRoute: DotwellKnownVerifaiKeysDotjsonRoute,
   ApiAnalyzeImageRoute: ApiAnalyzeImageRoute,
   ApiHfStatusRoute: ApiHfStatusRoute,
+  ReportIdRoute: ReportIdRoute,
   V1AnalyzeRoute: V1AnalyzeRoute,
   V1VerifyRoute: V1VerifyRoute,
   VerifyIdRoute: VerifyIdRoute,
