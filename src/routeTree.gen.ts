@@ -11,9 +11,14 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AnalyzeRouteImport } from './routes/analyze'
+import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DetectRouteImport } from './routes/detect'
 import { Route as DevelopersRouteImport } from './routes/developers'
 import { Route as ModelRouteImport } from './routes/model'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ResponsibleUseRouteImport } from './routes/responsible-use'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TrustRouteImport } from './routes/trust'
 import { Route as DotwellKnownVerifaiKeysDotjsonRouteImport } from './routes/[.]well-known/verifai-keys[.]json'
 import { Route as ApiAnalyzeImageRouteImport } from './routes/api/analyze-image'
@@ -34,6 +39,11 @@ const AnalyzeRoute = AnalyzeRouteImport.update({
   path: '/analyze',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DetectRoute = DetectRouteImport.update({
   id: '/detect',
   path: '/detect',
@@ -47,6 +57,26 @@ const DevelopersRoute = DevelopersRouteImport.update({
 const ModelRoute = ModelRouteImport.update({
   id: '/model',
   path: '/model',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResponsibleUseRoute = ResponsibleUseRouteImport.update({
+  id: '/responsible-use',
+  path: '/responsible-use',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TrustRoute = TrustRouteImport.update({
@@ -99,9 +129,14 @@ const VerifyIdRoute = VerifyIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/analyze': typeof AnalyzeRoute
+  '/contact': typeof ContactRoute
   '/detect': typeof DetectRoute
   '/developers': typeof DevelopersRoute
   '/model': typeof ModelRoute
+  '/privacy': typeof PrivacyRoute
+  '/responsible-use': typeof ResponsibleUseRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/trust': typeof TrustRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
@@ -115,9 +150,14 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/analyze': typeof AnalyzeRoute
+  '/contact': typeof ContactRoute
   '/detect': typeof DetectRoute
   '/developers': typeof DevelopersRoute
   '/model': typeof ModelRoute
+  '/privacy': typeof PrivacyRoute
+  '/responsible-use': typeof ResponsibleUseRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/trust': typeof TrustRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
@@ -132,9 +172,14 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/analyze': typeof AnalyzeRoute
+  '/contact': typeof ContactRoute
   '/detect': typeof DetectRoute
   '/developers': typeof DevelopersRoute
   '/model': typeof ModelRoute
+  '/privacy': typeof PrivacyRoute
+  '/responsible-use': typeof ResponsibleUseRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/trust': typeof TrustRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
@@ -150,9 +195,14 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/analyze'
+    | '/contact'
     | '/detect'
     | '/developers'
     | '/model'
+    | '/privacy'
+    | '/responsible-use'
+    | '/sitemap.xml'
+    | '/terms'
     | '/trust'
     | '/.well-known/verifai-keys.json'
     | '/api/analyze-image'
@@ -166,9 +216,14 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/analyze'
+    | '/contact'
     | '/detect'
     | '/developers'
     | '/model'
+    | '/privacy'
+    | '/responsible-use'
+    | '/sitemap.xml'
+    | '/terms'
     | '/trust'
     | '/.well-known/verifai-keys.json'
     | '/api/analyze-image'
@@ -182,9 +237,14 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/analyze'
+    | '/contact'
     | '/detect'
     | '/developers'
     | '/model'
+    | '/privacy'
+    | '/responsible-use'
+    | '/sitemap.xml'
+    | '/terms'
     | '/trust'
     | '/.well-known/verifai-keys.json'
     | '/api/analyze-image'
@@ -199,9 +259,14 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AnalyzeRoute: typeof AnalyzeRoute
+  ContactRoute: typeof ContactRoute
   DetectRoute: typeof DetectRoute
   DevelopersRoute: typeof DevelopersRoute
   ModelRoute: typeof ModelRoute
+  PrivacyRoute: typeof PrivacyRoute
+  ResponsibleUseRoute: typeof ResponsibleUseRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TermsRoute: typeof TermsRoute
   TrustRoute: typeof TrustRoute
   DotwellKnownVerifaiKeysDotjsonRoute: typeof DotwellKnownVerifaiKeysDotjsonRoute
   ApiAnalyzeImageRoute: typeof ApiAnalyzeImageRoute
@@ -229,6 +294,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AnalyzeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/detect': {
       id: '/detect'
       path: '/detect'
@@ -248,6 +320,34 @@ declare module '@tanstack/react-router' {
       path: '/model'
       fullPath: '/model'
       preLoaderRoute: typeof ModelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/responsible-use': {
+      id: '/responsible-use'
+      path: '/responsible-use'
+      fullPath: '/responsible-use'
+      preLoaderRoute: typeof ResponsibleUseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/trust': {
@@ -319,9 +419,14 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AnalyzeRoute: AnalyzeRoute,
+  ContactRoute: ContactRoute,
   DetectRoute: DetectRoute,
   DevelopersRoute: DevelopersRoute,
   ModelRoute: ModelRoute,
+  PrivacyRoute: PrivacyRoute,
+  ResponsibleUseRoute: ResponsibleUseRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TermsRoute: TermsRoute,
   TrustRoute: TrustRoute,
   DotwellKnownVerifaiKeysDotjsonRoute: DotwellKnownVerifaiKeysDotjsonRoute,
   ApiAnalyzeImageRoute: ApiAnalyzeImageRoute,

@@ -16,7 +16,7 @@ export const Route = createFileRoute("/privacy")({
         ] },
         { en: "What we keep", bn: "আমরা যা রাখি", body: [
           { en: "A fingerprint of the file (SHA-256 hash), the verdict and score, the model version, timestamps, and your consent record. The fingerprint cannot be turned back into the video.", bn: "ফাইলের ফিঙ্গারপ্রিন্ট (SHA-256 হ্যাশ), ফলাফল ও স্কোর, মডেল সংস্করণ, সময় এবং আপনার সম্মতির রেকর্ড। ফিঙ্গারপ্রিন্ট থেকে ভিডিও ফিরে পাওয়া যায় না।" },
-          { en: "To limit abuse, we store a scrambled (salted hash) form of your network address for one hour. We never store the raw address.", bn: "অপব্যবহার ঠেকাতে আপনার নেটওয়ার্ক ঠিকানার একটি এলোমেলো (সল্টেড হ্যাশ) রূপ এক ঘণ্টা রাখি। আসল ঠিকানা কখনো রাখি না।" },
+          { en: "To limit abuse, we store a scrambled (salted hash) form of your network address and count how many checks it made in the last hour. We never store the raw address.", bn: "অপব্যবহার ঠেকাতে আপনার নেটওয়ার্ক ঠিকানার একটি এলোমেলো (সল্টেড হ্যাশ) রূপ রাখি এবং গত এক ঘণ্টায় কতবার যাচাই হয়েছে তা গুনি। আসল ঠিকানা কখনো রাখি না।" },
         ] },
         { en: "Your choices", bn: "আপনার পছন্দ", body: [
           { en: "After an analysis you get a one-time delete link that removes the report. Recent analyses on your device are kept only in your browser and can be cleared at any time.", bn: "বিশ্লেষণের পর এককালীন মুছে ফেলার লিংক পান যা রিপোর্ট সরিয়ে দেয়। আপনার ডিভাইসের সাম্প্রতিক তালিকা কেবল ব্রাউজারে থাকে এবং যেকোনো সময় মুছতে পারেন।" },
