@@ -18,7 +18,7 @@ export function Reveal({ children, className = "" }: { children: ReactNode; clas
 export function PageHeader({ eyebrow, title, intro }: { eyebrow?: string; title: string; intro?: string }) {
   return (
     <header className="mx-auto max-w-6xl px-4 sm:px-6 pt-16 pb-8">
-      {eyebrow && <p className="text-xs font-mono uppercase tracking-widest text-cyan">{eyebrow}</p>}
+      {eyebrow && <p className="text-xs font-mono uppercase tracking-widest text-highlight">{eyebrow}</p>}
       <h1 className="mt-2 font-display text-4xl sm:text-5xl font-bold max-w-3xl">{title}</h1>
       {intro && <p className="mt-4 text-lg text-muted-foreground max-w-2xl">{intro}</p>}
     </header>
@@ -55,7 +55,7 @@ export function ThemeToggle() {
     document.documentElement.classList.toggle("dark", !next);
   };
   return (
-    <button onClick={flip} aria-label={light ? "Switch to dark theme" : "Switch to light theme"} className="rounded-md border border-[color:var(--border)] p-2">
+    <button onClick={flip} aria-label={light ? "Switch to dark theme" : "Switch to light theme"} className="rounded-xl border border-[color:var(--border)] p-2">
       {light ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
     </button>
   );

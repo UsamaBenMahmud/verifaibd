@@ -54,7 +54,7 @@ function Developers() {
           <div className="glass rounded-2xl p-6 min-w-0">
             <div role="tablist" className="flex gap-2 mb-3">
               {(["curl", "js", "py"] as const).map((k) => (
-                <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-md px-3 py-1 text-xs font-mono ${tab === k ? "bg-cyan text-[color:var(--bg-deep)]" : "border border-[color:var(--border)]"}`}>{k === "js" ? "JavaScript" : k === "py" ? "Python" : "curl"}</button>
+                <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-xl px-3 py-1 text-xs font-mono ${tab === k ? "bg-primary text-primary-foreground" : "border border-[color:var(--border)]"}`}>{k === "js" ? "JavaScript" : k === "py" ? "Python" : "curl"}</button>
               ))}
             </div>
             <Code>{samples[tab]}</Code>
@@ -101,7 +101,7 @@ function Sandbox() {
       <p className="text-sm text-muted-foreground">{L(`Uses the public test key `, `পাবলিক টেস্ট কী ব্যবহার করে `)}<code>{SANDBOX_KEY}</code>{L(` (shared limit: ${SANDBOX_LIMIT_PER_HOUR} per hour).`, ` (যৌথ সীমা: ঘণ্টায় ${SANDBOX_LIMIT_PER_HOUR})।`)}</p>
       <div className="flex flex-wrap gap-3 items-center">
         <input type="file" accept="video/*" className="max-w-full text-sm" aria-label={L("Choose a video", "ভিডিও বাছুন")} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        <button onClick={run} disabled={!file || busy} className="rounded-md bg-cyan text-[color:var(--bg-deep)] px-4 py-2 text-sm font-semibold disabled:opacity-50 inline-flex items-center gap-2">
+        <button onClick={run} disabled={!file || busy} className="rounded-xl bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold disabled:opacity-50 inline-flex items-center gap-2">
           {busy && <Loader2 className="h-4 w-4 animate-spin" />} {L("Send request", "অনুরোধ পাঠান")}
         </button>
       </div>
@@ -147,17 +147,17 @@ function SignIn() {
     const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/developers` });
     if (r.error) toast.error(L("Google sign-in failed", "Google সাইন-ইন ব্যর্থ"));
   };
-  const input = "w-full rounded-md bg-muted border border-[color:var(--border)] px-3 py-2 text-sm mt-1";
+  const input = "w-full rounded-xl bg-muted border border-[color:var(--border)] px-3 py-2 text-sm mt-1";
   return (
     <div className="glass rounded-2xl p-6 max-w-md">
       <p className="text-sm text-muted-foreground">{L("Sign in to create API keys. The public demo needs no account.", "API কী তৈরি করতে সাইন ইন করুন। পাবলিক ডেমোতে অ্যাকাউন্ট লাগে না।")}</p>
-      <button onClick={google} className="mt-4 w-full rounded-md border border-[color:var(--border)] px-4 py-2 text-sm font-semibold">{L("Continue with Google", "Google দিয়ে চালিয়ে যান")}</button>
+      <button onClick={google} className="mt-4 w-full rounded-xl border border-[color:var(--border)] px-4 py-2 text-sm font-semibold">{L("Continue with Google", "Google দিয়ে চালিয়ে যান")}</button>
       <form onSubmit={submit} className="mt-4 space-y-3">
         <label className="block text-sm">{L("Email", "ইমেইল")}<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={input} /></label>
         <label className="block text-sm">{L("Password", "পাসওয়ার্ড")}<input type="password" required minLength={8} value={pw} onChange={(e) => setPw(e.target.value)} className={input} /></label>
-        <button disabled={busy} className="w-full rounded-md bg-cyan text-[color:var(--bg-deep)] px-4 py-2 text-sm font-semibold disabled:opacity-50">{mode === "in" ? L("Sign in", "সাইন ইন") : L("Create account", "অ্যাকাউন্ট তৈরি")}</button>
+        <button disabled={busy} className="w-full rounded-xl bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold disabled:opacity-50">{mode === "in" ? L("Sign in", "সাইন ইন") : L("Create account", "অ্যাকাউন্ট তৈরি")}</button>
       </form>
-      <button onClick={() => setMode(mode === "in" ? "up" : "in")} className="mt-3 text-xs text-cyan hover:underline">{mode === "in" ? L("No account? Create one", "অ্যাকাউন্ট নেই? তৈরি করুন") : L("Have an account? Sign in", "অ্যাকাউন্ট আছে? সাইন ইন")}</button>
+      <button onClick={() => setMode(mode === "in" ? "up" : "in")} className="mt-3 text-xs text-highlight hover:underline">{mode === "in" ? L("No account? Create one", "অ্যাকাউন্ট নেই? তৈরি করুন") : L("Have an account? Sign in", "অ্যাকাউন্ট আছে? সাইন ইন")}</button>
     </div>
   );
 }
@@ -182,14 +182,14 @@ function Keys({ email }: { email: string }) {
     <div className="glass rounded-2xl p-6 space-y-4">
       <div className="flex justify-between items-center gap-3 flex-wrap">
         <span className="text-sm text-muted-foreground">{L("Signed in as", "সাইন ইন")} {email}</span>
-        <button onClick={() => supabase.auth.signOut()} className="text-xs text-cyan hover:underline">{L("Sign out", "সাইন আউট")}</button>
+        <button onClick={() => supabase.auth.signOut()} className="text-xs text-highlight hover:underline">{L("Sign out", "সাইন আউট")}</button>
       </div>
       <form onSubmit={onCreate} className="flex gap-2 flex-wrap">
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder={L("Key name", "কী-এর নাম")} aria-label={L("Key name", "কী-এর নাম")} className="flex-1 min-w-[200px] rounded-md bg-muted border border-[color:var(--border)] px-3 py-2 text-sm" />
-        <button className="rounded-md bg-cyan text-[color:var(--bg-deep)] px-4 py-2 text-sm font-semibold inline-flex items-center gap-2"><KeyRound className="h-4 w-4" /> {L("Create key", "কী তৈরি")}</button>
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder={L("Key name", "কী-এর নাম")} aria-label={L("Key name", "কী-এর নাম")} className="flex-1 min-w-[200px] rounded-xl bg-muted border border-[color:var(--border)] px-3 py-2 text-sm" />
+        <button className="rounded-xl bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold inline-flex items-center gap-2"><KeyRound className="h-4 w-4" /> {L("Create key", "কী তৈরি")}</button>
       </form>
       {fresh && (
-        <div className="rounded-md border border-cyan/50 bg-cyan/10 p-3 text-sm">
+        <div className="rounded-xl border border-primary/50 bg-primary/10 p-3 text-sm">
           <p>{L("Copy this key now — it won't be shown again.", "এখনই কপি করুন — আর দেখানো হবে না।")}</p>
           <Code>{fresh}</Code>
         </div>
@@ -202,7 +202,7 @@ function Keys({ email }: { email: string }) {
             <li key={k.id} className="py-3 flex items-center justify-between gap-3 text-sm">
               <div><div className="font-medium">{k.name}</div><div className="font-mono text-xs text-muted-foreground">{k.key_prefix}… · {new Date(k.created_at).toLocaleDateString()}</div></div>
               {k.revoked_at ? <span className="text-xs text-muted-foreground">{L("Revoked", "বাতিল")}</span> : (
-                <button onClick={async () => { await revoke({ data: { id: k.id } }); load(); }} className="text-xs text-danger hover:underline">{L("Revoke", "বাতিল করুন")}</button>
+                <button onClick={async () => { await revoke({ data: { id: k.id } }); load(); }} className="text-xs text-fake hover:underline">{L("Revoke", "বাতিল করুন")}</button>
               )}
             </li>
           ))}

@@ -20,11 +20,11 @@ export function DeepfakeVisual() {
         )}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between px-4 py-3 text-xs font-mono">
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-2 w-2 rounded-full bg-cyan" />
+            <span className="inline-block h-2 w-2 rounded-full bg-primary" />
             {L("Authentic", "আসল")}
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-2 w-2 rounded-full bg-danger" />
+            <span className="inline-block h-2 w-2 rounded-full bg-fake" />
             {L("Synthetic", "কৃত্রিম")}
           </span>
         </div>

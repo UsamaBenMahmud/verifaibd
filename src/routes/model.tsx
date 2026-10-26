@@ -37,7 +37,7 @@ function ModelCard() {
         <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
           {metrics.map(([v, l, weak]) => (
             <div key={l} className="glass rounded-xl p-5">
-              <div className={`font-mono text-2xl ${weak ? "text-foreground" : "text-cyan"}`}>{v}</div>
+              <div className={`font-mono text-2xl ${weak ? "text-foreground" : "text-highlight"}`}>{v}</div>
               <div className="mt-1 text-sm text-muted-foreground">{l}</div>
             </div>
           ))}
