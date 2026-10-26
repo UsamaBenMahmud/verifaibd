@@ -42,7 +42,7 @@ function Pricing() {
         </div>
       </Section>
       <Section title={L("Compare", "তুলনা")}>
-        <div className="surface rounded-2xl overflow-x-auto">
+        <div className="surface rounded-2xl overflow-x-auto" tabIndex={0} role="region" aria-label="Plan comparison">
           <table className="w-full text-sm">
             <thead className="text-left text-muted-foreground"><tr><th className="p-4" scope="col"></th>{tiers.map((x) => <th key={x.name} scope="col" className="p-4 font-medium">{x.name}</th>)}</tr></thead>
             <tbody>{rows.map((r) => <tr key={r[0]} className="border-t border-border">{r.map((c, i) => i === 0 ? <th key={i} scope="row" className="p-4 text-left font-medium">{c}</th> : <td key={i} className="p-4 text-muted-foreground">{c}</td>)}</tr>)}</tbody>

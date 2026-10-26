@@ -91,7 +91,7 @@
   --card-foreground: #F4F2FF;
   --popover: #161331;
   --popover-foreground: #F4F2FF;
-  --primary: #7C5CFF;
+  --primary: #6A4BEF;
   --primary-foreground: #FFFFFF;
   --secondary: #1F1A42;
   --secondary-foreground: #F4F2FF;
@@ -122,7 +122,7 @@ html.light {
   --bg-card: #FFFFFF;
   --accent-cyan: #5B3FE0;
   --accent-violet: #5B3FE0;
-  --highlight: #7C5CFF;
+  --highlight: #5B3FE0;
   --verdict-real: #047857;
   --verdict-fake: #C81E45;
   --verdict-uncertain: #92400E;

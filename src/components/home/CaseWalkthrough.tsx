@@ -24,7 +24,7 @@ export function CaseWalkthrough() {
           <Link to="/report/$id" params={{ id: SAMPLE_RECEIPT_ID }} className="underline text-foreground">{L("Open the full report", "পূর্ণ রিপোর্ট খুলুন")}</Link>
         </div>
       </div>
-      {r === undefined && <div className="skeleton h-64 w-full" aria-busy="true" aria-label={L("Loading report", "রিপোর্ট লোড হচ্ছে")} />}
+      {r === undefined && <div className="skeleton h-64 w-full" role="status" aria-label={L("Loading report", "রিপোর্ট লোড হচ্ছে")} />}
       {r === null && <p className="text-sm text-muted-foreground">{L("The sample report is not available right now.", "নমুনা রিপোর্ট এখন পাওয়া যাচ্ছে না।")}</p>}
       {r && <ReportView receipt={r} />}
     </div>
