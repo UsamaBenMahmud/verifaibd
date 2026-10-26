@@ -208,6 +208,8 @@ export function ReportView({ receipt, rawHf }: { receipt: ReceiptRow; rawHf?: un
         <Feedback id={receipt.id} />
       </section>
 
+      <ReviewAndEmbed id={receipt.id} verdict={rep.verdict} createdAt={receipt.created_at} />
+
       {/* Ledger + receipt */}
       <section className="surface rounded-2xl p-6 space-y-4">
         <h3 className="font-display font-semibold">{L("Privacy ledger", "প্রাইভেসি লেজার")}</h3>
