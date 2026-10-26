@@ -13,7 +13,7 @@ import { listApiKeys, createApiKey, revokeApiKey } from "@/lib/trust.functions";
 import { SANDBOX_KEY, LIVE_LIMIT_PER_HOUR, SANDBOX_LIMIT_PER_HOUR } from "@/lib/apiLimits";
 
 export const Route = createFileRoute("/developers")({
-  head: () => pageHead("Developers | VerifAI API", "POST /v1/verify returns a verdict, score and signed receipt. API keys, rate limits, code samples and a sandbox."),
+  head: () => pageHead("Developers | VerifAI API", "POST /v1/analyze returns a verdict, score and signed receipt. API keys, rate limits, code samples and a sandbox."),
   component: Developers,
 });
 
@@ -22,7 +22,7 @@ const SAMPLE = `{
   "score": 0.2535,
   "model_version": "aahsann/verifai-deepfake-detector",
   "receipt_id": "3f0c…",
-  "receipt_url": "https://verifaibd.lovable.app/verify/3f0c…"
+  "receipt_url": "https://verifaibd.lovable.app/report/3f0c…"
 }`;
 
 function Code({ children }: { children: string }) {
@@ -41,14 +41,14 @@ function Developers() {
   useEffect(() => setOrigin(window.location.origin), []);
   const [tab, setTab] = useState<"curl" | "js" | "py">("curl");
   const samples = {
-    curl: `curl -X POST ${origin}/v1/verify \\\n  -H "x-api-key: YOUR_KEY" \\\n  -F "file=@video.mp4"`,
-    js: `const fd = new FormData();\nfd.append("file", fileInput.files[0]);\nconst res = await fetch("${origin}/v1/verify", {\n  method: "POST",\n  headers: { "x-api-key": "YOUR_KEY" },\n  body: fd,\n});\nconsole.log(await res.json());`,
-    py: `import requests\nr = requests.post(\n    "${origin}/v1/verify",\n    headers={"x-api-key": "YOUR_KEY"},\n    files={"file": open("video.mp4", "rb")},\n)\nprint(r.json())`,
+    curl: `curl -X POST ${origin}/v1/analyze \\\n  -H "x-api-key: YOUR_KEY" \\\n  -F "file=@video.mp4"`,
+    js: `const fd = new FormData();\nfd.append("file", fileInput.files[0]);\nconst res = await fetch("${origin}/v1/analyze", {\n  method: "POST",\n  headers: { "x-api-key": "YOUR_KEY" },\n  body: fd,\n});\nconsole.log(await res.json());`,
+    py: `import requests\nr = requests.post(\n    "${origin}/v1/analyze",\n    headers={"x-api-key": "YOUR_KEY"},\n    files={"file": open("video.mp4", "rb")},\n)\nprint(r.json())`,
   };
 
   return (
     <div>
-      <PageHeader eyebrow={L("Developers", "ডেভেলপার")} title="POST /v1/verify" intro={L("Send a video, get a verdict, score and a signed receipt. The media is deleted after analysis.", "ভিডিও পাঠান, ফলাফল, স্কোর ও স্বাক্ষরিত রসিদ পান। বিশ্লেষণের পর মিডিয়া মুছে ফেলা হয়।")} />
+      <PageHeader eyebrow={L("Developers", "ডেভেলপার")} title="POST /v1/analyze" intro={L("Send a video, get a verdict, score and a signed receipt. The media is deleted after analysis.", "ভিডিও পাঠান, ফলাফল, স্কোর ও স্বাক্ষরিত রসিদ পান। বিশ্লেষণের পর মিডিয়া মুছে ফেলা হয়।")} />
       <Section title={L("Quick start", "দ্রুত শুরু")}>
         <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
           <div className="glass rounded-2xl p-6 min-w-0">
@@ -91,7 +91,7 @@ function Sandbox() {
     setBusy(true); setOut("");
     try {
       const fd = new FormData(); fd.append("file", file);
-      const res = await fetch("/v1/verify", { method: "POST", headers: { "x-api-key": SANDBOX_KEY }, body: fd });
+      const res = await fetch("/v1/analyze", { method: "POST", headers: { "x-api-key": SANDBOX_KEY }, body: fd });
       setOut(`HTTP ${res.status}\n${await res.text()}`);
     } catch (e) { setOut(String(e)); }
     setBusy(false);

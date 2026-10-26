@@ -1,4 +1,4 @@
-// POST /v1/verify — developer API. Header: x-api-key. Body: multipart "file".
+// POST /v1/verify — legacy alias of /v1/analyze (same handler).
 import { createFileRoute } from "@tanstack/react-router";
 import { runVerification } from "@/lib/receipts.server";
 import { SANDBOX_KEY, isOverLimit, limitFor } from "@/lib/apiLimits";
@@ -57,7 +57,7 @@ export const Route = createFileRoute("/v1/verify")({
             score: out.score,
             model_version: out.model_version,
             receipt_id: out.receipt_id,
-            receipt_url: `${origin}/verify/${out.receipt_id}`,
+            receipt_url: `${origin}/report/${out.receipt_id}`,
           });
         } catch (err) {
           const m = err instanceof Error ? err.message : String(err);

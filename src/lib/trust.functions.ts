@@ -25,7 +25,7 @@ export const getReceipt = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: r } = await supabaseAdmin
       .from("verification_receipts")
-      .select("id,media_sha256,verdict,score,model_version,created_at,signature,key_id,signed_payload,consent_at,analyzed_at,media_deleted_at,signed_at,source")
+      .select("id,media_sha256,verdict,score,model_version,created_at,signature,key_id,signed_payload,consent_at,analyzed_at,media_deleted_at,signed_at,source,report")
       .eq("id", data.id)
       .maybeSingle();
     return r ?? null;
@@ -81,5 +81,17 @@ export const revokeApiKey = createServerFn({ method: "POST" })
       .update({ revoked_at: new Date().toISOString() })
       .eq("id", data.id);
     if (error) throw new Error("Could not revoke key");
+    return { ok: true };
+  });
+
+export const submitFeedback = createServerFn({ method: "POST" })
+  .inputValidator((d: { id: string; answer: string }) =>
+    z.object({ id: z.string().uuid(), answer: z.enum(["yes", "no", "not_sure"]) }).parse(d))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: r } = await supabaseAdmin.from("verification_receipts").select("id").eq("id", data.id).maybeSingle();
+    if (!r) throw new Error("Report not found");
+    const { error } = await supabaseAdmin.from("report_feedback").insert({ receipt_id: data.id, answer: data.answer });
+    if (error) throw new Error("Could not save feedback");
     return { ok: true };
   });
