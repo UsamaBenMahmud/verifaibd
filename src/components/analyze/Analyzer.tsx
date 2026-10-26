@@ -39,6 +39,18 @@ export function Analyzer({ showTitle = true }: { showTitle?: boolean }) {
   const [deleted, setDeleted] = useState(false);
   const [drag, setDrag] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const [preview, setPreview] = useState<{ url: string; dur: number | null } | null>(null);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const [recentKey, setRecentKey] = useState(0);
+  useEffect(() => {
+    if (!file) { setPreview(null); return; }
+    const url = URL.createObjectURL(file);
+    const v = document.createElement("video");
+    v.preload = "metadata"; v.src = url;
+    setPreview({ url, dur: null });
+    v.onloadedmetadata = () => setPreview({ url, dur: isFinite(v.duration) ? v.duration : null });
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
   const abort = useRef<AbortController | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -62,6 +74,7 @@ export function Analyzer({ showTitle = true }: { showTitle?: boolean }) {
 
   const run = async () => {
     if (!file || !agreed) return;
+    setCountdown(null);
     setErr(null); setResp(null); setReceipt(null); setDeleted(false);
     setStage("running"); setStep(0); setElapsed(0);
     const ctrl = new AbortController();
@@ -83,6 +96,8 @@ export function Analyzer({ showTitle = true }: { showTitle?: boolean }) {
       setResp(out);
       setReceipt(r as unknown as ReceiptRow);
       setStage("done");
+      saveRecent({ id: out.receipt_id, name: file.name, verdict: String((r as { verdict?: string })?.verdict ?? ""), at: Date.now() });
+      setRecentKey((k) => k + 1);
       toast.success(L("Report ready", "রিপোর্ট প্রস্তুত"));
     } catch (e) {
       clearTimers();
@@ -99,6 +114,7 @@ export function Analyzer({ showTitle = true }: { showTitle?: boolean }) {
       const [en, bn, retry] = msgs[kind] ?? msgs.server;
       setErr({ msg: L(en, bn), retry });
       setStage("error");
+      if (kind === "waking") setCountdown(45);
     } finally {
       clearInterval(tick);
       clearTimeout(hardTimeout);
@@ -107,14 +123,23 @@ export function Analyzer({ showTitle = true }: { showTitle?: boolean }) {
   };
 
   const cancel = () => abort.current?.abort("cancel");
+  useEffect(() => {
+    if (countdown === null) return;
+    if (countdown <= 0) { setCountdown(null); void run(); return; }
+    const id = setTimeout(() => setCountdown((c) => (c === null ? null : c - 1)), 1000);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [countdown]);
   const reset = () => { setStage("idle"); setFile(null); setResp(null); setReceipt(null); setErr(null); };
 
   const canRun = !!file && agreed && stage !== "running";
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10 pb-28 md:pb-10">
+    <div id="analyzer" className="scroll-mt-24">
+      {showTitle && <>
       <h1 className="font-display text-3xl sm:text-4xl font-bold">{L("Analyze a video", "ভিডিও বিশ্লেষণ")}</h1>
       <p className="mt-2 text-muted-foreground max-w-2xl">{L("Runs our model on Hugging Face. You get an automated estimate, not proof.", "Hugging Face-এ আমাদের মডেল চালায়। আপনি একটি স্বয়ংক্রিয় অনুমান পাবেন, প্রমাণ নয়।")}</p>
+      </>}
 
       {(stage === "idle" || stage === "error") && (
         <div className="mt-8 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
@@ -132,15 +157,25 @@ export function Analyzer({ showTitle = true }: { showTitle?: boolean }) {
               <button onClick={useSample} className="btn-secondary"><Film className="h-4 w-4" />{L("Use a sample clip", "নমুনা ক্লিপ ব্যবহার করুন")}</button>
             </div>
             <input ref={input} type="file" accept={ACCEPT} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) pick(f); e.target.value = ""; }} />
+            {preview && (
+              <div className="mt-6 mx-auto max-w-xs overflow-hidden rounded-xl border border-border">
+                <video src={preview.url} muted playsInline controls className="w-full max-h-40 bg-muted" />
+                <div className="px-3 py-1.5 text-xs text-muted-foreground font-mono">{preview.dur !== null ? `${preview.dur.toFixed(1)} s` : "…"}</div>
+              </div>
+            )}
             {file && (
-              <div className="mt-6 inline-flex items-center gap-3 rounded-xl bg-muted px-4 py-2 text-sm">
+              <div className="mt-3 inline-flex items-center gap-3 rounded-xl bg-muted px-4 py-2 text-sm">
                 <CheckCircle2 className="h-4 w-4 text-real" aria-hidden />
                 <span className="truncate max-w-[200px]">{file.name}</span>
                 <span className="text-muted-foreground">{(file.size / 1024 / 1024).toFixed(2)} MB</span>
                 <button onClick={() => setFile(null)} aria-label={L("Remove file", "ফাইল সরান")}><X className="h-4 w-4" /></button>
               </div>
             )}
-            <p className="mt-6 text-[11px] text-muted-foreground">{L("Sample: Novara Media interview excerpt, CC BY 3.0 via Wikimedia Commons.", "নমুনা: Novara Media সাক্ষাৎকারের অংশ, CC BY 3.0, Wikimedia Commons।")}</p>
+            <div className="mt-6 flex items-center gap-2 max-w-md mx-auto opacity-60" title="Planned">
+              <input disabled placeholder={L("Paste a video link", "ভিডিও লিংক দিন")} className="flex-1 rounded-xl border border-border bg-transparent px-3 py-2 text-sm" />
+              <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide">{L("Planned", "পরিকল্পিত")}</span>
+            </div>
+            <p className="mt-4 text-[11px] text-muted-foreground">{L("Sample: Novara Media interview excerpt, CC BY 3.0 via Wikimedia Commons.", "নমুনা: Novara Media সাক্ষাৎকারের অংশ, CC BY 3.0, Wikimedia Commons।")}</p>
           </div>
 
           <div className="surface rounded-2xl p-6 flex flex-col">
@@ -163,7 +198,7 @@ export function Analyzer({ showTitle = true }: { showTitle?: boolean }) {
       <div aria-live="assertive">
         {err && (
           <div className="mt-4 rounded-2xl border border-fake/50 p-4 flex flex-wrap items-center gap-3 text-sm">
-            <X className="h-4 w-4 text-fake" aria-hidden /> <span className="flex-1">{err.msg}</span>
+            <X className="h-4 w-4 text-fake" aria-hidden /> <span className="flex-1">{err.msg}{countdown !== null && <> {L(`Retrying automatically in ${countdown} s.`, `${countdown} সেকেন্ডে নিজে থেকে আবার চেষ্টা হবে।`)}</>}</span>
             {err.retry && file && agreed && <button onClick={run} className="btn-secondary"><RotateCw className="h-4 w-4" />{L("Retry", "আবার চেষ্টা")}</button>}
           </div>
         )}
@@ -204,6 +239,8 @@ export function Analyzer({ showTitle = true }: { showTitle?: boolean }) {
           {deleted && <p className="text-sm text-muted-foreground">{L("Deleted. Nothing about this check remains on our servers.", "মুছে ফেলা হয়েছে। এই যাচাইয়ের কিছুই আমাদের সার্ভারে নেই।")}</p>}
         </div>
       )}
+
+      {stage !== "running" && <RecentAnalyses key={recentKey} />}
 
       {/* Mobile bottom action bar */}
       {(stage === "idle" || stage === "error" || stage === "running") && (
