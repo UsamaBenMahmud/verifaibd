@@ -7,8 +7,9 @@ import { ThemeToggle } from "@/components/ui-kit";
 import { HfButton } from "@/components/nav/KaggleButton";
 import { StatusChip } from "@/components/nav/StatusChip";
 import { CommandPalette } from "@/components/nav/CommandPalette";
+import { KeyboardShortcuts } from "@/components/nav/KeyboardShortcuts";
 
-type To = "/analyze" | "/use-cases" | "/pricing" | "/developers" | "/model" | "/architecture" | "/roadmap" | "/status" | "/about" | "/trust";
+type To = "/extension" | "/analyze" | "/use-cases" | "/pricing" | "/developers" | "/model" | "/architecture" | "/roadmap" | "/status" | "/about" | "/trust";
 const main: { to: To; en: string; bn: string }[] = [
   { to: "/analyze", en: "Analyze", bn: "বিশ্লেষণ" },
   { to: "/use-cases", en: "Use cases", bn: "ব্যবহারের ক্ষেত্র" },
@@ -22,6 +23,7 @@ const more: typeof main = [
   { to: "/status", en: "Status", bn: "স্ট্যাটাস" },
   { to: "/about", en: "About", bn: "আমাদের কথা" },
   { to: "/trust", en: "Trust", bn: "ট্রাস্ট" },
+  { to: "/extension", en: "Extension (Beta)", bn: "এক্সটেনশন (বেটা)" },
 ];
 
 export function Navbar() {
@@ -62,6 +64,7 @@ export function Navbar() {
         <div className="flex items-center gap-2">
           <StatusChip />
           <CommandPalette />
+          <KeyboardShortcuts />
           <button onClick={toggle} aria-label="Switch language" className="rounded-xl border border-border px-2.5 py-1.5 text-xs font-mono">
             <span className={lang === "en" ? "text-foreground font-semibold" : "text-muted-foreground"}>EN</span>
             <span className="text-muted-foreground"> | </span>

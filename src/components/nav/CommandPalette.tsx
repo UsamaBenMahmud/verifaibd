@@ -33,6 +33,7 @@ export function CommandPalette() {
     { to: "/roadmap", en: "Roadmap", bn: "রোডম্যাপ" },
     { to: "/status", en: "Status", bn: "স্ট্যাটাস" },
     { to: "/about", en: "About", bn: "আমাদের কথা" },
+    { to: "/extension", en: "Browser extension (Beta)", bn: "ব্রাউজার এক্সটেনশন (বেটা)" },
   ] as const;
 
   return (
