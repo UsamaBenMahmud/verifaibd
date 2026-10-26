@@ -220,4 +220,4 @@ html.light {
 }
 
 /* Bangla conjuncts break under mono + wide tracking: fall back to the Bangla face. */
-  html[lang="bn"] html[lang="bn"] .tracking-widest, html[lang="bn"] .tracking-wider { font-family: var(--font-bangla), var(--font-mono); letter-spacing: 0; }
+html[lang="bn"] .tracking-widest, html[lang="bn"] .tracking-wider { font-family: var(--font-bangla), var(--font-mono); letter-spacing: 0; }
