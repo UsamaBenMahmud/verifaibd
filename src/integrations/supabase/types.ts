@@ -191,18 +191,21 @@ export type Database = {
           id: string
           is_sandbox: boolean
           key_id: string | null
+          sandbox_key_id: string | null
         }
         Insert: {
           created_at?: string
           id?: string
           is_sandbox?: boolean
           key_id?: string | null
+          sandbox_key_id?: string | null
         }
         Update: {
           created_at?: string
           id?: string
           is_sandbox?: boolean
           key_id?: string | null
+          sandbox_key_id?: string | null
         }
         Relationships: []
       }
@@ -479,6 +482,30 @@ export type Database = {
           created_at?: string
           id?: string
           receipt_id?: string
+        }
+        Relationships: []
+      }
+      sandbox_keys: {
+        Row: {
+          client_hash: string
+          created_at: string
+          expires_at: string
+          id: string
+          key_hash: string
+        }
+        Insert: {
+          client_hash: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          key_hash: string
+        }
+        Update: {
+          client_hash?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          key_hash?: string
         }
         Relationships: []
       }
