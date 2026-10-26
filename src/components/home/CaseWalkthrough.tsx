@@ -19,7 +19,7 @@ export function CaseWalkthrough() {
           <p className="mt-2 text-xs text-muted-foreground">{L("Public interview excerpt (Novara Media, CC BY 3.0).", "পাবলিক সাক্ষাৎকারের অংশ (Novara Media, CC BY 3.0)।")}</p></div>
         <div className="surface rounded-2xl p-5 md:col-span-2 text-sm text-muted-foreground space-y-2">
           <p className="text-xs font-mono">{L("What happened", "কী ঘটেছে")}</p>
-          <p>{L("This clip is a real, unedited interview — yet the model scored it Likely Fake. That is an honest example of a false positive on footage unlike its training data.", "এই ক্লিপটি আসল, সম্পাদনাহীন সাক্ষাৎকার—তবু মডেল একে 'সম্ভবত ভুয়া' বলেছে। প্রশিক্ষণ ডেটার থেকে ভিন্ন ফুটেজে এটি ভুল ইতিবাচকের সৎ উদাহরণ।")}</p>
+          <p>{L("This public interview is not known to be manipulated, yet the model scored it Likely Fake — most likely a false positive on footage unlike its training data.", "এই পাবলিক সাক্ষাৎকারটি বিকৃত বলে জানা নেই, তবু মডেল একে 'সম্ভবত ভুয়া' বলেছে—প্রশিক্ষণ ডেটার থেকে ভিন্ন ফুটেজে সম্ভবত ভুল ইতিবাচক।")}</p>
           <p>{L("It is why every report says \"Automated estimate, not proof\" and offers human review.", "এজন্যই প্রতিটি রিপোর্টে লেখা থাকে \"স্বয়ংক্রিয় অনুমান, প্রমাণ নয়\" এবং মানব পর্যালোচনার সুযোগ থাকে।")}</p>
           <Link to="/report/$id" params={{ id: SAMPLE_RECEIPT_ID }} className="underline text-foreground">{L("Open the full report", "পূর্ণ রিপোর্ট খুলুন")}</Link>
         </div>
