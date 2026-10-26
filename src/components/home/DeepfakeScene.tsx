@@ -1,5 +1,5 @@
 // 3D "anatomy of a deepfake" visual: a procedural point-cloud face split in
-// two — the left half is a stable cyan mesh (authentic), the right half is a
+// two — the left half is a stable violet mesh (authentic), the right half is a
 // glitching red swarm (synthetic). A scan ring sweeps the face.
 import { useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
@@ -94,7 +94,7 @@ function FaceHalf({ side }: { side: "real" | "fake" }) {
       </bufferGeometry>
       <pointsMaterial
         size={0.035}
-        color={side === "real" ? "#00E5FF" : "#FF3B5C"}
+        color={side === "real" ? "#C4B5FD" : "#FF4D6D"}
         transparent
         opacity={0.85}
         depthWrite={false}
@@ -117,7 +117,7 @@ function ScanRing() {
   return (
     <mesh ref={ref} rotation-x={Math.PI / 2}>
       <torusGeometry args={[1.9, 0.012, 8, 96]} />
-      <meshBasicMaterial color="#00E5FF" transparent opacity={0.4} />
+      <meshBasicMaterial color="#C4B5FD" transparent opacity={0.4} />
     </mesh>
   );
 }

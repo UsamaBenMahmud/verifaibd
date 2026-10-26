@@ -3,6 +3,7 @@
 // dropped from memory; only a signed receipt (hash + verdict) is stored.
 import { createFileRoute } from "@tanstack/react-router";
 import { runVerification } from "@/lib/receipts.server";
+import { WEB_LIMIT_PER_HOUR, WEB_MAX_BYTES, isOverWebLimit } from "@/lib/apiLimits";
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -18,13 +19,23 @@ export const Route = createFileRoute("/api/analyze-image")({
           const form = await request.formData();
           const original = form.get("original") ?? form.get("file");
           if (!(original instanceof File)) return json({ error: "No file provided" }, 400);
-          if (original.size > 50 * 1024 * 1024) return json({ error: "Max 50MB" }, 400);
+          if (original.size > WEB_MAX_BYTES) return json({ error: "File too large (max 25 MB)." }, 413);
+          if (original.type && !/^video\/(mp4|quicktime|webm)$/.test(original.type)) return json({ error: "Only MP4, MOV or WebM videos are accepted." }, 415);
           const consentId = String(form.get("consent_id") ?? "");
           if (!UUID.test(consentId)) return json({ error: "Consent is required before analysis." }, 400);
 
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { data: consent } = await supabaseAdmin.from("consent_records").select("id,created_at").eq("id", consentId).maybeSingle();
           if (!consent) return json({ error: "Consent record not found." }, 400);
+
+          // Rate limit: WEB_LIMIT_PER_HOUR analyses per visitor (salted IP hash, never the raw IP).
+          const { sha256Hex } = await import("@/lib/receiptCrypto");
+          const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+          const clientHash = await sha256Hex(new TextEncoder().encode(`${process.env.RECEIPT_SIGNING_SEED ?? ""}|${ip}`));
+          const since = new Date(Date.now() - 3600_000).toISOString();
+          const { count } = await supabaseAdmin.from("analysis_rate_limits").select("id", { count: "exact", head: true }).eq("client_hash", clientHash).gte("created_at", since);
+          if (isOverWebLimit(count ?? 0)) return new Response(JSON.stringify({ error: `Limit reached: ${WEB_LIMIT_PER_HOUR} analyses per hour. Please try again later.` }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": "3600" } });
+          await supabaseAdmin.from("analysis_rate_limits").insert({ client_hash: clientHash });
 
           const out = await runVerification({
             file: original,

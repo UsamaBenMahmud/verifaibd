@@ -22,7 +22,7 @@ function Trust() {
     <div>
       <PageHeader eyebrow={L("Trust Center", "ট্রাস্ট সেন্টার")} title={L("What we process, and why", "আমরা কী প্রক্রিয়া করি, এবং কেন")} />
       <Section>
-        <div className="glass rounded-2xl overflow-x-auto">
+        <div className="surface rounded-2xl overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-left text-muted-foreground">
               <tr>{[L("What", "কী"), L("Why", "কেন"), L("Retention", "সংরক্ষণ"), L("Where", "কোথায়"), L("Who can access", "কে দেখতে পারে")].map((h) => <th key={h} scope="col" className="p-4 font-medium">{h}</th>)}</tr>
@@ -39,7 +39,7 @@ function Trust() {
             [L("Purpose limitation", "উদ্দেশ্য সীমাবদ্ধতা"), L("Media is used only to run detection.", "মিডিয়া শুধু শনাক্তকরণে ব্যবহৃত হয়।")],
             [L("Consent", "সম্মতি"), L("A checkbox is required before every upload.", "প্রতিটি আপলোডের আগে চেকবক্স বাধ্যতামূলক।")],
             [L("Deletion on request", "অনুরোধে মুছে ফেলা"), L("Delete your receipt from the result page.", "ফলাফল পেজ থেকে রসিদ মুছুন।")],
-          ].map(([h, d]) => <li key={h} className="glass rounded-xl p-5"><div className="font-semibold">{h}</div><div className="mt-1 text-sm text-muted-foreground">{d}</div></li>)}
+          ].map(([h, d]) => <li key={h} className="surface rounded-xl p-5"><div className="font-semibold">{h}</div><div className="mt-1 text-sm text-muted-foreground">{d}</div></li>)}
         </ul>
       </Section>
       <Section title={L("Subprocessors", "সাবপ্রসেসর")}>
@@ -48,7 +48,7 @@ function Trust() {
             ["Supabase (Lovable Cloud)", L("Database for receipts, consent records and developer accounts", "রসিদ, সম্মতি ও ডেভেলপার অ্যাকাউন্টের ডেটাবেস")],
             ["Google Gemini (via Lovable AI)", L("Writes the Bangla/English explanation from the score only; never sees the media", "শুধু স্কোর থেকে ব্যাখ্যা লেখে; মিডিয়া দেখে না")],
             ["Hugging Face Spaces", L("Hosts the inference model that receives the video during analysis", "ইনফারেন্স মডেল হোস্ট, বিশ্লেষণের সময় ভিডিও পায়")],
-          ].map(([n, d]) => <li key={n} className="glass rounded-xl p-5"><div className="font-semibold">{n}</div><div className="mt-1 text-sm text-muted-foreground">{d}</div></li>)}
+          ].map(([n, d]) => <li key={n} className="surface rounded-xl p-5"><div className="font-semibold">{n}</div><div className="mt-1 text-sm text-muted-foreground">{d}</div></li>)}
         </ul>
         <p className="mt-4 text-xs text-muted-foreground">{L("The inference host's own temporary file handling is outside our control.", "ইনফারেন্স হোস্টের নিজস্ব অস্থায়ী ফাইল ব্যবস্থাপনা আমাদের নিয়ন্ত্রণের বাইরে।")}</p>
       </Section>

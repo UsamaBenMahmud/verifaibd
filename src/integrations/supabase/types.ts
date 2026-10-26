@@ -107,6 +107,24 @@ export type Database = {
         }
         Relationships: []
       }
+      analysis_rate_limits: {
+        Row: {
+          client_hash: string
+          created_at: string
+          id: string
+        }
+        Insert: {
+          client_hash: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          client_hash?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: []
+      }
       analysis_reports: {
         Row: {
           analysis_id: string
@@ -443,6 +461,27 @@ export type Database = {
         }
         Relationships: []
       }
+      report_feedback: {
+        Row: {
+          answer: string
+          created_at: string
+          id: string
+          receipt_id: string
+        }
+        Insert: {
+          answer: string
+          created_at?: string
+          id?: string
+          receipt_id: string
+        }
+        Update: {
+          answer?: string
+          created_at?: string
+          id?: string
+          receipt_id?: string
+        }
+        Relationships: []
+      }
       submission_links: {
         Row: {
           key: string
@@ -515,6 +554,7 @@ export type Database = {
           media_deleted_at: string | null
           media_sha256: string
           model_version: string
+          report: Json | null
           score: number
           signature: string
           signed_at: string | null
@@ -533,6 +573,7 @@ export type Database = {
           media_deleted_at?: string | null
           media_sha256: string
           model_version: string
+          report?: Json | null
           score: number
           signature: string
           signed_at?: string | null
@@ -551,6 +592,7 @@ export type Database = {
           media_deleted_at?: string | null
           media_sha256?: string
           model_version?: string
+          report?: Json | null
           score?: number
           signature?: string
           signed_at?: string | null

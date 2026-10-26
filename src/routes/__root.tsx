@@ -18,12 +18,12 @@ function NotFoundComponent() {
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-cyan text-glow-cyan">404</h1>
+        <h1 className="text-7xl font-bold text-highlight">404</h1>
         <h2 className="mt-4 text-xl font-semibold">Signal lost</h2>
         <p className="mt-2 text-sm text-muted-foreground">No data on this URL. Return to base.</p>
         <Link
           to="/"
-          className="mt-6 inline-flex rounded-md border border-cyan/60 px-4 py-2 text-sm text-cyan hover:bg-cyan/10 glow-cyan"
+          className="mt-6 inline-flex rounded-md border border-border px-4 py-2 text-sm text-highlight hover:bg-primary/10"
         >
           Go home
         </Link>
@@ -48,11 +48,11 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
               router.invalidate();
               reset();
             }}
-            className="rounded-md bg-cyan px-4 py-2 text-sm text-[color:var(--bg-deep)] font-semibold glow-cyan"
+            className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground font-semibold"
           >
             Try again
           </button>
-          <a href="/" className="rounded-md border border-cyan/40 px-4 py-2 text-sm">
+          <a href="/" className="rounded-md border border-border px-4 py-2 text-sm">
             Home
           </a>
         </div>
@@ -66,13 +66,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "VerifAI | Privacy-preserving deepfake defense" },
+      { title: "VerifAI | Verify the media. Protect the identity." },
       {
         name: "description",
         content:
           "Privacy-preserving deepfake defense for sovereign digital identity. Media is deleted after analysis; only a signed receipt is kept.",
       },
-      { property: "og:title", content: "VerifAI | Privacy-preserving deepfake defense" },
+      { property: "og:title", content: "VerifAI | Verify the media. Protect the identity." },
       {
         property: "og:description",
         content:
@@ -80,7 +80,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "VerifAI | Privacy-preserving deepfake defense" },
+      { name: "twitter:title", content: "VerifAI | Verify the media. Protect the identity." },
       {
         name: "twitter:description",
         content:
@@ -94,7 +94,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Syne:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap",
       },
     ],
   }),
@@ -106,9 +106,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark scroll-smooth">
+    <html lang="en" className="dark scroll-smooth" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('verifai-theme')==='light'){var d=document.documentElement;d.classList.remove('dark');d.classList.add('light')}}catch(e){}" }} />
       </head>
       <body className="min-h-screen bg-background text-foreground">
         {children}
@@ -123,7 +124,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>
-        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded focus:bg-cyan focus:px-3 focus:py-2 focus:text-[color:var(--bg-deep)]">Skip to content</a>
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Skip to content</a>
         <div className="relative min-h-screen flex flex-col">
           <Navbar />
           <main id="main" className="flex-1">

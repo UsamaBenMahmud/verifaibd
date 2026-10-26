@@ -54,7 +54,8 @@ export async function classifyViaSpace(
   const callRes = await fetchWithRetry(`${HF_SPACE_BASE}/gradio_api/call/predict`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json", ...auth },
-    body: JSON.stringify({ data: [fileDescriptor] }),
+    // The Space input is a Gradio Video component: { video: FileData, subtitles: null }.
+    body: JSON.stringify({ data: [{ video: fileDescriptor, subtitles: null }] }),
   });
 
   if (callRes.status === 503 || callRes.status === 504) throw new Error("HF_LOADING:Space is waking up");
@@ -220,6 +221,7 @@ function fallbackRiskFactors(m: ModelResult): RiskFactor[] {
 export async function generateBilingualExplanation(
   m: ModelResult,
   apiKey: string,
+  report?: import("./report").Report,
 ): Promise<{ en: string; bn: string; risk_factors: RiskFactor[] }> {
   const prompt = `You are VerifAI's forensic explanation engine.
 
@@ -229,6 +231,9 @@ Detection Results:
 - Verdict: ${m.verdict}
 - Confidence: ${m.confidence}%
 - Model: ${m.model_version}
+- Exact fields returned by the detector: ${JSON.stringify(report ?? {})}
+
+Rules: Explain in plain language for a non-expert what these numbers mean. Use ONLY the numbers above. Do not mention any signal, frame, artifact, audio or region that is not in the data. Say this is an automated estimate, not proof. 2-4 sentences each. "bn" must be natural Bangla.
 
 Return ONLY JSON: {"en":"...","bn":"...","risk_factors":[{"severity":"HIGH|MED|LOW|SAFE","label_en":"","label_bn":"","detail_en":"","detail_bn":""}]}`;
 

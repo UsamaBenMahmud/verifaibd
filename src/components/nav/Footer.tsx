@@ -1,20 +1,30 @@
 import { Link } from "@tanstack/react-router";
-import { KAGGLE_URL } from "@/lib/links";
-import { useT } from "@/lib/i18n";
+import { useT, useLang, t } from "@/lib/i18n";
+import { KaggleButton, HfButton } from "@/components/nav/KaggleButton";
+import { Logo } from "@/components/brand/Logo";
 
 export function Footer() {
   const tr = useT();
+  const { lang } = useLang();
   const cls = "hover:text-foreground transition";
   return (
-    <footer className="border-t border-[color:var(--border)] mt-24">
-      <div className="mx-auto max-w-7xl px-6 py-8 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
-        <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-6 gap-y-2">
-          <Link to="/architecture" className={cls}>{tr("nav.architecture")}</Link>
-          <Link to="/model" className={cls}>{tr("nav.modelcard")}</Link>
+    <footer className="border-t border-border mt-24">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 grid gap-8 md:grid-cols-[1.2fr_1fr_auto] text-sm text-muted-foreground">
+        <div>
+          <Logo size="sm" />
+          <p className="mt-3 max-w-sm">{t("Automated deepfake estimates with privacy by design. Not proof.", "গোপনীয়তা মাথায় রেখে স্বয়ংক্রিয় ডিপফেক অনুমান। প্রমাণ নয়।", lang)}</p>
+          <p className="mt-3 text-xs">Team JUSTNova · International AI Builders Congress</p>
+        </div>
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-2">
+          <Link to="/analyze" className={cls}>{tr("nav.analyze")}</Link>
           <Link to="/trust" className={cls}>{tr("nav.trust")}</Link>
-          <a href={KAGGLE_URL} target="_blank" rel="noopener noreferrer" className="text-cyan hover:underline">{tr("cta.kaggle")}</a>
+          <Link to="/developers" className={cls}>{tr("nav.developers")}</Link>
+          <Link to="/model" className={cls}>{tr("nav.model")}</Link>
         </nav>
-        <span className="text-center">VerifAI · Team JUSTNova · International AI Builders Congress</span>
+        <div className="flex flex-col gap-2">
+          <KaggleButton />
+          <HfButton />
+        </div>
       </div>
     </footer>
   );

@@ -3,6 +3,7 @@
 // only its SHA-256, verdict, score, model version and timestamps are stored.
 import { classifyViaSpace, generateBilingualExplanation, HF_MODEL } from "./pipeline.server";
 import { canonicalPayload, sha256Hex, b64url } from "./receiptCrypto";
+import { normalizeSpaceOutput, verdictFor, type Report } from "./report";
 
 const PKCS8_PREFIX = new Uint8Array([0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20]);
 
@@ -50,9 +51,12 @@ export async function runVerification(opts: {
   let spaceResult: Awaited<ReturnType<typeof classifyViaSpace>>;
   let analyzedAt: string;
   let deletedAt: string;
+  let processingMs = 0;
   try {
     mediaSha = await sha256Hex(new Uint8Array(await file.arrayBuffer()));
+    const t0 = Date.now();
     spaceResult = await classifyViaSpace(file);
+    processingMs = Date.now() - t0;
     analyzedAt = new Date().toISOString();
   } finally {
     // Process-and-delete: drop our only reference to the media, success or error.
@@ -63,6 +67,9 @@ export async function runVerification(opts: {
   const fake = spaceResult.fake;
   const verdict: "FAKE" | "REAL" = fake >= 0.5 ? "FAKE" : "REAL";
   const score = Number(fake.toFixed(4));
+
+  const report: Report = normalizeSpaceOutput(spaceResult.raw, HF_MODEL) ?? { verdict: verdictFor(fake), score, model_version: HF_MODEL };
+  report.processing_ms = processingMs;
 
   const { privateKey, keyId } = await getKeys();
   const id = crypto.randomUUID();
@@ -95,6 +102,7 @@ export async function runVerification(opts: {
     signed_at: signedAt,
     source: opts.source,
     delete_token_hash: deleteHash,
+    report: report as never,
   });
   if (error) throw new Error(`Receipt save failed: ${error.message}`);
 
@@ -112,10 +120,12 @@ export async function runVerification(opts: {
     real_percent: Math.round((1 - fake) * 1000) / 10,
     raw_hf: { model: HF_MODEL, raw: spaceResult.raw, label: verdict, confidences: [{ label: "FAKE", confidence: fake }, { label: "REAL", confidence: 1 - fake }] },
     receipt_id: id,
+    report,
     delete_token: deleteToken,
     ledger: { consent_at: opts.consentAt ?? null, analyzed_at: analyzedAt!, media_deleted_at: deletedAt!, signed_at: signedAt },
   };
 
+  let report_explanation: { en: string; bn: string } | null = null;
   if (opts.withExplanation) {
     const key = process.env.LOVABLE_API_KEY;
     if (key) {
@@ -124,19 +134,24 @@ export async function runVerification(opts: {
           trust_score: analysis.trust_score as number,
           fake_probability: score,
           real_probability: 1 - score,
-          verdict: analysis.verdict as string,
-          verdict_bn: analysis.verdict_bn as string,
+          verdict: report.verdict === "uncertain" ? "Uncertain" : report.verdict === "fake" ? "Likely Fake" : "Likely Real",
+          verdict_bn: report.verdict === "uncertain" ? "অনিশ্চিত" : report.verdict === "fake" ? "সম্ভবত ভুয়া" : "সম্ভবত আসল",
           verdict_label: verdict,
           confidence: analysis.confidence as number,
           model_version: HF_MODEL,
-        }, key);
+        }, key, report);
         analysis.explanation_en = ai.en;
         analysis.explanation_bn = ai.bn;
         analysis.risk_factors = ai.risk_factors;
+        report_explanation = { en: ai.en, bn: ai.bn };
       } catch (e) {
         console.error("[explain]", e);
       }
     }
+  }
+
+  if (report_explanation) {
+    await supabaseAdmin.from("verification_receipts").update({ report: { ...report, explanation: report_explanation } as never }).eq("id", id);
   }
 
   return { receipt_id: id, verdict, score, model_version: HF_MODEL, media_sha256: mediaSha, created_at: createdAt, delete_token: deleteToken, analysis };

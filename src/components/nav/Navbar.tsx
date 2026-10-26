@@ -4,12 +4,17 @@ import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { useLang, useT, type StringKey } from "@/lib/i18n";
 import { ThemeToggle } from "@/components/ui-kit";
+import { HfButton } from "@/components/nav/KaggleButton";
+import { StatusChip } from "@/components/nav/StatusChip";
+import { CommandPalette } from "@/components/nav/CommandPalette";
 
-const items: { to: "/detect" | "/trust" | "/developers" | "/pricing" | "/model"; key: StringKey }[] = [
-  { to: "/detect", key: "nav.demo" },
+type Item = { key: StringKey } & ({ to: "/analyze" | "/trust" | "/developers" | "/model" } | { to: "/"; hash: "how" | "results" });
+const items: Item[] = [
+  { to: "/analyze", key: "nav.analyze" },
+  { to: "/", hash: "how", key: "nav.how" },
+  { to: "/", hash: "results", key: "nav.results" },
   { to: "/trust", key: "nav.trust" },
   { to: "/developers", key: "nav.developers" },
-  { to: "/pricing", key: "nav.pricing" },
   { to: "/model", key: "nav.model" },
 ];
 
@@ -20,35 +25,43 @@ export function Navbar() {
   const linkCls = "text-sm text-muted-foreground hover:text-foreground transition py-1";
 
   const links = items.map((a) => (
-    <Link key={a.to} to={a.to} onClick={() => setOpen(false)} className={linkCls} activeProps={{ className: "text-cyan" }}>
+    <Link
+      key={a.key}
+      to={a.to}
+      hash={"hash" in a ? a.hash : undefined}
+      onClick={() => setOpen(false)}
+      className={linkCls}
+      activeOptions={{ exact: a.to === "/", includeHash: true }}
+      activeProps={"hash" in a ? undefined : { className: "text-foreground font-medium" }}
+    >
       {tr(a.key)}
     </Link>
   ));
 
-  const langToggle = (
-    <button onClick={toggle} aria-label="Switch language" className="rounded-md border border-[color:var(--border)] px-2.5 py-1.5 text-xs font-mono">
-      <span className={lang === "en" ? "text-cyan" : "text-muted-foreground"}>EN</span>
-      <span className="text-muted-foreground"> | </span>
-      <span className={lang === "bn" ? "text-cyan" : "text-muted-foreground"}>বাং</span>
-    </button>
-  );
-
   return (
-    <header className="sticky top-0 z-40 border-b border-[color:var(--border)] bg-background/85 backdrop-blur">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-40 border-b border-border glass">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         <Link to="/" aria-label="VerifAI home"><Logo /></Link>
-        <nav aria-label="Main" className="hidden lg:flex items-center gap-6">{links}</nav>
+        <nav aria-label="Main" className="hidden xl:flex items-center gap-6">{links}</nav>
         <div className="flex items-center gap-2">
-          {langToggle}
+          <StatusChip />
+          <CommandPalette />
+          <button onClick={toggle} aria-label="Switch language" className="rounded-xl border border-border px-2.5 py-1.5 text-xs font-mono">
+            <span className={lang === "en" ? "text-foreground font-semibold" : "text-muted-foreground"}>EN</span>
+            <span className="text-muted-foreground"> | </span>
+            <span className={lang === "bn" ? "text-foreground font-semibold" : "text-muted-foreground"}>বাং</span>
+          </button>
           <ThemeToggle />
-          <button onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open} className="p-2 lg:hidden">
+          <HfButton variant="solid" className="hidden lg:inline-flex" />
+          <button onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open} className="p-2 xl:hidden">
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </div>
       {open && (
-        <nav aria-label="Mobile" className="lg:hidden border-t border-[color:var(--border)] px-4 py-4 flex flex-col gap-3 bg-background">
+        <nav aria-label="Mobile" className="xl:hidden border-t border-border px-4 py-4 flex flex-col gap-3 bg-background">
           {links}
+          <HfButton variant="solid" className="lg:hidden w-full" />
         </nav>
       )}
     </header>

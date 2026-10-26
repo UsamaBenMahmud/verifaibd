@@ -13,7 +13,7 @@ import { listApiKeys, createApiKey, revokeApiKey } from "@/lib/trust.functions";
 import { SANDBOX_KEY, LIVE_LIMIT_PER_HOUR, SANDBOX_LIMIT_PER_HOUR } from "@/lib/apiLimits";
 
 export const Route = createFileRoute("/developers")({
-  head: () => pageHead("Developers | VerifAI API", "POST /v1/verify returns a verdict, score and signed receipt. API keys, rate limits, code samples and a sandbox."),
+  head: () => pageHead("Developers | VerifAI API", "POST /v1/analyze returns a verdict, score and signed receipt. API keys, rate limits, code samples and a sandbox."),
   component: Developers,
 });
 
@@ -22,8 +22,19 @@ const SAMPLE = `{
   "score": 0.2535,
   "model_version": "aahsann/verifai-deepfake-detector",
   "receipt_id": "3f0c…",
-  "receipt_url": "https://verifaibd.lovable.app/verify/3f0c…"
-}`;
+  "receipt_url": "https://verifaibd.lovable.app/report/3f0c…",
+  "report": {
+    "verdict": "real",
+    "score": 0.2535,
+    "model_version": "aahsann/verifai-deepfake-detector",
+    "frames_analyzed": 50,
+    "processing_ms": 9120
+  }
+}
+// Optional report fields (frames_analyzed, duration_s, fps, resolution,
+// frame_scores, signals) appear only when the model returns them.
+// "verdict" in the top level is the signed binary label; report.verdict
+// adds "uncertain" for fake probabilities between 0.4 and 0.6.`;
 
 function Code({ children }: { children: string }) {
   return (
@@ -41,25 +52,25 @@ function Developers() {
   useEffect(() => setOrigin(window.location.origin), []);
   const [tab, setTab] = useState<"curl" | "js" | "py">("curl");
   const samples = {
-    curl: `curl -X POST ${origin}/v1/verify \\\n  -H "x-api-key: YOUR_KEY" \\\n  -F "file=@video.mp4"`,
-    js: `const fd = new FormData();\nfd.append("file", fileInput.files[0]);\nconst res = await fetch("${origin}/v1/verify", {\n  method: "POST",\n  headers: { "x-api-key": "YOUR_KEY" },\n  body: fd,\n});\nconsole.log(await res.json());`,
-    py: `import requests\nr = requests.post(\n    "${origin}/v1/verify",\n    headers={"x-api-key": "YOUR_KEY"},\n    files={"file": open("video.mp4", "rb")},\n)\nprint(r.json())`,
+    curl: `curl -X POST ${origin}/v1/analyze \\\n  -H "x-api-key: YOUR_KEY" \\\n  -F "file=@video.mp4"`,
+    js: `const fd = new FormData();\nfd.append("file", fileInput.files[0]);\nconst res = await fetch("${origin}/v1/analyze", {\n  method: "POST",\n  headers: { "x-api-key": "YOUR_KEY" },\n  body: fd,\n});\nconsole.log(await res.json());`,
+    py: `import requests\nr = requests.post(\n    "${origin}/v1/analyze",\n    headers={"x-api-key": "YOUR_KEY"},\n    files={"file": open("video.mp4", "rb")},\n)\nprint(r.json())`,
   };
 
   return (
     <div>
-      <PageHeader eyebrow={L("Developers", "ডেভেলপার")} title="POST /v1/verify" intro={L("Send a video, get a verdict, score and a signed receipt. The media is deleted after analysis.", "ভিডিও পাঠান, ফলাফল, স্কোর ও স্বাক্ষরিত রসিদ পান। বিশ্লেষণের পর মিডিয়া মুছে ফেলা হয়।")} />
+      <PageHeader eyebrow={L("Developers", "ডেভেলপার")} title="POST /v1/analyze" intro={L("Send a video, get a verdict, score and a signed receipt. The media is deleted after analysis.", "ভিডিও পাঠান, ফলাফল, স্কোর ও স্বাক্ষরিত রসিদ পান। বিশ্লেষণের পর মিডিয়া মুছে ফেলা হয়।")} />
       <Section title={L("Quick start", "দ্রুত শুরু")}>
         <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
-          <div className="glass rounded-2xl p-6 min-w-0">
+          <div className="surface rounded-2xl p-6 min-w-0">
             <div role="tablist" className="flex gap-2 mb-3">
               {(["curl", "js", "py"] as const).map((k) => (
-                <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-md px-3 py-1 text-xs font-mono ${tab === k ? "bg-cyan text-[color:var(--bg-deep)]" : "border border-[color:var(--border)]"}`}>{k === "js" ? "JavaScript" : k === "py" ? "Python" : "curl"}</button>
+                <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-xl px-3 py-1 text-xs font-mono ${tab === k ? "bg-primary text-primary-foreground" : "border border-[color:var(--border)]"}`}>{k === "js" ? "JavaScript" : k === "py" ? "Python" : "curl"}</button>
               ))}
             </div>
             <Code>{samples[tab]}</Code>
           </div>
-          <div className="glass rounded-2xl p-6 min-w-0">
+          <div className="surface rounded-2xl p-6 min-w-0">
             <h3 className="font-semibold mb-3">{L("Sample response", "নমুনা উত্তর")}</h3>
             <Code>{SAMPLE}</Code>
             <ul className="mt-4 text-sm text-muted-foreground space-y-1 list-disc pl-5">
@@ -91,17 +102,17 @@ function Sandbox() {
     setBusy(true); setOut("");
     try {
       const fd = new FormData(); fd.append("file", file);
-      const res = await fetch("/v1/verify", { method: "POST", headers: { "x-api-key": SANDBOX_KEY }, body: fd });
+      const res = await fetch("/v1/analyze", { method: "POST", headers: { "x-api-key": SANDBOX_KEY }, body: fd });
       setOut(`HTTP ${res.status}\n${await res.text()}`);
     } catch (e) { setOut(String(e)); }
     setBusy(false);
   };
   return (
-    <div className="glass rounded-2xl p-6 space-y-4">
+    <div className="surface rounded-2xl p-6 space-y-4">
       <p className="text-sm text-muted-foreground">{L(`Uses the public test key `, `পাবলিক টেস্ট কী ব্যবহার করে `)}<code>{SANDBOX_KEY}</code>{L(` (shared limit: ${SANDBOX_LIMIT_PER_HOUR} per hour).`, ` (যৌথ সীমা: ঘণ্টায় ${SANDBOX_LIMIT_PER_HOUR})।`)}</p>
       <div className="flex flex-wrap gap-3 items-center">
         <input type="file" accept="video/*" className="max-w-full text-sm" aria-label={L("Choose a video", "ভিডিও বাছুন")} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        <button onClick={run} disabled={!file || busy} className="rounded-md bg-cyan text-[color:var(--bg-deep)] px-4 py-2 text-sm font-semibold disabled:opacity-50 inline-flex items-center gap-2">
+        <button onClick={run} disabled={!file || busy} className="rounded-xl bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold disabled:opacity-50 inline-flex items-center gap-2">
           {busy && <Loader2 className="h-4 w-4 animate-spin" />} {L("Send request", "অনুরোধ পাঠান")}
         </button>
       </div>
@@ -147,17 +158,17 @@ function SignIn() {
     const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/developers` });
     if (r.error) toast.error(L("Google sign-in failed", "Google সাইন-ইন ব্যর্থ"));
   };
-  const input = "w-full rounded-md bg-muted border border-[color:var(--border)] px-3 py-2 text-sm mt-1";
+  const input = "w-full rounded-xl bg-muted border border-[color:var(--border)] px-3 py-2 text-sm mt-1";
   return (
-    <div className="glass rounded-2xl p-6 max-w-md">
+    <div className="surface rounded-2xl p-6 max-w-md">
       <p className="text-sm text-muted-foreground">{L("Sign in to create API keys. The public demo needs no account.", "API কী তৈরি করতে সাইন ইন করুন। পাবলিক ডেমোতে অ্যাকাউন্ট লাগে না।")}</p>
-      <button onClick={google} className="mt-4 w-full rounded-md border border-[color:var(--border)] px-4 py-2 text-sm font-semibold">{L("Continue with Google", "Google দিয়ে চালিয়ে যান")}</button>
+      <button onClick={google} className="mt-4 w-full rounded-xl border border-[color:var(--border)] px-4 py-2 text-sm font-semibold">{L("Continue with Google", "Google দিয়ে চালিয়ে যান")}</button>
       <form onSubmit={submit} className="mt-4 space-y-3">
         <label className="block text-sm">{L("Email", "ইমেইল")}<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={input} /></label>
         <label className="block text-sm">{L("Password", "পাসওয়ার্ড")}<input type="password" required minLength={8} value={pw} onChange={(e) => setPw(e.target.value)} className={input} /></label>
-        <button disabled={busy} className="w-full rounded-md bg-cyan text-[color:var(--bg-deep)] px-4 py-2 text-sm font-semibold disabled:opacity-50">{mode === "in" ? L("Sign in", "সাইন ইন") : L("Create account", "অ্যাকাউন্ট তৈরি")}</button>
+        <button disabled={busy} className="w-full rounded-xl bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold disabled:opacity-50">{mode === "in" ? L("Sign in", "সাইন ইন") : L("Create account", "অ্যাকাউন্ট তৈরি")}</button>
       </form>
-      <button onClick={() => setMode(mode === "in" ? "up" : "in")} className="mt-3 text-xs text-cyan hover:underline">{mode === "in" ? L("No account? Create one", "অ্যাকাউন্ট নেই? তৈরি করুন") : L("Have an account? Sign in", "অ্যাকাউন্ট আছে? সাইন ইন")}</button>
+      <button onClick={() => setMode(mode === "in" ? "up" : "in")} className="mt-3 text-xs text-highlight hover:underline">{mode === "in" ? L("No account? Create one", "অ্যাকাউন্ট নেই? তৈরি করুন") : L("Have an account? Sign in", "অ্যাকাউন্ট আছে? সাইন ইন")}</button>
     </div>
   );
 }
@@ -179,17 +190,17 @@ function Keys({ email }: { email: string }) {
     catch { toast.error(L("Could not create key", "কী তৈরি হয়নি")); }
   };
   return (
-    <div className="glass rounded-2xl p-6 space-y-4">
+    <div className="surface rounded-2xl p-6 space-y-4">
       <div className="flex justify-between items-center gap-3 flex-wrap">
         <span className="text-sm text-muted-foreground">{L("Signed in as", "সাইন ইন")} {email}</span>
-        <button onClick={() => supabase.auth.signOut()} className="text-xs text-cyan hover:underline">{L("Sign out", "সাইন আউট")}</button>
+        <button onClick={() => supabase.auth.signOut()} className="text-xs text-highlight hover:underline">{L("Sign out", "সাইন আউট")}</button>
       </div>
       <form onSubmit={onCreate} className="flex gap-2 flex-wrap">
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder={L("Key name", "কী-এর নাম")} aria-label={L("Key name", "কী-এর নাম")} className="flex-1 min-w-[200px] rounded-md bg-muted border border-[color:var(--border)] px-3 py-2 text-sm" />
-        <button className="rounded-md bg-cyan text-[color:var(--bg-deep)] px-4 py-2 text-sm font-semibold inline-flex items-center gap-2"><KeyRound className="h-4 w-4" /> {L("Create key", "কী তৈরি")}</button>
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder={L("Key name", "কী-এর নাম")} aria-label={L("Key name", "কী-এর নাম")} className="flex-1 min-w-[200px] rounded-xl bg-muted border border-[color:var(--border)] px-3 py-2 text-sm" />
+        <button className="rounded-xl bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold inline-flex items-center gap-2"><KeyRound className="h-4 w-4" /> {L("Create key", "কী তৈরি")}</button>
       </form>
       {fresh && (
-        <div className="rounded-md border border-cyan/50 bg-cyan/10 p-3 text-sm">
+        <div className="rounded-xl border border-primary/50 bg-primary/10 p-3 text-sm">
           <p>{L("Copy this key now — it won't be shown again.", "এখনই কপি করুন — আর দেখানো হবে না।")}</p>
           <Code>{fresh}</Code>
         </div>
@@ -202,7 +213,7 @@ function Keys({ email }: { email: string }) {
             <li key={k.id} className="py-3 flex items-center justify-between gap-3 text-sm">
               <div><div className="font-medium">{k.name}</div><div className="font-mono text-xs text-muted-foreground">{k.key_prefix}… · {new Date(k.created_at).toLocaleDateString()}</div></div>
               {k.revoked_at ? <span className="text-xs text-muted-foreground">{L("Revoked", "বাতিল")}</span> : (
-                <button onClick={async () => { await revoke({ data: { id: k.id } }); load(); }} className="text-xs text-danger hover:underline">{L("Revoke", "বাতিল করুন")}</button>
+                <button onClick={async () => { await revoke({ data: { id: k.id } }); load(); }} className="text-xs text-fake hover:underline">{L("Revoke", "বাতিল করুন")}</button>
               )}
             </li>
           ))}
