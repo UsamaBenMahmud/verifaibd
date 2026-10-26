@@ -27,6 +27,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TrustRouteImport } from './routes/trust'
 import { Route as UseCasesRouteImport } from './routes/use-cases'
 import { Route as DotwellKnownVerifaiKeysDotjsonRouteImport } from './routes/[.]well-known/verifai-keys[.]json'
+import { Route as AdminLeadsRouteImport } from './routes/admin.leads'
 import { Route as ApiAnalyzeImageRouteImport } from './routes/api/analyze-image'
 import { Route as ApiHfStatusRouteImport } from './routes/api/hf-status'
 import { Route as ApiSandboxKeyRouteImport } from './routes/api/sandbox-key'
@@ -127,6 +128,11 @@ const DotwellKnownVerifaiKeysDotjsonRoute =
     path: '/.well-known/verifai-keys.json',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AdminLeadsRoute = AdminLeadsRouteImport.update({
+  id: '/admin/leads',
+  path: '/admin/leads',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAnalyzeImageRoute = ApiAnalyzeImageRouteImport.update({
   id: '/api/analyze-image',
   path: '/api/analyze-image',
@@ -187,6 +193,7 @@ export interface FileRoutesByFullPath {
   '/trust': typeof TrustRoute
   '/use-cases': typeof UseCasesRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
+  '/admin/leads': typeof AdminLeadsRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-status': typeof ApiHfStatusRoute
   '/api/sandbox-key': typeof ApiSandboxKeyRoute
@@ -215,6 +222,7 @@ export interface FileRoutesByTo {
   '/trust': typeof TrustRoute
   '/use-cases': typeof UseCasesRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
+  '/admin/leads': typeof AdminLeadsRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-status': typeof ApiHfStatusRoute
   '/api/sandbox-key': typeof ApiSandboxKeyRoute
@@ -244,6 +252,7 @@ export interface FileRoutesById {
   '/trust': typeof TrustRoute
   '/use-cases': typeof UseCasesRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
+  '/admin/leads': typeof AdminLeadsRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-status': typeof ApiHfStatusRoute
   '/api/sandbox-key': typeof ApiSandboxKeyRoute
@@ -274,6 +283,7 @@ export interface FileRouteTypes {
     | '/trust'
     | '/use-cases'
     | '/.well-known/verifai-keys.json'
+    | '/admin/leads'
     | '/api/analyze-image'
     | '/api/hf-status'
     | '/api/sandbox-key'
@@ -302,6 +312,7 @@ export interface FileRouteTypes {
     | '/trust'
     | '/use-cases'
     | '/.well-known/verifai-keys.json'
+    | '/admin/leads'
     | '/api/analyze-image'
     | '/api/hf-status'
     | '/api/sandbox-key'
@@ -330,6 +341,7 @@ export interface FileRouteTypes {
     | '/trust'
     | '/use-cases'
     | '/.well-known/verifai-keys.json'
+    | '/admin/leads'
     | '/api/analyze-image'
     | '/api/hf-status'
     | '/api/sandbox-key'
@@ -359,6 +371,7 @@ export interface RootRouteChildren {
   TrustRoute: typeof TrustRoute
   UseCasesRoute: typeof UseCasesRoute
   DotwellKnownVerifaiKeysDotjsonRoute: typeof DotwellKnownVerifaiKeysDotjsonRoute
+  AdminLeadsRoute: typeof AdminLeadsRoute
   ApiAnalyzeImageRoute: typeof ApiAnalyzeImageRoute
   ApiHfStatusRoute: typeof ApiHfStatusRoute
   ApiSandboxKeyRoute: typeof ApiSandboxKeyRoute
@@ -497,6 +510,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DotwellKnownVerifaiKeysDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/leads': {
+      id: '/admin/leads'
+      path: '/admin/leads'
+      fullPath: '/admin/leads'
+      preLoaderRoute: typeof AdminLeadsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/analyze-image': {
       id: '/api/analyze-image'
       path: '/api/analyze-image'
@@ -575,6 +595,7 @@ const rootRouteChildren: RootRouteChildren = {
   TrustRoute: TrustRoute,
   UseCasesRoute: UseCasesRoute,
   DotwellKnownVerifaiKeysDotjsonRoute: DotwellKnownVerifaiKeysDotjsonRoute,
+  AdminLeadsRoute: AdminLeadsRoute,
   ApiAnalyzeImageRoute: ApiAnalyzeImageRoute,
   ApiHfStatusRoute: ApiHfStatusRoute,
   ApiSandboxKeyRoute: ApiSandboxKeyRoute,
