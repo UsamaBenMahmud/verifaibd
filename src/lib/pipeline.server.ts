@@ -1,6 +1,6 @@
 // Server-only HF Space client + bilingual explanation, shared by /api/analyze-image and /v1/verify.
-export const HF_MODEL = "aahsann/4-teachers-fuse-deepfake-detector";
-export const HF_SPACE_BASE = "https://aahsann-4-teachers-fuse-deepfake-detector.hf.space";
+export const HF_MODEL = "aahsann/verifai-deepfake-detector";
+export const HF_SPACE_BASE = "https://aahsann-verifai-deepfake-detector.hf.space";
 function authHeader(): Record<string, string> {
   const raw = (process.env.HF_API_TOKEN ?? process.env.HF_TOKEN ?? "")
     .trim()

@@ -20,7 +20,7 @@ export const Route = createFileRoute("/developers")({
 const SAMPLE = `{
   "verdict": "REAL",
   "score": 0.2535,
-  "model_version": "aahsann/4-teachers-fuse-deepfake-detector",
+  "model_version": "aahsann/verifai-deepfake-detector",
   "receipt_id": "3f0c…",
   "receipt_url": "https://verifaibd.lovable.app/verify/3f0c…"
 }`;

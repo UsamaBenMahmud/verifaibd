@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Fingerprint, Landmark, Newspaper, Smartphone, ShieldCheck, Trash2, FileSignature } from "lucide-react";
 import { GridBackground } from "@/components/brand/GridBackground";
 import { KaggleButton } from "@/components/nav/KaggleButton";
+import { DeepfakeVisual } from "@/components/home/DeepfakeVisual";
 import { Reveal, Section, Planned } from "@/components/ui-kit";
 import { useLang, t, useT } from "@/lib/i18n";
 import { pageHead } from "@/lib/seo";
@@ -24,25 +25,30 @@ function Home() {
     <div>
       <section className="relative overflow-hidden">
         <GridBackground />
-        <div className="relative mx-auto max-w-6xl px-4 sm:px-6 pt-20 pb-16 sm:pt-28 sm:pb-24">
-          <span className="inline-flex flex-wrap items-center gap-2 rounded-full border border-cyan/40 bg-cyan/5 px-3 py-1 text-xs font-mono text-cyan">
-            International AI Builders Congress · {L("Trust with data protection", "ডেটা সুরক্ষার সাথে আস্থা")}
-          </span>
-          <h1 className="mt-6 font-display text-4xl sm:text-6xl font-bold leading-tight max-w-4xl">
-            {L("Privacy-preserving deepfake defense for sovereign digital identity.", "সার্বভৌম ডিজিটাল পরিচয়ের জন্য গোপনীয়তা-রক্ষাকারী ডিপফেক প্রতিরক্ষা।")}
-          </h1>
-          <p className="mt-6 text-lg text-muted-foreground max-w-2xl">
-            {L(
-              "Check a video with your consent. We delete the media right after analysis and give you a signed receipt that anyone can verify, without ever seeing your file.",
-              "আপনার সম্মতিতে ভিডিও যাচাই করুন। বিশ্লেষণের পরপরই আমরা মিডিয়া মুছে ফেলি এবং একটি স্বাক্ষরিত রসিদ দিই, যা আপনার ফাইল না দেখেই যে কেউ যাচাই করতে পারে।",
-            )}
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/detect" className="inline-flex items-center gap-2 rounded-md bg-cyan text-[color:var(--bg-deep)] px-5 py-2.5 text-sm font-semibold min-h-[44px]">
-              {tr("cta.demo")} <ArrowRight className="h-4 w-4" />
-            </Link>
-            <KaggleButton variant="outline" className="min-h-[44px]" />
+        <div className="relative mx-auto max-w-6xl px-4 sm:px-6 pt-20 pb-16 sm:pt-28 sm:pb-24 grid gap-10 lg:grid-cols-2 lg:items-center">
+          <div>
+            <span className="inline-flex flex-wrap items-center gap-2 rounded-full border border-cyan/40 bg-cyan/5 px-3 py-1 text-xs font-mono text-cyan">
+              International AI Builders Congress · {L("Trust with data protection", "ডেটা সুরক্ষার সাথে আস্থা")}
+            </span>
+            <h1 className="mt-6 font-display text-4xl sm:text-6xl font-bold leading-tight">
+              {L("Privacy-preserving deepfake defense for sovereign digital identity.", "সার্বভৌম ডিজিটাল পরিচয়ের জন্য গোপনীয়তা-রক্ষাকারী ডিপফেক প্রতিরক্ষা।")}
+            </h1>
+            <p className="mt-6 text-lg text-muted-foreground max-w-2xl">
+              {L(
+                "Check a video with your consent. We delete the media right after analysis and give you a signed receipt that anyone can verify, without ever seeing your file.",
+                "আপনার সম্মতিতে ভিডিও যাচাই করুন। বিশ্লেষণের পরপরই আমরা মিডিয়া মুছে ফেলি এবং একটি স্বাক্ষরিত রসিদ দিই, যা আপনার ফাইল না দেখেই যে কেউ যাচাই করতে পারে।",
+              )}
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link to="/detect" className="inline-flex items-center gap-2 rounded-md bg-cyan text-[color:var(--bg-deep)] px-5 py-2.5 text-sm font-semibold min-h-[44px]">
+                {tr("cta.demo")} <ArrowRight className="h-4 w-4" />
+              </Link>
+              <KaggleButton variant="outline" className="min-h-[44px]" />
+            </div>
           </div>
+          <Reveal>
+            <DeepfakeVisual />
+          </Reveal>
         </div>
       </section>
 
