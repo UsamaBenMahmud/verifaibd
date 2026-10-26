@@ -1,48 +1,64 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
-import { useLang, useT, type StringKey } from "@/lib/i18n";
+import { useLang, t } from "@/lib/i18n";
 import { ThemeToggle } from "@/components/ui-kit";
 import { HfButton } from "@/components/nav/KaggleButton";
 import { StatusChip } from "@/components/nav/StatusChip";
 import { CommandPalette } from "@/components/nav/CommandPalette";
 
-type Item = { key: StringKey } & ({ to: "/analyze" | "/trust" | "/developers" | "/model" } | { to: "/"; hash: "how" | "results" });
-const items: Item[] = [
-  { to: "/analyze", key: "nav.analyze" },
-  { to: "/", hash: "how", key: "nav.how" },
-  { to: "/", hash: "results", key: "nav.results" },
-  { to: "/trust", key: "nav.trust" },
-  { to: "/developers", key: "nav.developers" },
-  { to: "/model", key: "nav.model" },
+type To = "/analyze" | "/use-cases" | "/pricing" | "/developers" | "/model" | "/architecture" | "/roadmap" | "/status" | "/about" | "/trust";
+const main: { to: To; en: string; bn: string }[] = [
+  { to: "/analyze", en: "Analyze", bn: "বিশ্লেষণ" },
+  { to: "/use-cases", en: "Use cases", bn: "ব্যবহারের ক্ষেত্র" },
+  { to: "/pricing", en: "Pricing", bn: "মূল্য" },
+  { to: "/developers", en: "Developers", bn: "ডেভেলপার" },
+  { to: "/model", en: "Model", bn: "মডেল" },
+];
+const more: typeof main = [
+  { to: "/architecture", en: "Architecture", bn: "আর্কিটেকচার" },
+  { to: "/roadmap", en: "Roadmap", bn: "রোডম্যাপ" },
+  { to: "/status", en: "Status", bn: "স্ট্যাটাস" },
+  { to: "/about", en: "About", bn: "আমাদের কথা" },
+  { to: "/trust", en: "Trust", bn: "ট্রাস্ট" },
 ];
 
 export function Navbar() {
   const { lang, toggle } = useLang();
-  const tr = useT();
   const [open, setOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const close = (e: MouseEvent) => { if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setMoreOpen(false); };
+    document.addEventListener("mousedown", close); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
+  }, []);
   const linkCls = "text-sm text-muted-foreground hover:text-foreground transition py-1";
-
-  const links = items.map((a) => (
-    <Link
-      key={a.key}
-      to={a.to}
-      hash={"hash" in a ? a.hash : undefined}
-      onClick={() => setOpen(false)}
-      className={linkCls}
-      activeOptions={{ exact: a.to === "/", includeHash: true }}
-      activeProps={"hash" in a ? undefined : { className: "text-foreground font-medium" }}
-    >
-      {tr(a.key)}
+  const mk = (a: (typeof main)[number], extra = "") => (
+    <Link key={a.to} to={a.to} onClick={() => { setOpen(false); setMoreOpen(false); }} className={`${linkCls} ${extra}`} activeProps={{ className: "text-foreground font-medium" }}>
+      {t(a.en, a.bn, lang)}
     </Link>
-  ));
+  );
 
   return (
     <header className="sticky top-0 z-40 border-b border-border glass">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         <Link to="/" aria-label="VerifAI home"><Logo /></Link>
-        <nav aria-label="Main" className="hidden xl:flex items-center gap-6">{links}</nav>
+        <nav aria-label="Main" className="hidden xl:flex items-center gap-6">
+          {main.map((a) => mk(a))}
+          <div className="relative" ref={moreRef}>
+            <button onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen} aria-haspopup="menu" className={`${linkCls} inline-flex items-center gap-1`}>
+              {t("More", "আরও", lang)} <ChevronDown className="h-3.5 w-3.5" />
+            </button>
+            {moreOpen && (
+              <div role="menu" className="absolute right-0 mt-2 w-48 rounded-xl border border-border bg-background p-2 shadow-lg flex flex-col">
+                {more.map((a) => mk(a, "px-3 py-2 rounded-lg hover:bg-muted"))}
+              </div>
+            )}
+          </div>
+        </nav>
         <div className="flex items-center gap-2">
           <StatusChip />
           <CommandPalette />
@@ -59,8 +75,10 @@ export function Navbar() {
         </div>
       </div>
       {open && (
-        <nav aria-label="Mobile" className="xl:hidden border-t border-border px-4 py-4 flex flex-col gap-3 bg-background">
-          {links}
+        <nav aria-label="Mobile" className="xl:hidden border-t border-border px-4 py-4 flex flex-col gap-3 bg-background max-h-[80vh] overflow-y-auto">
+          {main.map((a) => mk(a))}
+          <p className="text-xs font-mono uppercase tracking-widest text-muted-foreground pt-2">{t("More", "আরও", lang)}</p>
+          {more.map((a) => mk(a))}
           <HfButton variant="solid" className="lg:hidden w-full" />
         </nav>
       )}
