@@ -4,3 +4,7 @@ export const HF_SPACE_URL = `https://huggingface.co/spaces/${HF_SPACE_ID}`;
 
 // Placeholder until the team confirms the real inbox.
 export const CONTACT_EMAIL = "hello@verifai.example";
+/** Paste the demo embed URL (e.g. https://www.youtube-nocookie.com/embed/ID) here; empty shows a placeholder. */
+export const DEMO_VIDEO_URL = "";
+/** Stored receipt produced by /samples/sample-interview.mp4 (sha256 bd6c8d20…). */
+export const SAMPLE_RECEIPT_ID = "462dc899-433c-411c-a61c-a18b607d45d1";

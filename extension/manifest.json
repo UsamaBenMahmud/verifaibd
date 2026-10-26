@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "VerifAI (Beta)",
+  "version": "0.1.0",
+  "description": "Check a video on the current page with VerifAI. Runs only when you click it, on sites you allow.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://verifaibd.lovable.app/*"],
+  "action": { "default_popup": "popup.html", "default_icon": "icon.png" },
+  "icons": { "48": "icon.png", "128": "icon.png" }
+}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>VerifAI</title>
+<style>
+body{font:13px/1.45 system-ui,sans-serif;width:300px;margin:0;padding:14px;background:#0f0d1f;color:#ece9ff}
+h1{font-size:15px;margin:0 0 8px}label{display:block;margin:8px 0 4px}
+input{width:100%;box-sizing:border-box;padding:6px;border-radius:8px;border:1px solid #3b3566;background:#17142d;color:inherit}
+button{margin-top:10px;width:100%;padding:8px;border-radius:10px;border:0;background:#7c5cff;color:#fff;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5}small,.muted{color:#a9a3cf}#out{margin-top:10px}a{color:#b8a8ff}
+</style></head>
+<body>
+<h1>VerifAI (Beta)</h1>
+<p class="muted">Records up to 5 seconds of the largest video on this page and sends only that clip. Automated estimate, not proof.</p>
+<label for="key">API key (sandbox or live)</label>
+<input id="key" placeholder="vfai_test_…" autocomplete="off">
+<label><input type="checkbox" id="allow" style="width:auto"> Allow on <span id="host"></span></label>
+<button id="go" disabled>Check video on this page</button>
+<div id="out" role="status" aria-live="polite"></div>
+<p><small>Get a free sandbox key on <a href="https://verifaibd.lovable.app/developers" target="_blank">verifaibd.lovable.app/developers</a>.</small></p>
+<script src="popup.js"></script>
+</body></html>

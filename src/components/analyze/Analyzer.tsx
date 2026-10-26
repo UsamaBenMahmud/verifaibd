@@ -156,7 +156,7 @@ export function Analyzer({ showTitle = true }: { showTitle?: boolean }) {
               <button onClick={() => input.current?.click()} className="btn-primary">{L("Choose file", "ফাইল বাছুন")}</button>
               <button onClick={useSample} className="btn-secondary"><Film className="h-4 w-4" />{L("Use a sample clip", "নমুনা ক্লিপ ব্যবহার করুন")}</button>
             </div>
-            <input ref={input} type="file" accept={ACCEPT} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) pick(f); e.target.value = ""; }} />
+            <input ref={input} type="file" accept={ACCEPT} className="sr-only" aria-label="Choose a video file" tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; if (f) pick(f); e.target.value = ""; }} />
             {preview && (
               <div className="mt-6 mx-auto max-w-xs overflow-hidden rounded-xl border border-border">
                 <video src={preview.url} muted playsInline controls className="w-full max-h-40 bg-muted" />

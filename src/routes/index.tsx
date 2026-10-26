@@ -5,6 +5,8 @@ import { DeepfakeVisual } from "@/components/home/DeepfakeVisual";
 import { Analyzer } from "@/components/analyze/Analyzer";
 import { Reveal, Section } from "@/components/ui-kit";
 import { ImpactStats } from "@/components/home/ImpactStats";
+import { DemoVideo } from "@/components/home/DemoVideo";
+import { CaseWalkthrough } from "@/components/home/CaseWalkthrough";
 import { useLang, t, useT } from "@/lib/i18n";
 import { pageHead, ogFor, SITE } from "@/lib/seo";
 
@@ -75,6 +77,10 @@ function Home() {
         </div>
       </section>
 
+      <Section id="demo" title={L("Watch the 90-second demo", "৯০ সেকেন্ডের ডেমো দেখুন")}>
+        <DemoVideo />
+      </Section>
+
       <Section title={L("How detection works", "শনাক্তকরণ যেভাবে কাজ করে")}>
         <Reveal><DeepfakeVisual /></Reveal>
       </Section>
@@ -87,12 +93,12 @@ function Home() {
             { icon: ShieldCheck, en: "Media deleted", bn: "মিডিয়া মুছে ফেলা", den: "We drop the file right after analysis; only its hash is kept.", dbn: "বিশ্লেষণের পরপরই ফাইল বাদ; শুধু হ্যাশ রাখা হয়।" },
             { icon: FileSignature, en: "Signed report", bn: "স্বাক্ষরিত রিপোর্ট", den: "A shareable report with an Ed25519 receipt anyone can check.", dbn: "Ed25519 রসিদসহ শেয়ারযোগ্য রিপোর্ট, যে কেউ যাচাই করতে পারে।" },
           ].map((c, i) => (
-            <Reveal key={c.en} className="surface rounded-2xl p-6">
+            <li key={c.en}><Reveal className="surface rounded-2xl p-6 h-full">
               <span className="font-mono text-xs text-highlight">{String(i + 1).padStart(2, "0")}</span>
               <c.icon className="mt-3 h-6 w-6 text-highlight" aria-hidden />
               <h3 className="mt-3 font-display text-lg font-semibold">{L(c.en, c.bn)}</h3>
               <p className="mt-2 text-sm text-muted-foreground">{L(c.den, c.dbn)}</p>
-            </Reveal>
+            </Reveal></li>
           ))}
         </ol>
       </Section>
@@ -124,6 +130,10 @@ function Home() {
             </Reveal>
           ))}
         </div>
+      </Section>
+
+      <Section id="case" title={L("Case walkthrough: the sample clip", "কেস ওয়াকথ্রু: নমুনা ক্লিপ")}>
+        <CaseWalkthrough />
       </Section>
 
       <Section title={L("Real usage so far", "এ পর্যন্ত আসল ব্যবহার")}>

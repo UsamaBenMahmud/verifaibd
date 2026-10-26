@@ -26,6 +26,7 @@ export function Footer() {
           <Link to="/roadmap" className={cls}>{t("Roadmap", "রোডম্যাপ", lang)}</Link>
           <Link to="/status" className={cls}>{t("Status", "স্ট্যাটাস", lang)}</Link>
           <Link to="/about" className={cls}>{t("About", "আমাদের কথা", lang)}</Link>
+          <Link to="/extension" className={cls}>{t("Extension (Beta)", "এক্সটেনশন (বেটা)", lang)}</Link>
           <Link to="/privacy" className={cls}>{t("Privacy", "গোপনীয়তা", lang)}</Link>
           <Link to="/terms" className={cls}>{t("Terms", "শর্তাবলি", lang)}</Link>
           <Link to="/responsible-use" className={cls}>{t("Responsible use", "দায়িত্বশীল ব্যবহার", lang)}</Link>

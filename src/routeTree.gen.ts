@@ -16,6 +16,7 @@ import { Route as ArchitectureRouteImport } from './routes/architecture'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DetectRouteImport } from './routes/detect'
 import { Route as DevelopersRouteImport } from './routes/developers'
+import { Route as ExtensionRouteImport } from './routes/extension'
 import { Route as ModelRouteImport } from './routes/model'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -70,6 +71,11 @@ const DetectRoute = DetectRouteImport.update({
 const DevelopersRoute = DevelopersRouteImport.update({
   id: '/developers',
   path: '/developers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExtensionRoute = ExtensionRouteImport.update({
+  id: '/extension',
+  path: '/extension',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ModelRoute = ModelRouteImport.update({
@@ -182,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/detect': typeof DetectRoute
   '/developers': typeof DevelopersRoute
+  '/extension': typeof ExtensionRoute
   '/model': typeof ModelRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -211,6 +218,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/detect': typeof DetectRoute
   '/developers': typeof DevelopersRoute
+  '/extension': typeof ExtensionRoute
   '/model': typeof ModelRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -241,6 +249,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/detect': typeof DetectRoute
   '/developers': typeof DevelopersRoute
+  '/extension': typeof ExtensionRoute
   '/model': typeof ModelRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -272,6 +281,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/detect'
     | '/developers'
+    | '/extension'
     | '/model'
     | '/pricing'
     | '/privacy'
@@ -301,6 +311,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/detect'
     | '/developers'
+    | '/extension'
     | '/model'
     | '/pricing'
     | '/privacy'
@@ -330,6 +341,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/detect'
     | '/developers'
+    | '/extension'
     | '/model'
     | '/pricing'
     | '/privacy'
@@ -360,6 +372,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   DetectRoute: typeof DetectRoute
   DevelopersRoute: typeof DevelopersRoute
+  ExtensionRoute: typeof ExtensionRoute
   ModelRoute: typeof ModelRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -431,6 +444,13 @@ declare module '@tanstack/react-router' {
       path: '/developers'
       fullPath: '/developers'
       preLoaderRoute: typeof DevelopersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/extension': {
+      id: '/extension'
+      path: '/extension'
+      fullPath: '/extension'
+      preLoaderRoute: typeof ExtensionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/model': {
@@ -584,6 +604,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   DetectRoute: DetectRoute,
   DevelopersRoute: DevelopersRoute,
+  ExtensionRoute: ExtensionRoute,
   ModelRoute: ModelRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,

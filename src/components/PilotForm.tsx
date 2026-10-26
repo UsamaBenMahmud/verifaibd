@@ -32,7 +32,7 @@ export function PilotForm() {
 
   if (done) return (
     <div className="surface rounded-2xl p-6 flex gap-3" role="status">
-      <CheckCircle2 className="h-6 w-6 text-real shrink-0" />
+      <CheckCircle2 className="h-6 w-6 text-real shrink-0 success-pop" aria-hidden />
       <div><p className="font-semibold">{L("Thanks — your pilot request is saved.", "ধন্যবাদ — আপনার পাইলট অনুরোধ সংরক্ষিত হয়েছে।")}</p>
         <p className="text-sm text-muted-foreground mt-1">{L("The team reviews requests manually and will reply by email.", "দল নিজে অনুরোধ দেখে ইমেইলে উত্তর দেবে।")}</p></div>
     </div>
