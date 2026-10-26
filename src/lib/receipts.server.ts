@@ -3,6 +3,7 @@
 // only its SHA-256, verdict, score, model version and timestamps are stored.
 import { classifyViaSpace, generateBilingualExplanation, HF_MODEL } from "./pipeline.server";
 import { canonicalPayload, sha256Hex, b64url } from "./receiptCrypto";
+import { receiptVerdict } from "./apiLimits";
 import { normalizeSpaceOutput, verdictFor, type Report } from "./report";
 
 const PKCS8_PREFIX = new Uint8Array([0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20]);
@@ -29,7 +30,7 @@ export async function publicKeySet() {
 
 export type VerifyOutcome = {
   receipt_id: string;
-  verdict: "FAKE" | "REAL";
+  verdict: "LIKELY_FAKE" | "LIKELY_REAL" | "UNCERTAIN";
   score: number; // fake probability 0..1
   model_version: string;
   media_sha256: string;
@@ -65,7 +66,8 @@ export async function runVerification(opts: {
   }
 
   const fake = spaceResult.fake;
-  const verdict: "FAKE" | "REAL" = fake >= 0.5 ? "FAKE" : "REAL";
+  const binary: "FAKE" | "REAL" = fake >= 0.5 ? "FAKE" : "REAL";
+  const verdict = receiptVerdict(fake);
   const score = Number(fake.toFixed(4));
 
   const report: Report = normalizeSpaceOutput(spaceResult.raw, HF_MODEL) ?? { verdict: verdictFor(fake), score, model_version: HF_MODEL };
@@ -145,7 +147,7 @@ export async function runVerification(opts: {
         analysis.risk_factors = ai.risk_factors;
         report_explanation = { en: ai.en, bn: ai.bn };
       } catch (e) {
-        console.error("[explain]", e);
+        console.error("[explain]", e instanceof Error ? e.message.slice(0, 200) : "error");
       }
     }
   }
