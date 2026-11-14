@@ -24,7 +24,7 @@ export function Teams({ userId, email, onChange }: { userId: string; email: stri
       {!teams ? <div className="skeleton h-16 mt-4" /> : <div className="mt-4 space-y-6">{teams.map((tm) => <TeamCard key={tm.team!.id} tm={tm} L={L} run={run} userId={userId} email={email} />)}</div>}
       <form className="mt-5 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); run(create({ data: { name } }), L("Team created", "টিম তৈরি হয়েছে")).then(() => setName("")); }}>
         <label className="sr-only" htmlFor="team-name">{L("Team name", "টিমের নাম")}</label>
-        <input id="team-name" value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={80} required placeholder={L("New team name", "নতুন টিমের নাম")} className="input flex-1 min-w-[12rem]" />
+        <input id="team-name" value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={80} required placeholder={L("New team name", "নতুন টিমের নাম")} className="rounded-xl border border-border bg-background px-3 py-2 text-sm flex-1 min-w-[12rem]" />
         <button className="btn-secondary">{L("Create team", "টিম তৈরি")}</button>
       </form>
     </div>
@@ -47,14 +47,14 @@ function TeamCard({ tm, L, run, userId, email }: { tm: T; L: (a: string, b: stri
           <button className="btn-secondary" onClick={() => openCheckout({ priceId: PACK_PRICE_ID, email, userId, teamId: id }).catch(() => null)}>{L("Buy credits for team", "টিমের জন্য ক্রেডিট কিনুন")}</button>
         </div>
         <form className="mt-3 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); run(invite({ data: { teamId: id, email: inv, role } }), L("Invite saved. They join when they sign in with that email.", "আমন্ত্রণ সংরক্ষিত। ওই ইমেইলে সাইন ইন করলে যোগ দেবেন।")).then(() => setInv("")); }}>
-          <input aria-label={L("Member email", "সদস্যের ইমেইল")} type="email" required value={inv} onChange={(e) => setInv(e.target.value)} placeholder="name@org.org" className="input flex-1 min-w-[12rem]" />
-          <select aria-label={L("Role", "ভূমিকা")} value={role} onChange={(e) => setRole(e.target.value as "member" | "admin")} className="input"><option value="member">member</option><option value="admin">admin</option></select>
+          <input aria-label={L("Member email", "সদস্যের ইমেইল")} type="email" required value={inv} onChange={(e) => setInv(e.target.value)} placeholder="name@org.org" className="rounded-xl border border-border bg-background px-3 py-2 text-sm flex-1 min-w-[12rem]" />
+          <select aria-label={L("Role", "ভূমিকা")} value={role} onChange={(e) => setRole(e.target.value as "member" | "admin")} className="rounded-xl border border-border bg-background px-3 py-2 text-sm"><option value="member">member</option><option value="admin">admin</option></select>
           <button className="btn-secondary">{L("Invite", "আমন্ত্রণ")}</button>
         </form>
         <form className="mt-3 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); run(grant({ data: { teamId: id, memberUserId: who, amount: amt, reason: why } }), L("Credits granted", "ক্রেডিট দেওয়া হয়েছে")).then(() => setWhy("")); }}>
-          <select aria-label={L("Member", "সদস্য")} required value={who} onChange={(e) => setWho(e.target.value)} className="input"><option value="">{L("Choose member", "সদস্য বাছুন")}</option>{tm.members.filter((m) => m.user_id).map((m) => <option key={m.id} value={m.user_id!}>{m.email}</option>)}</select>
-          <input aria-label={L("Amount", "পরিমাণ")} type="number" min={1} value={amt} onChange={(e) => setAmt(Math.max(1, Number(e.target.value) || 1))} className="input w-24" />
-          <input aria-label={L("Reason", "কারণ")} required minLength={3} maxLength={200} value={why} onChange={(e) => setWhy(e.target.value)} placeholder={L("Reason (required)", "কারণ (আবশ্যক)")} className="input flex-1 min-w-[10rem]" />
+          <select aria-label={L("Member", "সদস্য")} required value={who} onChange={(e) => setWho(e.target.value)} className="rounded-xl border border-border bg-background px-3 py-2 text-sm"><option value="">{L("Choose member", "সদস্য বাছুন")}</option>{tm.members.filter((m) => m.user_id).map((m) => <option key={m.id} value={m.user_id!}>{m.email}</option>)}</select>
+          <input aria-label={L("Amount", "পরিমাণ")} type="number" min={1} value={amt} onChange={(e) => setAmt(Math.max(1, Number(e.target.value) || 1))} className="rounded-xl border border-border bg-background px-3 py-2 text-sm w-24" />
+          <input aria-label={L("Reason", "কারণ")} required minLength={3} maxLength={200} value={why} onChange={(e) => setWhy(e.target.value)} placeholder={L("Reason (required)", "কারণ (আবশ্যক)")} className="rounded-xl border border-border bg-background px-3 py-2 text-sm flex-1 min-w-[10rem]" />
           <button className="btn-primary">{L("Grant", "প্রদান")}</button>
         </form>
       </>}

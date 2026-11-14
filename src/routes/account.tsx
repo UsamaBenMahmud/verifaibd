@@ -11,6 +11,8 @@ import { downloadCsv } from "@/components/account/csv";
 import { useLang, t } from "@/lib/i18n";
 import { getAccount, claimMonthlyGrant, applyReferral } from "@/lib/account.functions";
 import { isLowBalance } from "@/lib/credits";
+import { Billing } from "@/components/account/Billing";
+import { Teams } from "@/components/account/Teams";
 
 export const Route = createFileRoute("/account")({
   staticData: { sitemap: false },
@@ -82,6 +84,9 @@ function Dashboard() {
           {d.referrals.total > 0 && <p className="text-xs mt-1">{d.referrals.rewarded}/{d.referrals.total} {L("rewarded", "পুরস্কৃত")}</p>}
         </div>
       </div>
+
+      <Billing userId={d.userId} email={d.email} onChange={load} />
+      <Teams userId={d.userId} email={d.email} onChange={load} />
 
       {d.receipts.length > 0 ? (
         <div className="surface rounded-2xl p-6 space-y-4">
