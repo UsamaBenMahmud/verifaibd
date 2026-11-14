@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AnalyzeRouteImport } from './routes/analyze'
+import { Route as AnalyzeImageRouteImport } from './routes/analyze-image'
 import { Route as ArchitectureRouteImport } from './routes/architecture'
 import { Route as ChangelogRouteImport } from './routes/changelog'
 import { Route as ContactRouteImport } from './routes/contact'
@@ -61,6 +62,11 @@ const AccountRoute = AccountRouteImport.update({
 const AnalyzeRoute = AnalyzeRouteImport.update({
   id: '/analyze',
   path: '/analyze',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AnalyzeImageRoute = AnalyzeImageRouteImport.update({
+  id: '/analyze-image',
+  path: '/analyze-image',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ArchitectureRoute = ArchitectureRouteImport.update({
@@ -216,6 +222,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
   '/analyze': typeof AnalyzeRoute
+  '/analyze-image': typeof AnalyzeImageRoute
   '/architecture': typeof ArchitectureRoute
   '/changelog': typeof ChangelogRoute
   '/contact': typeof ContactRoute
@@ -251,6 +258,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
   '/analyze': typeof AnalyzeRoute
+  '/analyze-image': typeof AnalyzeImageRoute
   '/architecture': typeof ArchitectureRoute
   '/changelog': typeof ChangelogRoute
   '/contact': typeof ContactRoute
@@ -287,6 +295,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
   '/analyze': typeof AnalyzeRoute
+  '/analyze-image': typeof AnalyzeImageRoute
   '/architecture': typeof ArchitectureRoute
   '/changelog': typeof ChangelogRoute
   '/contact': typeof ContactRoute
@@ -324,6 +333,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/analyze'
+    | '/analyze-image'
     | '/architecture'
     | '/changelog'
     | '/contact'
@@ -359,6 +369,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/analyze'
+    | '/analyze-image'
     | '/architecture'
     | '/changelog'
     | '/contact'
@@ -394,6 +405,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/analyze'
+    | '/analyze-image'
     | '/architecture'
     | '/changelog'
     | '/contact'
@@ -430,6 +442,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AccountRoute: typeof AccountRoute
   AnalyzeRoute: typeof AnalyzeRoute
+  AnalyzeImageRoute: typeof AnalyzeImageRoute
   ArchitectureRoute: typeof ArchitectureRoute
   ChangelogRoute: typeof ChangelogRoute
   ContactRoute: typeof ContactRoute
@@ -489,6 +502,13 @@ declare module '@tanstack/react-router' {
       path: '/analyze'
       fullPath: '/analyze'
       preLoaderRoute: typeof AnalyzeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/analyze-image': {
+      id: '/analyze-image'
+      path: '/analyze-image'
+      fullPath: '/analyze-image'
+      preLoaderRoute: typeof AnalyzeImageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/architecture': {
@@ -702,6 +722,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AccountRoute: AccountRoute,
   AnalyzeRoute: AnalyzeRoute,
+  AnalyzeImageRoute: AnalyzeImageRoute,
   ArchitectureRoute: ArchitectureRoute,
   ChangelogRoute: ChangelogRoute,
   ContactRoute: ContactRoute,
