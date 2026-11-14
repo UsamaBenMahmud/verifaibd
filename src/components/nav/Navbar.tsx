@@ -21,6 +21,8 @@ const more: typeof main = [
   { to: "/architecture", en: "Architecture", bn: "আর্কিটেকচার" },
   { to: "/roadmap", en: "Roadmap", bn: "রোডম্যাপ" },
   { to: "/status", en: "Status", bn: "স্ট্যাটাস" },
+  { to: "/changelog", en: "Changelog", bn: "পরিবর্তন" },
+  { to: "/account", en: "Account", bn: "অ্যাকাউন্ট" },
   { to: "/about", en: "About", bn: "আমাদের কথা" },
   { to: "/trust", en: "Trust", bn: "ট্রাস্ট" },
   { to: "/extension", en: "Extension (Beta)", bn: "এক্সটেনশন (বেটা)" },
