@@ -8,6 +8,10 @@ import { pageHead } from "@/lib/seo";
 import { WEB_LIMIT_PER_HOUR, LIVE_LIMIT_PER_HOUR, SANDBOX_LIMIT_PER_HOUR, MAX_MB } from "@/lib/apiLimits";
 import { CONTACT_EMAIL } from "@/lib/links";
 import { PLAN_PRICE_ID, PACK_PRICE_ID, DISPLAY_PRICE, CREDITS_PER_PRICE, REFUND_DAYS } from "@/lib/billing";
+import { useState } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { openCheckout, getPaddleEnvironment } from "@/lib/paddle";
 
 export const Route = createFileRoute("/pricing")({
   staticData: { sitemap: true },
@@ -18,6 +22,16 @@ export const Route = createFileRoute("/pricing")({
 function Pricing() {
   const { lang } = useLang();
   const L = (en: string, bn: string) => t(en, bn, lang);
+  const [busy, setBusy] = useState(false);
+  const buy = async (priceId: string) => {
+    setBusy(true);
+    try {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) { toast.info(L("Sign in on Account before buying credits.", "ক্রেডিট কেনার আগে অ্যাকাউন্টে সাইন ইন করুন।")); return; }
+      await openCheckout({ priceId, userId: data.user.id, email: data.user.email });
+    } catch { toast.error(L("Checkout could not open. Please retry.", "চেকআউট খোলা যায়নি। আবার চেষ্টা করুন।")); }
+    finally { setBusy(false); }
+  };
   const tiers = [
     { name: L("Citizen", "নাগরিক"), price: L("Free", "বিনামূল্যে"), body: L(`Fair use: ${WEB_LIMIT_PER_HOUR} analyses per hour, ${MAX_MB} MB per video.`, `ন্যায্য ব্যবহার: ঘণ্টায় ${WEB_LIMIT_PER_HOUR}টি বিশ্লেষণ, ভিডিও প্রতি ${MAX_MB} MB।`) },
     { name: L("Pilot", "পাইলট"), price: L("Free for approved partners", "অনুমোদিত অংশীদারদের জন্য বিনামূল্যে"), body: L("For NGOs, newsrooms and universities. Four-week pilot with API access.", "এনজিও, নিউজরুম ও বিশ্ববিদ্যালয়ের জন্য। API সহ চার সপ্তাহের পাইলট।") },
@@ -59,11 +73,12 @@ function Pricing() {
       </Section>
       <Section title={L("Paid plans", "পেইড প্ল্যান")}>
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="surface rounded-2xl p-6"><h3 className="font-display text-lg font-semibold">{L("Pilot plan", "পাইলট প্ল্যান")}</h3><p className="mt-1 font-mono text-highlight">{DISPLAY_PRICE[PLAN_PRICE_ID]}</p><p className="mt-2 text-sm text-muted-foreground">{L(`${CREDITS_PER_PRICE[PLAN_PRICE_ID]} credits every month. Cancel any time.`, `প্রতি মাসে ${CREDITS_PER_PRICE[PLAN_PRICE_ID]} ক্রেডিট। যেকোনো সময় বাতিল।`)}</p></div>
-          <div className="surface rounded-2xl p-6"><h3 className="font-display text-lg font-semibold">{L("Credit pack", "ক্রেডিট প্যাক")}</h3><p className="mt-1 font-mono text-highlight">{DISPLAY_PRICE[PACK_PRICE_ID]}</p><p className="mt-2 text-sm text-muted-foreground">{L(`${CREDITS_PER_PRICE[PACK_PRICE_ID]} credits, one-time. Can fund a team pool.`, `${CREDITS_PER_PRICE[PACK_PRICE_ID]} ক্রেডিট, এককালীন। টিম পুলেও দেওয়া যায়।`)}</p></div>
+          <div className="surface rounded-2xl p-6"><h3 className="font-display text-lg font-semibold">{L("Pilot plan", "পাইলট প্ল্যান")}</h3><p className="mt-1 font-mono text-highlight">{DISPLAY_PRICE[PLAN_PRICE_ID]}</p><p className="mt-2 text-sm text-muted-foreground">{L(`${CREDITS_PER_PRICE[PLAN_PRICE_ID]} credits every month. Cancel any time.`, `প্রতি মাসে ${CREDITS_PER_PRICE[PLAN_PRICE_ID]} ক্রেডিট। যেকোনো সময় বাতিল।`)}</p><button disabled={busy} onClick={() => buy(PLAN_PRICE_ID)} className="btn-primary mt-4">{L("Subscribe", "সাবস্ক্রাইব করুন")}</button></div>
+          <div className="surface rounded-2xl p-6"><h3 className="font-display text-lg font-semibold">{L("Credit pack", "ক্রেডিট প্যাক")}</h3><p className="mt-1 font-mono text-highlight">{DISPLAY_PRICE[PACK_PRICE_ID]}</p><p className="mt-2 text-sm text-muted-foreground">{L(`${CREDITS_PER_PRICE[PACK_PRICE_ID]} credits, one-time. Can fund a team pool.`, `${CREDITS_PER_PRICE[PACK_PRICE_ID]} ক্রেডিট, এককালীন। টিম পুলেও দেওয়া যায়।`)}</p><button disabled={busy} onClick={() => buy(PACK_PRICE_ID)} className="btn-primary mt-4">{L("Buy 100 credits", "১০০ ক্রেডিট কিনুন")}</button></div>
         </div>
         <Link to="/account" className="btn-primary mt-4 inline-flex">{L("Buy on your account page", "অ্যাকাউন্ট পাতায় কিনুন")}</Link>
         <p className="mt-3 text-xs text-muted-foreground">{L(`Demo pricing. ${REFUND_DAYS}-day refunds. Payments are processed by Paddle.com, our Merchant of Record.`, `ডেমো মূল্য। ${REFUND_DAYS} দিনের ফেরত। পেমেন্ট প্রক্রিয়া করে Paddle.com, আমাদের Merchant of Record।`)}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{getPaddleEnvironment() === "sandbox" ? L("Test checkout: no real money is charged. Live sales await seller approval.", "টেস্ট চেকআউট: বাস্তব অর্থ নেওয়া হয় না। লাইভ বিক্রয় বিক্রেতার অনুমোদনের অপেক্ষায়।") : L("Live checkout requires Paddle seller approval.", "লাইভ চেকআউটে Paddle-এর বিক্রেতা অনুমোদন প্রয়োজন।")}</p>
       </Section>
       <Section title={L("Credits", "ক্রেডিট")}>
         <p className="text-sm text-muted-foreground max-w-2xl">{L("Live API keys use 1 credit per analysis up to 30 seconds. If an analysis fails, the credit is refunded automatically. Verified accounts can claim free monthly credits on their account page. Buy the Pilot plan or credit packs on your account page.", "লাইভ API কী ৩০ সেকেন্ড পর্যন্ত প্রতি বিশ্লেষণে ১ ক্রেডিট ব্যবহার করে। বিশ্লেষণ ব্যর্থ হলে ক্রেডিট স্বয়ংক্রিয়ভাবে ফেরত হয়। যাচাইকৃত অ্যাকাউন্ট অ্যাকাউন্ট পাতায় মাসিক বিনামূল্যে ক্রেডিট নিতে পারে। পাইলট প্ল্যান বা ক্রেডিট প্যাক অ্যাকাউন্ট পাতায় কিনুন।")}</p>
