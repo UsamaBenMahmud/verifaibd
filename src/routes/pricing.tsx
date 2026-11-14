@@ -50,7 +50,11 @@ function Pricing() {
             <tbody>{rows.map((r) => <tr key={r[0]} className="border-t border-border">{r.map((c, i) => i === 0 ? <th key={i} scope="row" className="p-4 text-left font-medium">{c}</th> : <td key={i} className="p-4 text-muted-foreground">{c}</td>)}</tr>)}</tbody>
           </table>
         </div>
-        <p className="mt-4 text-sm text-muted-foreground">{L("Enterprise:", "এন্টারপ্রাইজ:")} <a className="underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
+        {CONTACT_EMAIL && <p className="mt-4 text-sm text-muted-foreground">{L("Enterprise:", "এন্টারপ্রাইজ:")} <a className="underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>}
+        <div className="surface rounded-2xl p-5 mt-4">
+          <h3 className="font-display font-semibold">{L("How we price", "আমরা কীভাবে মূল্য নির্ধারণ করি")}</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{L("Price per verification = infrastructure cost per analysis plus margin. Paid plans open after our pilot.", "প্রতি যাচাইয়ের মূল্য = প্রতি বিশ্লেষণের অবকাঠামো খরচ ও মার্জিন। পাইলটের পর পেইড প্ল্যান চালু হবে।")}</p>
+        </div>
       </Section>
       <Section title={L("Credits", "ক্রেডিট")}>
         <p className="text-sm text-muted-foreground max-w-2xl">{L("Live API keys use 1 credit per analysis up to 30 seconds. If an analysis fails, the credit is refunded automatically. Verified accounts can claim free monthly credits on their account page. Paid plans and credit packs are not available yet.", "লাইভ API কী ৩০ সেকেন্ড পর্যন্ত প্রতি বিশ্লেষণে ১ ক্রেডিট ব্যবহার করে। বিশ্লেষণ ব্যর্থ হলে ক্রেডিট স্বয়ংক্রিয়ভাবে ফেরত হয়। যাচাইকৃত অ্যাকাউন্ট অ্যাকাউন্ট পাতায় মাসিক বিনামূল্যে ক্রেডিট নিতে পারে। পেইড প্ল্যান ও ক্রেডিট প্যাক এখনো চালু হয়নি।")}</p>

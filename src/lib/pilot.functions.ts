@@ -35,7 +35,8 @@ export const getImpactStats = createServerFn({ method: "GET" }).handler(async ()
   const [fake, real, uncertain] = await Promise.all([n("LIKELY_FAKE"), n("LIKELY_REAL"), n("UNCERTAIN")]);
   // Older receipts used binary labels; count them too.
   const [oldFake, oldReal] = await Promise.all([n("FAKE"), n("REAL")]);
-  return impactFromCounts({ fake: fake + oldFake, real: real + oldReal, uncertain });
+  const { count: pilots } = await supabaseAdmin.from("pilot_waitlist").select("id", { count: "exact", head: true });
+  return impactFromCounts({ fake: fake + oldFake, real: real + oldReal, uncertain, pilots: pilots ?? 0 });
 });
 
 export const getStatusHistory = createServerFn({ method: "GET" }).handler(async () => {

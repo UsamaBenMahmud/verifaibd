@@ -18,17 +18,17 @@ export const reviewSchema = z.object({
   email: z.string().trim().email().max(255).optional().or(z.literal("")),
 });
 
-/** Below this many real analyses, numbers are hidden and "Pilot phase" is shown. */
+/** Below this many real analyses, counts are labeled "Pilot phase". With zero, the section is hidden. */
 export const IMPACT_MIN_ANALYSES = 20;
 
 export type ImpactStats =
-  | { phase: "pilot" }
-  | { phase: "live"; total: number; fake: number; real: number; uncertain: number };
+  | { phase: "none" }
+  | { phase: "pilot" | "live"; total: number; fake: number; real: number; uncertain: number; pilots: number };
 
-export function impactFromCounts(c: { fake: number; real: number; uncertain: number }): ImpactStats {
+export function impactFromCounts(c: { fake: number; real: number; uncertain: number; pilots?: number }): ImpactStats {
   const total = c.fake + c.real + c.uncertain;
-  if (total < IMPACT_MIN_ANALYSES) return { phase: "pilot" };
-  return { phase: "live", total, ...c };
+  if (total === 0) return { phase: "none" };
+  return { phase: total < IMPACT_MIN_ANALYSES ? "pilot" : "live", total, fake: c.fake, real: c.real, uncertain: c.uncertain, pilots: c.pilots ?? 0 };
 }
 
 export function uptimePercent(checks: { ok: boolean }[]): number | null {

@@ -171,10 +171,6 @@ export function Analyzer({ showTitle = true }: { showTitle?: boolean }) {
                 <button onClick={() => setFile(null)} aria-label={L("Remove file", "ফাইল সরান")}><X className="h-4 w-4" /></button>
               </div>
             )}
-            <div className="mt-6 flex items-center gap-2 max-w-md mx-auto opacity-60" title="Planned">
-              <input disabled placeholder={L("Paste a video link", "ভিডিও লিংক দিন")} className="flex-1 rounded-xl border border-border bg-transparent px-3 py-2 text-sm" />
-              <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide">{L("Planned", "পরিকল্পিত")}</span>
-            </div>
             <p className="mt-4 text-[11px] text-muted-foreground">{L("Sample: Novara Media interview excerpt, CC BY 3.0 via Wikimedia Commons.", "নমুনা: Novara Media সাক্ষাৎকারের অংশ, CC BY 3.0, Wikimedia Commons।")}</p>
           </div>
 

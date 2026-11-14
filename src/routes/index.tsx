@@ -7,6 +7,7 @@ import { Reveal, Section } from "@/components/ui-kit";
 import { ImpactStats } from "@/components/home/ImpactStats";
 import { DemoVideo } from "@/components/home/DemoVideo";
 import { CaseWalkthrough } from "@/components/home/CaseWalkthrough";
+import { DEMO_VIDEO_URL } from "@/lib/links";
 import { useLang, t, useT } from "@/lib/i18n";
 import { pageHead, ogFor, SITE } from "@/lib/seo";
 
@@ -77,7 +78,7 @@ function Home() {
         </div>
       </section>
 
-      <Section id="demo" title={L("Watch the 90-second demo", "৯০ সেকেন্ডের ডেমো দেখুন")}>
+      <Section id="demo" title={DEMO_VIDEO_URL ? L("Watch the 90-second demo", "৯০ সেকেন্ডের ডেমো দেখুন") : L("From upload to receipt", "আপলোড থেকে রসিদ পর্যন্ত")}>
         <DemoVideo />
       </Section>
 
@@ -132,13 +133,11 @@ function Home() {
         </div>
       </Section>
 
-      <Section id="case" title={L("Case walkthrough: the sample clip", "কেস ওয়াকথ্রু: নমুনা ক্লিপ")}>
+      <Section id="case" title={L("Case walkthrough", "কেস ওয়াকথ্রু")}>
         <CaseWalkthrough />
       </Section>
 
-      <Section title={L("Real usage so far", "এ পর্যন্ত আসল ব্যবহার")}>
-        <ImpactStats />
-      </Section>
+      <ImpactStats title={L("Real usage so far", "এ পর্যন্ত আসল ব্যবহার")} />
 
       <Section title={L("What we are open about", "আমরা যা খোলাখুলি বলি")}>
         <div className="grid gap-4 md:grid-cols-3">

@@ -1,4 +1,4 @@
-import { Upload, ShieldCheck, Cpu, FileText, BadgeCheck, PlayCircle } from "lucide-react";
+import { Upload, ShieldCheck, Cpu, FileText, BadgeCheck } from "lucide-react";
 import { useLang, t } from "@/lib/i18n";
 import { DEMO_VIDEO_URL } from "@/lib/links";
 
@@ -14,20 +14,12 @@ export function DemoVideo() {
     [BadgeCheck, L("Receipt check", "রসিদ যাচাই"), L("Verify the Ed25519 signature and drop the file to match its hash.", "Ed25519 স্বাক্ষর যাচাই করুন এবং ফাইল দিয়ে হ্যাশ মেলান।")],
   ] as const;
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] items-start">
-      <div className="surface rounded-2xl overflow-hidden aspect-video">
-        {DEMO_VIDEO_URL ? (
+    <div className={DEMO_VIDEO_URL ? "grid gap-6 lg:grid-cols-[1.4fr_1fr] items-start" : "max-w-2xl"}>
+      {DEMO_VIDEO_URL && (
+        <div className="surface rounded-2xl overflow-hidden aspect-video">
           <iframe src={DEMO_VIDEO_URL} title={L("VerifAI 90-second demo", "VerifAI ৯০ সেকেন্ডের ডেমো")} className="h-full w-full" loading="lazy" allow="encrypted-media; picture-in-picture" allowFullScreen />
-        ) : (
-          <div className="h-full w-full grid place-items-center text-center p-6">
-            <div>
-              <PlayCircle className="mx-auto h-12 w-12 text-highlight" aria-hidden />
-              <p className="mt-3 font-semibold">{L("Demo video coming soon", "ডেমো ভিডিও শীঘ্রই আসছে")}</p>
-              <p className="text-sm text-muted-foreground">{L("Until then, follow the captioned walkthrough.", "ততক্ষণ পাশের ধাপগুলো দেখুন।")}</p>
-            </div>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
       <ol className="space-y-3">
         {steps.map(([Icon, title, body], i) => (
           <li key={title} className="flex gap-3">
