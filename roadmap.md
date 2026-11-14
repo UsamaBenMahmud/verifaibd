@@ -1,4 +1,9 @@
 # Roadmap — credits, payments, admin
+- [ ] Current request: repair and verify Hugging Face prediction with real video
+- [ ] Current request: separate image analysis page and homepage entry; verify extension
+- [ ] Current request: signed-in Analyze credit metering and private balance on /status
+- [ ] Current request: legal seller name and complete payment policies (await exact legal name)
+- [ ] Current request: live purchase of 100 credits and paid API verification (await Paddle approval and payment)
 - [x] Credit ledger, reserve/consume/refund, free monthly grant (verified email, disposable block)
 - [x] API metering with X-Credits headers + 402; automatic refund on failure (tested)
 - [x] /account: balance, history, usage chart, verdict mix, CSV, per-key usage, referral link

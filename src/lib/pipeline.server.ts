@@ -55,7 +55,7 @@ export async function classifyViaSpace(
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json", ...auth },
     // The Space input is a Gradio Video component: { video: FileData, subtitles: null }.
-    body: JSON.stringify({ data: [{ video: fileDescriptor, subtitles: null }] }),
+    body: JSON.stringify({ data: [{ video: fileDescriptor, subtitles: null }, true] }),
   });
 
   if (callRes.status === 503 || callRes.status === 504) throw new Error("HF_LOADING:Space is waking up");
