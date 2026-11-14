@@ -11,8 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as AccountRouteImport } from './routes/account'
 import { Route as AnalyzeRouteImport } from './routes/analyze'
 import { Route as ArchitectureRouteImport } from './routes/architecture'
+import { Route as ChangelogRouteImport } from './routes/changelog'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DetectRouteImport } from './routes/detect'
 import { Route as DevelopersRouteImport } from './routes/developers'
@@ -49,6 +51,11 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AnalyzeRoute = AnalyzeRouteImport.update({
   id: '/analyze',
   path: '/analyze',
@@ -57,6 +64,11 @@ const AnalyzeRoute = AnalyzeRouteImport.update({
 const ArchitectureRoute = ArchitectureRouteImport.update({
   id: '/architecture',
   path: '/architecture',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChangelogRoute = ChangelogRouteImport.update({
+  id: '/changelog',
+  path: '/changelog',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -189,8 +201,10 @@ const ApiPublicWebhookTickRoute = ApiPublicWebhookTickRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/account': typeof AccountRoute
   '/analyze': typeof AnalyzeRoute
   '/architecture': typeof ArchitectureRoute
+  '/changelog': typeof ChangelogRoute
   '/contact': typeof ContactRoute
   '/detect': typeof DetectRoute
   '/developers': typeof DevelopersRoute
@@ -220,8 +234,10 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/account': typeof AccountRoute
   '/analyze': typeof AnalyzeRoute
   '/architecture': typeof ArchitectureRoute
+  '/changelog': typeof ChangelogRoute
   '/contact': typeof ContactRoute
   '/detect': typeof DetectRoute
   '/developers': typeof DevelopersRoute
@@ -252,8 +268,10 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/account': typeof AccountRoute
   '/analyze': typeof AnalyzeRoute
   '/architecture': typeof ArchitectureRoute
+  '/changelog': typeof ChangelogRoute
   '/contact': typeof ContactRoute
   '/detect': typeof DetectRoute
   '/developers': typeof DevelopersRoute
@@ -285,8 +303,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/account'
     | '/analyze'
     | '/architecture'
+    | '/changelog'
     | '/contact'
     | '/detect'
     | '/developers'
@@ -316,8 +336,10 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/account'
     | '/analyze'
     | '/architecture'
+    | '/changelog'
     | '/contact'
     | '/detect'
     | '/developers'
@@ -347,8 +369,10 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/about'
+    | '/account'
     | '/analyze'
     | '/architecture'
+    | '/changelog'
     | '/contact'
     | '/detect'
     | '/developers'
@@ -379,8 +403,10 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  AccountRoute: typeof AccountRoute
   AnalyzeRoute: typeof AnalyzeRoute
   ArchitectureRoute: typeof ArchitectureRoute
+  ChangelogRoute: typeof ChangelogRoute
   ContactRoute: typeof ContactRoute
   DetectRoute: typeof DetectRoute
   DevelopersRoute: typeof DevelopersRoute
@@ -424,6 +450,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/analyze': {
       id: '/analyze'
       path: '/analyze'
@@ -436,6 +469,13 @@ declare module '@tanstack/react-router' {
       path: '/architecture'
       fullPath: '/architecture'
       preLoaderRoute: typeof ArchitectureRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/changelog': {
+      id: '/changelog'
+      path: '/changelog'
+      fullPath: '/changelog'
+      preLoaderRoute: typeof ChangelogRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -619,8 +659,10 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  AccountRoute: AccountRoute,
   AnalyzeRoute: AnalyzeRoute,
   ArchitectureRoute: ArchitectureRoute,
+  ChangelogRoute: ChangelogRoute,
   ContactRoute: ContactRoute,
   DetectRoute: DetectRoute,
   DevelopersRoute: DevelopersRoute,
