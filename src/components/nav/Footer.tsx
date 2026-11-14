@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useT, useLang, t } from "@/lib/i18n";
 import { KaggleButton, HfButton } from "@/components/nav/KaggleButton";
 import { Logo } from "@/components/brand/Logo";
+import { CONTACT_EMAIL } from "@/lib/links";
 
 export function Footer() {
   const tr = useT();
@@ -13,6 +14,7 @@ export function Footer() {
         <div>
           <Logo size="sm" />
           <p className="mt-3 max-w-sm">{t("Automated deepfake estimates with privacy by design. Not proof.", "গোপনীয়তা মাথায় রেখে স্বয়ংক্রিয় ডিপফেক অনুমান। প্রমাণ নয়।", lang)}</p>
+          {CONTACT_EMAIL && <p className="mt-2"><a className={cls} href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>}
           <p className="mt-3 text-xs">Team JUSTNova · International AI Builders Congress</p>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-2">
