@@ -2,8 +2,11 @@ export const KAGGLE_URL = "https://www.kaggle.com/models/syedazmulhasansabbir/ul
 export const HF_SPACE_ID = "aahsann/verifai-deepfake-detector";
 export const HF_SPACE_URL = `https://huggingface.co/spaces/${HF_SPACE_ID}`;
 
-// Placeholder until the team confirms the real inbox.
-export const CONTACT_EMAIL = "hello@verifai.example";
+/** Real team inbox. Empty = email lines are hidden (never show a placeholder address). */
+export const CONTACT_EMAIL = "";
+/** Extra case-walkthrough reports: paste report URLs (…/report/<id>) to show them. Empty = hidden. */
+export const REAL_CLIP_REPORT_URL = "";
+export const SYNTHETIC_CLIP_REPORT_URL = "";
 /** Paste the demo embed URL (e.g. https://www.youtube-nocookie.com/embed/ID) here; empty shows a placeholder. */
 export const DEMO_VIDEO_URL = "";
 /** Stored receipt produced by /samples/sample-interview.mp4 (sha256 bd6c8d20…). */

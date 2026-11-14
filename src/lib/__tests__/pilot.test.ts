@@ -2,9 +2,12 @@ import { describe, it, expect } from "vitest";
 import { impactFromCounts, badgeHtml, pilotSchema, IMPACT_MIN_ANALYSES } from "@/lib/pilot";
 
 describe("impact stats", () => {
+  it("hides the section with no analyses", () => {
+    expect(impactFromCounts({ fake: 0, real: 0, uncertain: 0 })).toEqual({ phase: "none" });
+  });
   it("shows Pilot phase below 20 analyses", () => {
     expect(IMPACT_MIN_ANALYSES).toBe(20);
-    expect(impactFromCounts({ fake: 10, real: 9, uncertain: 0 })).toEqual({ phase: "pilot" });
+    expect(impactFromCounts({ fake: 10, real: 9, uncertain: 0 })).toMatchObject({ phase: "pilot", total: 19 });
   });
   it("shows numbers at 20 analyses", () => {
     expect(impactFromCounts({ fake: 10, real: 8, uncertain: 2 })).toMatchObject({ phase: "live", total: 20 });

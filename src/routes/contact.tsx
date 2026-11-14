@@ -9,7 +9,9 @@ export const Route = createFileRoute("/contact")({
   component: () => (
     <LegalPage
       title={{ en: "Contact", bn: "যোগাযোগ" }}
-      intro={{ en: `Email us at ${CONTACT_EMAIL}. We read every message.`, bn: `আমাদের ইমেইল করুন ${CONTACT_EMAIL} ঠিকানায়। আমরা প্রতিটি বার্তা পড়ি।` }}
+      intro={CONTACT_EMAIL
+        ? { en: `Email us at ${CONTACT_EMAIL}. We read every message.`, bn: `আমাদের ইমেইল করুন ${CONTACT_EMAIL} ঠিকানায়। আমরা প্রতিটি বার্তা পড়ি।` }
+        : { en: "Use the pilot form on the Pricing page to reach the team. We read every message.", bn: "দলের সাথে যোগাযোগ করতে মূল্য পাতার পাইলট ফর্ম ব্যবহার করুন। আমরা প্রতিটি বার্তা পড়ি।" }}
       sections={[
         { en: "What to write about", bn: "কী বিষয়ে লিখবেন", body: [
           { en: "Questions about a result, removing a report or account, research or pilot partnerships, and press.", bn: "কোনো ফলাফল নিয়ে প্রশ্ন, রিপোর্ট বা অ্যাকাউন্ট মুছে ফেলা, গবেষণা বা পাইলট অংশীদারিত্ব, এবং সংবাদমাধ্যম।" },
