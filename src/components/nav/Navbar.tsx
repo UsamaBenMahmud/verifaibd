@@ -9,7 +9,7 @@ import { StatusChip } from "@/components/nav/StatusChip";
 import { CommandPalette } from "@/components/nav/CommandPalette";
 import { KeyboardShortcuts } from "@/components/nav/KeyboardShortcuts";
 
-type To = "/extension" | "/analyze" | "/use-cases" | "/pricing" | "/developers" | "/model" | "/architecture" | "/roadmap" | "/status" | "/about" | "/trust";
+type To = "/extension" | "/analyze" | "/use-cases" | "/pricing" | "/developers" | "/model" | "/architecture" | "/roadmap" | "/status" | "/about" | "/trust" | "/changelog" | "/account";
 const main: { to: To; en: string; bn: string }[] = [
   { to: "/analyze", en: "Analyze", bn: "বিশ্লেষণ" },
   { to: "/use-cases", en: "Use cases", bn: "ব্যবহারের ক্ষেত্র" },
