@@ -29,6 +29,13 @@
       "when": 1793005415506,
       "tag": "0003_pilots_reviews_health",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794645175455,
+      "tag": "0004_tighten_open_policies",
+      "breakpoints": true
     }
   ]
 }
