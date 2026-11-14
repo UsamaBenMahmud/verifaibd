@@ -1,0 +1,11 @@
+# Roadmap — credits, payments, admin
+- [x] Credit ledger, reserve/consume/refund, free monthly grant (verified email, disposable block)
+- [x] API metering with X-Credits headers + 402; automatic refund on failure (tested)
+- [x] /account: balance, history, usage chart, verdict mix, CSV, per-key usage, referral link
+- [x] Referrals with cap; webhooks (HMAC, retries, delivery log on /developers)
+- [x] /admin console: settings DRAFT/APPROVED, grant/revoke/refund, user search, usage, cost, abuse flags, rate-limit events, impact approvals, pilot CSV
+- [x] Impact credits form + section on /pricing; public /changelog
+- [ ] Analyze page credit counter / signed-in web metering (public page stays login-free)
+- [ ] Workspaces (shared credit pool)
+- [ ] Phase 2: built-in test payments, plans/packs, /account/billing, refund policy — needs eligibility check + your go-ahead
+- [ ] Revenue and gross margin in admin (need payments)
