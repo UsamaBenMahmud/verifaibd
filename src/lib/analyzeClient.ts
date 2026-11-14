@@ -12,7 +12,8 @@ export async function imageToClip(file: File, seconds = 3): Promise<File> {
   const scale = Math.min(1, 960 / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
   c.width = Math.round(bmp.width * scale / 2) * 2; c.height = Math.round(bmp.height * scale / 2) * 2;
-  const ctx = c.getContext("2d")!;
+  const ctx = c.getContext("2d");
+  if (!ctx) { bmp.close(); throw new Error("Canvas unavailable"); }
   const draw = () => ctx.drawImage(bmp, 0, 0, c.width, c.height);
   draw();
   const stream = c.captureStream(15);
@@ -24,7 +25,7 @@ export async function imageToClip(file: File, seconds = 3): Promise<File> {
   rec.start(250);
   const iv = setInterval(draw, 66);
   await new Promise((r) => setTimeout(r, seconds * 1000));
-  clearInterval(iv); rec.stop(); await done; bmp.close();
+  clearInterval(iv); rec.stop(); await done; bmp.close(); stream.getTracks().forEach((track) => track.stop());
   const base = file.name.replace(/\.[^.]+$/, "") || "image";
   return new File([new Blob(chunks, { type: "video/webm" })], `${base}.webm`, { type: "video/webm" });
 }
@@ -42,7 +43,7 @@ export type AnalyzeResponse = {
   ledger: Ledger;
 };
 
-export type ErrorKind = "waking" | "rate" | "server" | "network" | "timeout" | "invalid" | "cancelled";
+export type ErrorKind = "waking" | "rate" | "credits" | "server" | "network" | "timeout" | "invalid" | "cancelled";
 export class AnalyzeError extends Error {
   constructor(public kind: ErrorKind, message: string) { super(message); }
 }
@@ -80,7 +81,11 @@ export async function analyzeVideo(file: File, consentId: string, signal: AbortS
   fd.append("consent_id", consentId);
   let res: Response;
   try {
-    res = await fetch("/api/analyze-image", { method: "POST", body: fd, signal });
+    const { supabase } = await import("@/integrations/supabase/client");
+    const { data } = await supabase.auth.getSession();
+    const headers: Record<string, string> = {};
+    if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`;
+    res = await fetch("/api/analyze-image", { method: "POST", body: fd, signal, headers });
   } catch (e) {
     if (signal.aborted) throw new AnalyzeError("cancelled", "Cancelled");
     throw new AnalyzeError("network", e instanceof Error ? e.message : "Network error");
@@ -89,6 +94,7 @@ export async function analyzeVideo(file: File, consentId: string, signal: AbortS
   if (!res.ok) {
     const msg = String((body as { error?: string }).error ?? `Request failed (${res.status})`);
     if (res.status === 429) throw new AnalyzeError("rate", msg);
+    if (res.status === 402) throw new AnalyzeError("credits", msg);
     if (res.status === 503) throw new AnalyzeError("waking", msg);
     if (res.status === 504) throw new AnalyzeError("timeout", msg);
     if (res.status === 400 || res.status === 413 || res.status === 415) throw new AnalyzeError("invalid", msg);
