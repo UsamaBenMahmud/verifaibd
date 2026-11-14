@@ -37,6 +37,7 @@ import { Route as V1AnalyzeRouteImport } from './routes/v1/analyze'
 import { Route as V1VerifyRouteImport } from './routes/v1/verify'
 import { Route as VerifyIdRouteImport } from './routes/verify.$id'
 import { Route as ApiPublicHealthTickRouteImport } from './routes/api/public/health-tick'
+import { Route as ApiPublicWebhookTickRouteImport } from './routes/api/public/webhook-tick'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -179,6 +180,11 @@ const ApiPublicHealthTickRoute = ApiPublicHealthTickRouteImport.update({
   path: '/api/public/health-tick',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicWebhookTickRoute = ApiPublicWebhookTickRouteImport.update({
+  id: '/api/public/webhook-tick',
+  path: '/api/public/webhook-tick',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -209,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/v1/verify': typeof V1VerifyRoute
   '/verify/$id': typeof VerifyIdRoute
   '/api/public/health-tick': typeof ApiPublicHealthTickRoute
+  '/api/public/webhook-tick': typeof ApiPublicWebhookTickRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -239,6 +246,7 @@ export interface FileRoutesByTo {
   '/v1/verify': typeof V1VerifyRoute
   '/verify/$id': typeof VerifyIdRoute
   '/api/public/health-tick': typeof ApiPublicHealthTickRoute
+  '/api/public/webhook-tick': typeof ApiPublicWebhookTickRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -270,6 +278,7 @@ export interface FileRoutesById {
   '/v1/verify': typeof V1VerifyRoute
   '/verify/$id': typeof VerifyIdRoute
   '/api/public/health-tick': typeof ApiPublicHealthTickRoute
+  '/api/public/webhook-tick': typeof ApiPublicWebhookTickRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -302,6 +311,7 @@ export interface FileRouteTypes {
     | '/v1/verify'
     | '/verify/$id'
     | '/api/public/health-tick'
+    | '/api/public/webhook-tick'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -332,6 +342,7 @@ export interface FileRouteTypes {
     | '/v1/verify'
     | '/verify/$id'
     | '/api/public/health-tick'
+    | '/api/public/webhook-tick'
   id:
     | '__root__'
     | '/'
@@ -362,6 +373,7 @@ export interface FileRouteTypes {
     | '/v1/verify'
     | '/verify/$id'
     | '/api/public/health-tick'
+    | '/api/public/webhook-tick'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -393,6 +405,7 @@ export interface RootRouteChildren {
   V1VerifyRoute: typeof V1VerifyRoute
   VerifyIdRoute: typeof VerifyIdRoute
   ApiPublicHealthTickRoute: typeof ApiPublicHealthTickRoute
+  ApiPublicWebhookTickRoute: typeof ApiPublicWebhookTickRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -593,6 +606,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHealthTickRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/webhook-tick': {
+      id: '/api/public/webhook-tick'
+      path: '/api/public/webhook-tick'
+      fullPath: '/api/public/webhook-tick'
+      preLoaderRoute: typeof ApiPublicWebhookTickRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -625,6 +645,7 @@ const rootRouteChildren: RootRouteChildren = {
   V1VerifyRoute: V1VerifyRoute,
   VerifyIdRoute: VerifyIdRoute,
   ApiPublicHealthTickRoute: ApiPublicHealthTickRoute,
+  ApiPublicWebhookTickRoute: ApiPublicWebhookTickRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
