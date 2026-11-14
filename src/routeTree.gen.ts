@@ -30,6 +30,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TrustRouteImport } from './routes/trust'
 import { Route as UseCasesRouteImport } from './routes/use-cases'
 import { Route as DotwellKnownVerifaiKeysDotjsonRouteImport } from './routes/[.]well-known/verifai-keys[.]json'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminLeadsRouteImport } from './routes/admin.leads'
 import { Route as ApiAnalyzeImageRouteImport } from './routes/api/analyze-image'
 import { Route as ApiHfStatusRouteImport } from './routes/api/hf-status'
@@ -147,6 +148,11 @@ const DotwellKnownVerifaiKeysDotjsonRoute =
     path: '/.well-known/verifai-keys.json',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminLeadsRoute = AdminLeadsRouteImport.update({
   id: '/admin/leads',
   path: '/admin/leads',
@@ -228,6 +234,7 @@ export interface FileRoutesByFullPath {
   '/v1/analyze': typeof V1AnalyzeRoute
   '/v1/verify': typeof V1VerifyRoute
   '/verify/$id': typeof VerifyIdRoute
+  '/admin/': typeof AdminIndexRoute
   '/api/public/health-tick': typeof ApiPublicHealthTickRoute
   '/api/public/webhook-tick': typeof ApiPublicWebhookTickRoute
 }
@@ -261,6 +268,7 @@ export interface FileRoutesByTo {
   '/v1/analyze': typeof V1AnalyzeRoute
   '/v1/verify': typeof V1VerifyRoute
   '/verify/$id': typeof VerifyIdRoute
+  '/admin': typeof AdminIndexRoute
   '/api/public/health-tick': typeof ApiPublicHealthTickRoute
   '/api/public/webhook-tick': typeof ApiPublicWebhookTickRoute
 }
@@ -295,6 +303,7 @@ export interface FileRoutesById {
   '/v1/analyze': typeof V1AnalyzeRoute
   '/v1/verify': typeof V1VerifyRoute
   '/verify/$id': typeof VerifyIdRoute
+  '/admin/': typeof AdminIndexRoute
   '/api/public/health-tick': typeof ApiPublicHealthTickRoute
   '/api/public/webhook-tick': typeof ApiPublicWebhookTickRoute
 }
@@ -330,6 +339,7 @@ export interface FileRouteTypes {
     | '/v1/analyze'
     | '/v1/verify'
     | '/verify/$id'
+    | '/admin/'
     | '/api/public/health-tick'
     | '/api/public/webhook-tick'
   fileRoutesByTo: FileRoutesByTo
@@ -363,6 +373,7 @@ export interface FileRouteTypes {
     | '/v1/analyze'
     | '/v1/verify'
     | '/verify/$id'
+    | '/admin'
     | '/api/public/health-tick'
     | '/api/public/webhook-tick'
   id:
@@ -396,6 +407,7 @@ export interface FileRouteTypes {
     | '/v1/analyze'
     | '/v1/verify'
     | '/verify/$id'
+    | '/admin/'
     | '/api/public/health-tick'
     | '/api/public/webhook-tick'
   fileRoutesById: FileRoutesById
@@ -430,6 +442,7 @@ export interface RootRouteChildren {
   V1AnalyzeRoute: typeof V1AnalyzeRoute
   V1VerifyRoute: typeof V1VerifyRoute
   VerifyIdRoute: typeof VerifyIdRoute
+  AdminIndexRoute: typeof AdminIndexRoute
   ApiPublicHealthTickRoute: typeof ApiPublicHealthTickRoute
   ApiPublicWebhookTickRoute: typeof ApiPublicWebhookTickRoute
 }
@@ -583,6 +596,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DotwellKnownVerifaiKeysDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/leads': {
       id: '/admin/leads'
       path: '/admin/leads'
@@ -686,6 +706,7 @@ const rootRouteChildren: RootRouteChildren = {
   V1AnalyzeRoute: V1AnalyzeRoute,
   V1VerifyRoute: V1VerifyRoute,
   VerifyIdRoute: VerifyIdRoute,
+  AdminIndexRoute: AdminIndexRoute,
   ApiPublicHealthTickRoute: ApiPublicHealthTickRoute,
   ApiPublicWebhookTickRoute: ApiPublicWebhookTickRoute,
 }
