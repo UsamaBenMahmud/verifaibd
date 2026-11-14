@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { useLang, t } from "@/lib/i18n";
 import { recordConsent, deleteReceipt, getReceipt } from "@/lib/trust.functions";
-import { ACCEPT, AnalyzeError, analyzeVideo, validateVideo, type AnalyzeResponse } from "@/lib/analyzeClient";
+import { ACCEPT, AnalyzeError, analyzeVideo, validateVideo, imageToClip, IMAGE_TYPES, IMAGE_MAX_BYTES, type AnalyzeResponse } from "@/lib/analyzeClient";
 import { RecentAnalyses, saveRecent } from "./RecentAnalyses";
 import { ReportView, type ReceiptRow } from "@/components/report/ReportView";
 
@@ -58,6 +58,11 @@ export function Analyzer({ showTitle = true }: { showTitle?: boolean }) {
 
   const pick = async (f: File) => {
     setErr(null);
+    if (IMAGE_TYPES.includes(f.type)) {
+      if (f.size > IMAGE_MAX_BYTES) { setErr({ msg: L("Image too large. The limit is 10 MB.", "ছবিটি খুব বড়। সীমা ১০ MB।"), retry: false }); return; }
+      try { setErr({ msg: L("Preparing image for the model…", "মডেলের জন্য ছবি প্রস্তুত হচ্ছে…"), retry: false }); f = await imageToClip(f); setErr(null); }
+      catch { setErr({ msg: L("This browser could not prepare the image. Try Chrome or Edge.", "এই ব্রাউজারে ছবি প্রস্তুত করা যায়নি। Chrome বা Edge ব্যবহার করুন।"), retry: false }); return; }
+    }
     const v = await validateVideo(f);
     if (v) { setErr({ msg: L(v.en, v.bn), retry: false }); setFile(null); return; }
     setFile(f);
@@ -150,13 +155,13 @@ export function Analyzer({ showTitle = true }: { showTitle?: boolean }) {
             className={`surface rounded-2xl border-2 border-dashed p-8 sm:p-12 text-center transition ${drag ? "border-primary bg-accent" : "border-border"}`}
           >
             <Upload className="mx-auto h-10 w-10 text-highlight" aria-hidden />
-            <p className="mt-4 font-display text-xl">{L("Drag and drop a video", "একটি ভিডিও টেনে আনুন")}</p>
-            <p className="mt-1 text-sm text-muted-foreground">MP4 · MOV · WebM · {L("max 25 MB, 30 s", "সর্বোচ্চ ২৫ MB, ৩০ সেকেন্ড")}</p>
+            <p className="mt-4 font-display text-xl">{L("Drag and drop a video or image", "ভিডিও বা ছবি টেনে আনুন")}</p>
+            <p className="mt-1 text-sm text-muted-foreground">MP4 · MOV · WebM · {L("max 25 MB, 30 s", "সর্বোচ্চ ২৫ MB, ৩০ সেকেন্ড")} · JPG · PNG · WebP {L("up to 10 MB", "১০ MB পর্যন্ত")}</p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               <button onClick={() => input.current?.click()} className="btn-primary">{L("Choose file", "ফাইল বাছুন")}</button>
               <button onClick={useSample} className="btn-secondary"><Film className="h-4 w-4" />{L("Use a sample clip", "নমুনা ক্লিপ ব্যবহার করুন")}</button>
             </div>
-            <input ref={input} type="file" accept={ACCEPT} className="sr-only" aria-label="Choose a video file" tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; if (f) pick(f); e.target.value = ""; }} />
+            <input ref={input} type="file" accept={ACCEPT} className="sr-only" aria-label="Choose a video or image file" tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; if (f) pick(f); e.target.value = ""; }} />
             {preview && (
               <div className="mt-6 mx-auto max-w-xs overflow-hidden rounded-xl border border-border">
                 <video src={preview.url} muted playsInline controls className="w-full max-h-40 bg-muted" />
