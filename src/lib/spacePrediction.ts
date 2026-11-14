@@ -9,7 +9,7 @@ export function parseSpacePrediction(outputs: unknown[]): { fake: number; real: 
   const raw = details && typeof details === "object" ? details : outputs[0];
   const report = normalizeSpaceOutput(raw, "aahsann/verifai-deepfake-detector");
   if (!report) throw new Error("HF_UNAVAILABLE:The model returned no valid probability.");
-  return { fake: report.score, real: 1 - report.score, raw };
+  return { fake: report.score, real: Number((1 - report.score).toFixed(4)), raw };
 }
 
 export function spaceRequestData(file: Record<string, unknown>) {
