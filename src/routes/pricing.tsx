@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader, Section, Planned } from "@/components/ui-kit";
 import { PilotForm } from "@/components/PilotForm";
+import { ImpactForm } from "@/components/ImpactForm";
+import { Link } from "@tanstack/react-router";
 import { useLang, t } from "@/lib/i18n";
 import { pageHead } from "@/lib/seo";
 import { WEB_LIMIT_PER_HOUR, LIVE_LIMIT_PER_HOUR, SANDBOX_LIMIT_PER_HOUR, MAX_MB } from "@/lib/apiLimits";
@@ -49,6 +51,14 @@ function Pricing() {
           </table>
         </div>
         <p className="mt-4 text-sm text-muted-foreground">{L("Enterprise:", "এন্টারপ্রাইজ:")} <a className="underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
+      </Section>
+      <Section title={L("Credits", "ক্রেডিট")}>
+        <p className="text-sm text-muted-foreground max-w-2xl">{L("Live API keys use 1 credit per analysis up to 30 seconds. If an analysis fails, the credit is refunded automatically. Verified accounts can claim free monthly credits on their account page. Paid plans and credit packs are not available yet.", "লাইভ API কী ৩০ সেকেন্ড পর্যন্ত প্রতি বিশ্লেষণে ১ ক্রেডিট ব্যবহার করে। বিশ্লেষণ ব্যর্থ হলে ক্রেডিট স্বয়ংক্রিয়ভাবে ফেরত হয়। যাচাইকৃত অ্যাকাউন্ট অ্যাকাউন্ট পাতায় মাসিক বিনামূল্যে ক্রেডিট নিতে পারে। পেইড প্ল্যান ও ক্রেডিট প্যাক এখনো চালু হয়নি।")}</p>
+        <Link to="/account" className="mt-3 inline-block text-sm underline">{L("Go to your account", "আপনার অ্যাকাউন্টে যান")}</Link>
+      </Section>
+      <Section id="impact" title={L("Impact credits", "ইমপ্যাক্ট ক্রেডিট")}>
+        <p className="text-sm text-muted-foreground mb-4 max-w-2xl">{L("NGOs, newsrooms, fact-checkers and universities can apply for free credits. We review each application and add approved credits to your account.", "এনজিও, নিউজরুম, ফ্যাক্ট-চেকার ও বিশ্ববিদ্যালয় বিনামূল্যে ক্রেডিটের আবেদন করতে পারে। প্রতিটি আবেদন পর্যালোচনা করে অনুমোদিত ক্রেডিট অ্যাকাউন্টে যোগ করা হয়।")}</p>
+        <ImpactForm />
       </Section>
       <Section id="pilot" title={L("Request a pilot", "পাইলটের অনুরোধ")}><PilotForm /></Section>
     </div>

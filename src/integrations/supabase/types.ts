@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      abuse_flags: {
+        Row: {
+          created_at: string
+          detail: string | null
+          id: string
+          kind: string
+          subject_hash: string | null
+        }
+        Insert: {
+          created_at?: string
+          detail?: string | null
+          id?: string
+          kind: string
+          subject_hash?: string | null
+        }
+        Update: {
+          created_at?: string
+          detail?: string | null
+          id?: string
+          kind?: string
+          subject_hash?: string | null
+        }
+        Relationships: []
+      }
       analyses: {
         Row: {
           admin_notes: string | null
@@ -209,6 +233,57 @@ export type Database = {
         }
         Relationships: []
       }
+      app_settings: {
+        Row: {
+          key: string
+          status: string
+          updated_at: string
+          value: Json
+        }
+        Insert: {
+          key: string
+          status?: string
+          updated_at?: string
+          value: Json
+        }
+        Update: {
+          key?: string
+          status?: string
+          updated_at?: string
+          value?: Json
+        }
+        Relationships: []
+      }
+      changelog_entries: {
+        Row: {
+          body_bn: string
+          body_en: string
+          category: string
+          created_at: string
+          id: string
+          title_bn: string
+          title_en: string
+        }
+        Insert: {
+          body_bn?: string
+          body_en?: string
+          category: string
+          created_at?: string
+          id?: string
+          title_bn: string
+          title_en: string
+        }
+        Update: {
+          body_bn?: string
+          body_en?: string
+          category?: string
+          created_at?: string
+          id?: string
+          title_bn?: string
+          title_en?: string
+        }
+        Relationships: []
+      }
       community_posts: {
         Row: {
           body: string
@@ -260,6 +335,39 @@ export type Database = {
           language?: string
           purpose?: string
           retention_text?: string
+        }
+        Relationships: []
+      }
+      credit_ledger: {
+        Row: {
+          created_at: string
+          delta: number
+          id: string
+          idempotency_key: string
+          note: string | null
+          reason: string
+          ref_id: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          delta: number
+          id?: string
+          idempotency_key: string
+          note?: string | null
+          reason: string
+          ref_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          delta?: number
+          id?: string
+          idempotency_key?: string
+          note?: string | null
+          reason?: string
+          ref_id?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -371,6 +479,45 @@ export type Database = {
           latency_ms?: number | null
           ok?: boolean
           status?: string
+        }
+        Relationships: []
+      }
+      impact_applications: {
+        Row: {
+          created_at: string
+          credits_granted: number | null
+          email: string
+          expected_volume: number
+          id: string
+          org_type: string
+          organization: string
+          status: string
+          use_case: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          credits_granted?: number | null
+          email: string
+          expected_volume: number
+          id?: string
+          org_type: string
+          organization: string
+          status?: string
+          use_case: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          credits_granted?: number | null
+          email?: string
+          expected_volume?: number
+          id?: string
+          org_type?: string
+          organization?: string
+          status?: string
+          use_case?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -491,6 +638,30 @@ export type Database = {
           organization?: string | null
           role?: string
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      referrals: {
+        Row: {
+          created_at: string
+          id: string
+          referred_id: string
+          referrer_id: string
+          rewarded_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          referred_id: string
+          referrer_id: string
+          rewarded_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          referred_id?: string
+          referrer_id?: string
+          rewarded_at?: string | null
         }
         Relationships: []
       }
@@ -626,6 +797,7 @@ export type Database = {
       verification_receipts: {
         Row: {
           analyzed_at: string | null
+          api_key_id: string | null
           consent_at: string | null
           consent_id: string | null
           created_at: string
@@ -641,10 +813,12 @@ export type Database = {
           signed_at: string | null
           signed_payload: string
           source: string
+          user_id: string | null
           verdict: string
         }
         Insert: {
           analyzed_at?: string | null
+          api_key_id?: string | null
           consent_at?: string | null
           consent_id?: string | null
           created_at?: string
@@ -660,10 +834,12 @@ export type Database = {
           signed_at?: string | null
           signed_payload: string
           source?: string
+          user_id?: string | null
           verdict: string
         }
         Update: {
           analyzed_at?: string | null
+          api_key_id?: string | null
           consent_at?: string | null
           consent_id?: string | null
           created_at?: string
@@ -679,7 +855,82 @@ export type Database = {
           signed_at?: string | null
           signed_payload?: string
           source?: string
+          user_id?: string | null
           verdict?: string
+        }
+        Relationships: []
+      }
+      webhook_deliveries: {
+        Row: {
+          attempts: number
+          created_at: string
+          event: string
+          id: string
+          last_status_code: number | null
+          next_attempt_at: string
+          payload: string
+          status: string
+          webhook_id: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          event: string
+          id?: string
+          last_status_code?: number | null
+          next_attempt_at?: string
+          payload: string
+          status?: string
+          webhook_id: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          event?: string
+          id?: string
+          last_status_code?: number | null
+          next_attempt_at?: string
+          payload?: string
+          status?: string
+          webhook_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "webhook_deliveries_webhook_id_fkey"
+            columns: ["webhook_id"]
+            isOneToOne: false
+            referencedRelation: "webhooks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      webhooks: {
+        Row: {
+          active: boolean
+          created_at: string
+          events: string[]
+          id: string
+          secret: string
+          url: string
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          events: string[]
+          id?: string
+          secret: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          events?: string[]
+          id?: string
+          secret?: string
+          url?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -713,12 +964,32 @@ export type Database = {
       }
     }
     Functions: {
+      consume_credits: {
+        Args: { _key: string; _ref: string }
+        Returns: undefined
+      }
+      credit_balance: { Args: { _user: string }; Returns: number }
       docs_publicly_available: { Args: never; Returns: boolean }
+      grant_credits: {
+        Args: {
+          _amount: number
+          _key: string
+          _note: string
+          _reason: string
+          _user: string
+        }
+        Returns: undefined
+      }
       increment_community_support: {
         Args: { post_id: string }
         Returns: number
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      refund_credits: { Args: { _key: string }; Returns: undefined }
+      reserve_credits: {
+        Args: { _amount: number; _key: string; _user: string }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never

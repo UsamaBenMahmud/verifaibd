@@ -6,6 +6,7 @@ export const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, x-api-key",
+  "Access-Control-Expose-Headers": "X-Credits-Remaining, X-Credits-Cost",
 };
 const json = (b: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(b, null, 2), { status, headers: { "Content-Type": "application/json", ...CORS, ...extra } });
@@ -21,6 +22,7 @@ export async function analyzeApiHandler({ request }: { request: Request }) {
 
   const isSandbox = apiKey.startsWith("vfai_test_");
   let keyId: string | null = null;
+  let ownerId: string | null = null;
   let sandboxId: string | null = null;
   if (isSandbox) {
     const { data: s } = await supabaseAdmin.from("sandbox_keys").select("id,expires_at").eq("key_hash", hash).maybeSingle();
@@ -28,9 +30,10 @@ export async function analyzeApiHandler({ request }: { request: Request }) {
     if (isSandboxKeyExpired(s.expires_at)) return json({ error: "Sandbox key expired. Create a new one on the Developers page." }, 401);
     sandboxId = s.id;
   } else {
-    const { data: k } = await supabaseAdmin.from("api_keys").select("id,revoked_at").eq("key_hash", hash).maybeSingle();
+    const { data: k } = await supabaseAdmin.from("api_keys").select("id,revoked_at,user_id").eq("key_hash", hash).maybeSingle();
     if (!k || k.revoked_at) return json({ error: "Invalid or revoked API key" }, 401);
     keyId = k.id;
+    ownerId = k.user_id;
   }
 
   const since = new Date(Date.now() - 3600_000).toISOString();
@@ -53,8 +56,26 @@ export async function analyzeApiHandler({ request }: { request: Request }) {
 
   await supabaseAdmin.from("api_usage").insert({ key_id: keyId, is_sandbox: isSandbox, sandbox_key_id: sandboxId });
 
+  const run = (ref?: { userId: string }) => runVerification({ file: file as File, source: isSandbox ? "sandbox" : "api", withExplanation: false, userId: ref?.userId ?? null, apiKeyId: keyId });
   try {
-    const out = await runVerification({ file, source: isSandbox ? "sandbox" : "api", withExplanation: false });
+    let out: Awaited<ReturnType<typeof runVerification>>;
+    const extra: Record<string, string> = {};
+    if (ownerId) {
+      // Live keys draw from the owner's balance: reserve → analyze → consume, refund on failure.
+      const { withCredits, analysisCost } = await import("@/lib/credits");
+      const { rpcCaller, getRules, afterAnalysis } = await import("@/lib/credits.server");
+      const cost = analysisCost(await getRules());
+      const r = await withCredits(await rpcCaller(), { userId: ownerId, amount: cost, key: `api:${crypto.randomUUID()}` }, async () => {
+        const o = await run({ userId: ownerId! });
+        return { value: o, ref: o.receipt_id };
+      });
+      out = r.value;
+      extra["X-Credits-Remaining"] = String(r.remaining);
+      extra["X-Credits-Cost"] = String(cost);
+      afterAnalysis(ownerId, out.receipt_id, out.verdict, out.score, r.remaining).catch(() => console.error("[credits] post-analysis hook failed"));
+    } else {
+      out = await run();
+    }
     const origin = new URL(request.url).origin;
     return json({
       verdict: out.verdict,
@@ -63,11 +84,12 @@ export async function analyzeApiHandler({ request }: { request: Request }) {
       receipt_id: out.receipt_id,
       receipt_url: `${origin}/report/${out.receipt_id}`,
       report: out.analysis.report,
-    });
+    }, 200, extra);
   } catch (err) {
     const m = err instanceof Error ? err.message : String(err);
+    if (m === "INSUFFICIENT_CREDITS") return json({ error: "Out of credits. Add credits on your account page to keep using the API." }, 402, { "X-Credits-Remaining": "0" });
     console.error("[v1/analyze]", m.slice(0, 200));
-    if (m.startsWith("HF_")) return json({ error: "Model temporarily unavailable, retry in ~60s" }, 503);
-    return json({ error: "Verification failed" }, 502);
+    if (m.startsWith("HF_")) return json({ error: "Model temporarily unavailable, retry in ~60s. No credits were charged." }, 503);
+    return json({ error: "Verification failed. No credits were charged." }, 502);
   }
 }

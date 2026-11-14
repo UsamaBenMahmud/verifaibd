@@ -9,7 +9,7 @@ import { StatusChip } from "@/components/nav/StatusChip";
 import { CommandPalette } from "@/components/nav/CommandPalette";
 import { KeyboardShortcuts } from "@/components/nav/KeyboardShortcuts";
 
-type To = "/extension" | "/analyze" | "/use-cases" | "/pricing" | "/developers" | "/model" | "/architecture" | "/roadmap" | "/status" | "/about" | "/trust";
+type To = "/extension" | "/analyze" | "/use-cases" | "/pricing" | "/developers" | "/model" | "/architecture" | "/roadmap" | "/status" | "/about" | "/trust" | "/changelog" | "/account";
 const main: { to: To; en: string; bn: string }[] = [
   { to: "/analyze", en: "Analyze", bn: "বিশ্লেষণ" },
   { to: "/use-cases", en: "Use cases", bn: "ব্যবহারের ক্ষেত্র" },
@@ -21,6 +21,8 @@ const more: typeof main = [
   { to: "/architecture", en: "Architecture", bn: "আর্কিটেকচার" },
   { to: "/roadmap", en: "Roadmap", bn: "রোডম্যাপ" },
   { to: "/status", en: "Status", bn: "স্ট্যাটাস" },
+  { to: "/changelog", en: "Changelog", bn: "পরিবর্তন" },
+  { to: "/account", en: "Account", bn: "অ্যাকাউন্ট" },
   { to: "/about", en: "About", bn: "আমাদের কথা" },
   { to: "/trust", en: "Trust", bn: "ট্রাস্ট" },
   { to: "/extension", en: "Extension (Beta)", bn: "এক্সটেনশন (বেটা)" },
