@@ -44,9 +44,8 @@
       else if (!/^video\/(mp4|webm|quicktime)/.test(mime)) throw new Error("Only images or MP4/WebM/MOV videos work.");
       say("Checking with VerifAI…");
       const j = await send({ type: "analyze", b64: await b64(blob), mime: mime.split(";")[0], name: mime.includes("mp4") ? "clip.mp4" : "clip.webm" });
-      const v = j.report?.verdict || j.verdict;
-      const label = { fake: "Likely Fake", real: "Likely Real", uncertain: "Uncertain" }[v] || String(v);
-      const pf = j.report?.fake_probability ?? j.fake_probability;
+      const label = String(j.verdict || "").replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+      const pf = typeof j.score === "number" ? (j.score > 1 ? j.score / 100 : j.score) : null;
       out.textContent = "";
       const p = document.createElement("p"); p.style.margin = "0 0 6px"; p.textContent = `${label}${typeof pf === "number" ? ` · ${(pf * 100).toFixed(1)}% fake` : ""} — estimate, not proof.`;
       const a = document.createElement("a"); a.href = j.receipt_url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Open full report"; a.style.color = "#b8a8ff";
