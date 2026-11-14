@@ -5,7 +5,7 @@
 - Receipt, consent and API-usage tables are service-role only; reads go through server functions in `src/lib/trust.functions.ts`. Why: they hold delete-token hashes and usage data that must not be publicly queryable.
 - Space output is mapped by `normalizeSpaceOutput` in `src/lib/report.ts`; report blocks render only fields it returns. Why: the report must never show data the model did not produce.
 - API and web rate-limit/upload-limit numbers, the shared upload error message and the receipt verdict bands live in `src/lib/apiLimits.ts` and are covered by `src/lib/__tests__/trust.test.ts`. Why: one source of truth for docs and enforcement.
-- Sign-in exists only for the `/developers` console; the public Analyze page stays login-free.
+- Public Analyze stays login-free; signed-in web checks use the same reserve/consume/refund ledger as live API checks. Why: purchased credits must apply to either analysis entry point without exposing private balances.
 - Brand colors are tokens in `src/styles.css`; the legacy `cyan` utility name maps to the primary accent, and `real`/`fake`/`uncertain` are reserved for verdicts. Why: one palette swap point.
 - Unbuilt features are labeled "Planned"; never present invented metrics or capabilities.
 - `/v1/analyze` and `/v1/verify` share `src/lib/apiHandler.server.ts`; sandbox keys (`vfai_test_…`) are issued per visitor by `/api/sandbox-key`, stored hashed in `sandbox_keys` and expire. Why: no shared public key that anyone can exhaust.
@@ -22,3 +22,4 @@
 - Payments use Lovable built-in payments (Paddle); `/api/public/payments/webhook` verifies the signature and adds credits only via `grant_credits`/`org_purchase` with a `paddle:<env>:<txn>` idempotency key; price→credit mapping lives in `src/lib/billing.ts` (tested in `billing.test.ts`). Why: purchases can never double-grant.
 - Team accounts use `org_teams`/`org_members`/`org_ledger` (service-role only, via `src/lib/teams.functions.ts`); team pool moves only through `org_fund`/`org_grant`/`org_purchase`. Why: the older `team_members` table is the public About-page team list.
 - The Space accepts video only; images are converted to a short clip in the browser (`imageToClip`) before upload, so the server path stays video-only.
+- Current Gradio predict requests include video and face-crop boolean; both label and details outputs pass through spacePrediction. Why: omitted inputs break inference and dropping the second output loses real report fields.

@@ -91,7 +91,7 @@ export function normalizeSpaceOutput(raw: unknown, modelVersion: string): Report
     if (typeof o.prediction === "string") out.space_verdict_text = o.prediction.toUpperCase();
     if (typeof o.audio_used === "boolean") out.audio_used = o.audio_used;
     if (typeof o.note === "string" && o.note.trim()) out.space_note = o.note.trim().slice(0, 500);
-    const fa = num(o.frames_analyzed); if (fa !== undefined) out.frames_analyzed = fa;
+    const fa = num(o.frames_analyzed ?? o.frames_sampled); if (fa !== undefined) out.frames_analyzed = fa;
     const d = num(o.duration_s); if (d !== undefined) out.duration_s = d;
     const f = num(o.fps); if (f !== undefined) out.fps = f;
     if (typeof o.resolution === "string") out.resolution = o.resolution;

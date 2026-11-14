@@ -56,8 +56,8 @@ function Extension() {
           <div className="surface rounded-2xl p-6">
             <h2 className="font-display text-xl font-semibold">{L("Privacy", "গোপনীয়তা")}</h2>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground list-disc pl-5">
-              <li>{L("Opt-in per site: it does nothing until you tick \"Allow\" for that site and click Check.", "প্রতি সাইটে অনুমতি: সেই সাইটে \"Allow\" টিক দিয়ে Check না চাপা পর্যন্ত কিছু করে না।")}</li>
-              <li>{L("Only a few frames are sent: at most a 5-second clip of one video, never the full video or the page.", "শুধু কয়েকটি ফ্রেম পাঠানো হয়: একটি ভিডিওর সর্বোচ্চ ৫ সেকেন্ড, কখনো পুরো ভিডিও বা পেজ নয়।")}</li>
+              <li>{L("Opt-in per site: checks run only when you click Check or drop media into the enabled drop zone.", "প্রতি সাইটে অনুমতি: Check চাপলে বা চালু ড্রপ জোনে মিডিয়া ফেললেই শুধু যাচাই হয়।")}</li>
+              <li>{L("The Check button captures up to 5 seconds. Drag-and-drop sends the selected file (up to 25 MB), not the page. Images become 3-second still-frame clips; image accuracy is not validated.", "Check বোতাম সর্বোচ্চ ৫ সেকেন্ড ধারণ করে। টেনে আনলে নির্বাচিত ফাইল (২৫ MB পর্যন্ত) পাঠানো হয়, পেজ নয়। ছবি ৩ সেকেন্ডের স্থির-ফ্রেম ক্লিপ হয়; ছবির নির্ভুলতা যাচাই করা হয়নি।")}</li>
               <li>{L("The clip is deleted after analysis, like on the website. No browsing history is read.", "ওয়েবসাইটের মতোই বিশ্লেষণের পর ক্লিপ মুছে ফেলা হয়। ব্রাউজিং ইতিহাস পড়া হয় না।")}</li>
             </ul>
           </div>

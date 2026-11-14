@@ -1,11 +1,18 @@
 # Roadmap — credits, payments, admin
+- [x] Current request: repair and verify Hugging Face prediction with real video (REAL, fake 0.2938, 16 frames)
+- [x] Current request: separate image analysis page and homepage entry (real model output, experimental still-clip conversion)
+- [x] Current request: installed extension worker and opt-in drop zone verified in Chromium
+- [ ] Current request: extension real model delivery awaits publishing corrected model client; current published API still has old request
+- [x] Current request: signed-in Analyze credit metering and private balance on /status; API verified 10 → 9 with Likely Real
+- [ ] Current request: legal seller name and complete payment policies (await exact legal name)
+- [ ] Current request: live purchase of 100 credits and paid API verification (await Paddle approval and payment)
 - [x] Credit ledger, reserve/consume/refund, free monthly grant (verified email, disposable block)
 - [x] API metering with X-Credits headers + 402; automatic refund on failure (tested)
 - [x] /account: balance, history, usage chart, verdict mix, CSV, per-key usage, referral link
 - [x] Referrals with cap; webhooks (HMAC, retries, delivery log on /developers)
 - [x] /admin console: settings DRAFT/APPROVED, grant/revoke/refund, user search, usage, cost, abuse flags, rate-limit events, impact approvals, pilot CSV
 - [x] Impact credits form + section on /pricing; public /changelog
-- [ ] Analyze page credit counter / signed-in web metering (public page stays login-free)
-- [ ] Workspaces (shared credit pool)
-- [ ] Phase 2: built-in test payments, plans/packs, /account/billing, refund policy — needs eligibility check + your go-ahead
+- [x] Analyze signed-in web metering and /status private credit counter (public page stays login-free); web E2E hit hourly limit
+- [x] Workspaces (shared credit pool; existing team implementation)
+- [x] Phase 2: built-in test payments, plans/packs, Account billing; test checkout opens; no payment completed
 - [ ] Revenue and gross margin in admin (need payments)

@@ -4,11 +4,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader, Section } from "@/components/ui-kit";
 import { listLeads, setReviewStatus } from "@/lib/pilot.functions";
+import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/admin/leads")({
   staticData: { sitemap: false },
   ssr: false,
-  head: () => ({ meta: [{ title: "Leads (admin) | VerifAI" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [...pageHead("Pilot leads | VerifAI Admin", "Private pilot lead and human review management for VerifAI administrators.", "/admin/leads").meta, { name: "robots", content: "noindex" }] }),
   component: Leads,
 });
 

@@ -1,3 +1,4 @@
+import { parseSpacePrediction, spaceRequestData } from "./spacePrediction";
 // Server-only HF Space client + bilingual explanation, shared by /api/analyze-image and /v1/verify.
 export const HF_MODEL = "aahsann/verifai-deepfake-detector";
 export const HF_SPACE_BASE = "https://aahsann-verifai-deepfake-detector.hf.space";
@@ -55,7 +56,7 @@ export async function classifyViaSpace(
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json", ...auth },
     // The Space input is a Gradio Video component: { video: FileData, subtitles: null }.
-    body: JSON.stringify({ data: [{ video: fileDescriptor, subtitles: null }] }),
+    body: JSON.stringify({ data: spaceRequestData(fileDescriptor) }),
   });
 
   if (callRes.status === 503 || callRes.status === 504) throw new Error("HF_LOADING:Space is waking up");
@@ -96,7 +97,7 @@ export async function classifyViaSpace(
   if (errored) throw new Error(`HF_UNAVAILABLE:HF Space error: ${errored.slice(0, 200)}`);
   if (result == null) throw new Error("HF_UNAVAILABLE:HF Space returned no result");
 
-  return parseGradioPrediction({ data: Array.isArray(result) ? result : [result] });
+  return parseSpacePrediction(Array.isArray(result) ? result : [result]);
 }
 
 
@@ -124,53 +125,6 @@ async function fetchWithRetry(url: string, init: RequestInit, attempts = 3): Pro
     }
   }
   throw new Error(`HF_UNAVAILABLE:${lastErr instanceof Error ? lastErr.message : String(lastErr)}`);
-}
-
-// Parse Gradio response shapes into {fake, real}.
-function parseGradioPrediction(payload: unknown): { fake: number; real: number; raw: unknown } {
-  const item = (payload as any)?.data?.[0];
-  let fake = 0;
-  let real = 0;
-
-  if (item && typeof item === "object" && Array.isArray(item.confidences)) {
-    // Label component: { label, confidences:[{label,confidence}] }
-    for (const c of item.confidences as Array<{ label?: string; confidence?: number }>) {
-      const lab = String(c?.label ?? "").toUpperCase();
-      const score = Number(c?.confidence ?? 0);
-      if (!Number.isFinite(score)) continue;
-      if (lab.includes("FAKE")) fake = Math.max(fake, score);
-      else if (lab.includes("REAL")) real = Math.max(real, score);
-    }
-    if (fake === 0 && real === 0 && typeof item.label === "string") {
-      if (item.label.toUpperCase().includes("FAKE")) fake = 1;
-      else real = 1;
-    }
-  } else if (typeof item === "string") {
-    // Space returns multi-line text, e.g.:
-    //   "Result: REAL\nFake Probability: 0.2535\nFrames: 50\n"
-    const upper = item.toUpperCase();
-    const fakeProbMatch = item.match(/fake\s*prob(?:ability)?\s*[:=]\s*([0-9]*\.?[0-9]+)/i);
-    const realProbMatch = item.match(/real\s*prob(?:ability)?\s*[:=]\s*([0-9]*\.?[0-9]+)/i);
-    const pctMatch = item.match(/([0-9]+\.?[0-9]*)\s*%/);
-    if (fakeProbMatch) fake = parseFloat(fakeProbMatch[1]);
-    if (realProbMatch) real = parseFloat(realProbMatch[1]);
-    if (!fakeProbMatch && !realProbMatch) {
-      const score = pctMatch ? parseFloat(pctMatch[1]) / 100 : 0.85;
-      if (/RESULT\s*:\s*FAKE|\bFAKE\b/.test(upper)) { fake = score; real = 1 - score; }
-      else { real = score; fake = 1 - score; }
-    }
-  } else if (item && typeof item === "object") {
-    const f = (item as any).fake ?? (item as any).FAKE ?? (item as any).fake_score ?? (item as any).fake_probability;
-    const r = (item as any).real ?? (item as any).REAL ?? (item as any).real_score ?? (item as any).real_probability;
-    if (typeof f === "number") fake = f;
-    if (typeof r === "number") real = r;
-  }
-
-  if (fake > 0 && real === 0) real = 1 - fake;
-  if (real > 0 && fake === 0) fake = 1 - real;
-  fake = Math.max(0, Math.min(1, fake));
-  real = Math.max(0, Math.min(1, real));
-  return { fake, real, raw: item ?? payload };
 }
 
 // ----- Lovable AI Gateway (Gemini) for bilingual explanation + risk factors -----

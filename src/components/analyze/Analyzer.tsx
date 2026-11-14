@@ -21,7 +21,7 @@ const STEPS = [
 
 type Stage = "idle" | "running" | "done" | "error";
 
-export function Analyzer({ showTitle = true }: { showTitle?: boolean }) {
+export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boolean; mode?: "all" | "image" }) {
   const { lang } = useLang();
   const L = (en: string, bn: string) => t(en, bn, lang);
   const consent = useServerFn(recordConsent);
@@ -58,6 +58,7 @@ export function Analyzer({ showTitle = true }: { showTitle?: boolean }) {
 
   const pick = async (f: File) => {
     setErr(null);
+    if (mode === "image" && !IMAGE_TYPES.includes(f.type)) { setErr({ msg: L("Choose a JPG, PNG or WebP image.", "JPG, PNG বা WebP ছবি বাছুন।"), retry: false }); return; }
     if (IMAGE_TYPES.includes(f.type)) {
       if (f.size > IMAGE_MAX_BYTES) { setErr({ msg: L("Image too large. The limit is 10 MB.", "ছবিটি খুব বড়। সীমা ১০ MB।"), retry: false }); return; }
       try { setErr({ msg: L("Preparing image for the model…", "মডেলের জন্য ছবি প্রস্তুত হচ্ছে…"), retry: false }); f = await imageToClip(f); setErr(null); }
@@ -112,6 +113,7 @@ export function Analyzer({ showTitle = true }: { showTitle?: boolean }) {
         waking: ["The model is still waking up. Please wait about a minute and retry.", "মডেল এখনও চালু হচ্ছে। প্রায় এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।", true],
         timeout: ["The model took too long to respond. Please retry.", "মডেল সাড়া দিতে বেশি সময় নিয়েছে। আবার চেষ্টা করুন।", true],
         rate: ["You reached the limit of 5 analyses per hour. Please try later.", "ঘণ্টায় ৫টি বিশ্লেষণের সীমা পূর্ণ হয়েছে। পরে চেষ্টা করুন।", false],
+        credits: ["Out of credits. Buy credits or claim your monthly grant on Account.", "ক্রেডিট শেষ। অ্যাকাউন্টে ক্রেডিট কিনুন বা মাসিক অনুদান নিন।", false],
         network: ["Connection problem. Check your internet and retry.", "সংযোগ সমস্যা। ইন্টারনেট দেখে আবার চেষ্টা করুন।", true],
         invalid: [e instanceof Error ? e.message : "Invalid file.", "ফাইলটি গ্রহণযোগ্য নয়।", false],
         server: ["Analysis failed on the server. Please retry.", "সার্ভারে বিশ্লেষণ ব্যর্থ হয়েছে। আবার চেষ্টা করুন।", true],
@@ -142,7 +144,7 @@ export function Analyzer({ showTitle = true }: { showTitle?: boolean }) {
   return (
     <div id="analyzer" className="scroll-mt-24">
       {showTitle && <>
-      <h1 className="font-display text-3xl sm:text-4xl font-bold">{L("Analyze a video", "ভিডিও বিশ্লেষণ")}</h1>
+      <h1 className="font-display text-3xl sm:text-4xl font-bold">{mode === "image" ? L("Analyze an image", "ছবি বিশ্লেষণ") : L("Analyze a video", "ভিডিও বিশ্লেষণ")}</h1>
       <p className="mt-2 text-muted-foreground max-w-2xl">{L("Runs our model on Hugging Face. You get an automated estimate, not proof.", "Hugging Face-এ আমাদের মডেল চালায়। আপনি একটি স্বয়ংক্রিয় অনুমান পাবেন, প্রমাণ নয়।")}</p>
       </>}
 
@@ -155,13 +157,13 @@ export function Analyzer({ showTitle = true }: { showTitle?: boolean }) {
             className={`surface rounded-2xl border-2 border-dashed p-8 sm:p-12 text-center transition ${drag ? "border-primary bg-accent" : "border-border"}`}
           >
             <Upload className="mx-auto h-10 w-10 text-highlight" aria-hidden />
-            <p className="mt-4 font-display text-xl">{L("Drag and drop a video or image", "ভিডিও বা ছবি টেনে আনুন")}</p>
+            <p className="mt-4 font-display text-xl">{mode === "image" ? L("Drag and drop an image", "ছবি টেনে আনুন") : L("Drag and drop a video or image", "ভিডিও বা ছবি টেনে আনুন")}</p>
             <p className="mt-1 text-sm text-muted-foreground">MP4 · MOV · WebM · {L("max 25 MB, 30 s", "সর্বোচ্চ ২৫ MB, ৩০ সেকেন্ড")} · JPG · PNG · WebP {L("up to 10 MB", "১০ MB পর্যন্ত")}</p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               <button onClick={() => input.current?.click()} className="btn-primary">{L("Choose file", "ফাইল বাছুন")}</button>
-              <button onClick={useSample} className="btn-secondary"><Film className="h-4 w-4" />{L("Use a sample clip", "নমুনা ক্লিপ ব্যবহার করুন")}</button>
+              {mode !== "image" && <button onClick={useSample} className="btn-secondary"><Film className="h-4 w-4" />{L("Use a sample clip", "নমুনা ক্লিপ ব্যবহার করুন")}</button>}
             </div>
-            <input ref={input} type="file" accept={ACCEPT} className="sr-only" aria-label="Choose a video or image file" tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; if (f) pick(f); e.target.value = ""; }} />
+            <input ref={input} type="file" accept={mode === "image" ? IMAGE_TYPES.join(",") : ACCEPT} className="sr-only" aria-label="Choose a video or image file" tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; if (f) pick(f); e.target.value = ""; }} />
             {preview && (
               <div className="mt-6 mx-auto max-w-xs overflow-hidden rounded-xl border border-border">
                 <video src={preview.url} muted playsInline controls className="w-full max-h-40 bg-muted" />
@@ -190,7 +192,8 @@ export function Analyzer({ showTitle = true }: { showTitle?: boolean }) {
               <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[color:var(--primary)]" />
               <span>{L("I agree to this analysis.", "আমি এই বিশ্লেষণে সম্মতি দিচ্ছি।")} <Link to="/trust" className="underline">{L("Trust Center", "ট্রাস্ট সেন্টার")}</Link></span>
             </label>
-            <button onClick={run} disabled={!canRun} className="btn-primary mt-6 hidden md:inline-flex">{L("Analyze video", "ভিডিও বিশ্লেষণ")}</button>
+            <button onClick={run} disabled={!canRun} className="btn-primary mt-6 hidden md:inline-flex">{mode === "image" ? L("Analyze image", "ছবি বিশ্লেষণ") : L("Analyze video", "ভিডিও বিশ্লেষণ")}</button>
+            <p className="mt-3 text-xs text-muted-foreground">{L("Signed in: uses your credits; failed checks are refunded. Signed out: free public checks.", "সাইন ইন থাকলে ক্রেডিট ব্যবহার হয়; ব্যর্থ যাচাইয়ে ফেরত হয়। সাইন আউট থাকলে বিনামূল্যে পাবলিক যাচাই।")} <Link to="/account" className="underline">{L("Account", "অ্যাকাউন্ট")}</Link></p>
             {!agreed && file && <p className="mt-2 text-xs text-muted-foreground">{L("Tick the consent box to continue.", "চালিয়ে যেতে সম্মতির ঘরে টিক দিন।")}</p>}
           </div>
         </div>
@@ -231,7 +234,7 @@ export function Analyzer({ showTitle = true }: { showTitle?: boolean }) {
             <Link to="/report/$id" params={{ id: receipt.id }} className="btn-secondary">{L("Open shareable report", "শেয়ারযোগ্য রিপোর্ট খুলুন")}</Link>
             {resp?.delete_token && !deleted && (
               <button className="btn-secondary text-fake" onClick={async () => {
-                try { await removeReceipt({ data: { id: receipt.id, token: resp.delete_token! } }); setDeleted(true); toast.success(L("Report deleted", "রিপোর্ট মুছে ফেলা হয়েছে")); }
+                try { const token = resp?.delete_token; if (!token) return; await removeReceipt({ data: { id: receipt.id, token } }); setDeleted(true); toast.success(L("Report deleted", "রিপোর্ট মুছে ফেলা হয়েছে")); }
                 catch { toast.error(L("Could not delete", "মোছা যায়নি")); }
               }}>{L("Delete my report", "আমার রিপোর্ট মুছুন")}</button>
             )}
@@ -248,7 +251,7 @@ export function Analyzer({ showTitle = true }: { showTitle?: boolean }) {
         <div className="md:hidden fixed inset-x-0 bottom-0 z-30 glass border-t border-border p-3 flex gap-2">
           {stage === "running"
             ? <button onClick={cancel} className="btn-secondary flex-1">{L("Cancel", "বাতিল")} · {elapsed.toFixed(0)} s</button>
-            : <button onClick={run} disabled={!canRun} className="btn-primary flex-1">{!file ? L("Choose a video first", "আগে ভিডিও বাছুন") : !agreed ? L("Give consent to continue", "চালাতে সম্মতি দিন") : L("Analyze video", "ভিডিও বিশ্লেষণ")}</button>}
+            : <button onClick={run} disabled={!canRun} className="btn-primary flex-1">{!file ? L("Choose a file first", "আগে ফাইল বাছুন") : !agreed ? L("Give consent to continue", "চালাতে সম্মতি দিন") : mode === "image" ? L("Analyze image", "ছবি বিশ্লেষণ") : L("Analyze video", "ভিডিও বিশ্লেষণ")}</button>}
         </div>
       )}
     </div>

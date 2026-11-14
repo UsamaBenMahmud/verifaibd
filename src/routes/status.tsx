@@ -6,6 +6,7 @@ import { pageHead } from "@/lib/seo";
 import { getStatusHistory } from "@/lib/pilot.functions";
 import { HF_SPACE_ID } from "@/lib/links";
 import { ImpactStats } from "@/components/home/ImpactStats";
+import { StatusAccount } from "@/components/account/StatusAccount";
 
 export const Route = createFileRoute("/status")({
   staticData: { sitemap: true },
@@ -49,6 +50,7 @@ function Status() {
         <ul className="space-y-3">{CHANGELOG.map((c) => <li key={c.v} className="surface rounded-xl p-4"><p className="font-mono text-sm">{c.v}</p><p className="text-sm text-muted-foreground mt-1">{L(c.en, c.bn)}</p></li>)}</ul>
       </Section>
       <ImpactStats title={L("Real usage", "প্রকৃত ব্যবহার")} />
+      <StatusAccount />
     </div>
   );
 }

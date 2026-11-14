@@ -26,6 +26,15 @@ export const Route = createFileRoute("/api/analyze-image")({
           if (!UUID.test(consentId)) return json({ error: "Consent is required before analysis." }, 400);
 
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          let userId: string | null = null;
+          const authorization = request.headers.get("authorization");
+          if (authorization) {
+            const token = /^Bearer\s+(.+)$/i.exec(authorization)?.[1];
+            if (!token) return json({ error: "Please sign in again." }, 401);
+            const { data, error } = await supabaseAdmin.auth.getUser(token);
+            if (error || !data.user) return json({ error: "Please sign in again." }, 401);
+            userId = data.user.id;
+          }
           const { data: consent } = await supabaseAdmin.from("consent_records").select("id,created_at").eq("id", consentId).maybeSingle();
           if (!consent) return json({ error: "Consent record not found." }, 400);
 
@@ -38,17 +47,31 @@ export const Route = createFileRoute("/api/analyze-image")({
           if (isOverWebLimit(count ?? 0)) return new Response(JSON.stringify({ error: `Limit reached: ${WEB_LIMIT_PER_HOUR} analyses per hour. Please try again later.` }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": "3600" } });
           await supabaseAdmin.from("analysis_rate_limits").insert({ client_hash: clientHash });
 
-          const out = await runVerification({
+          const run = () => runVerification({
             file: original,
             consentId: consent.id,
             consentAt: consent.created_at,
             source: "web",
             withExplanation: true,
+            userId,
           });
+          let out: Awaited<ReturnType<typeof run>>;
+          if (userId) {
+            const { withCredits, analysisCost } = await import("@/lib/credits");
+            const { rpcCaller, getRules, afterAnalysis } = await import("@/lib/credits.server");
+            const metered = await withCredits(await rpcCaller(), { userId, amount: analysisCost(await getRules()), key: `web:${crypto.randomUUID()}` }, async () => {
+              const value = await run();
+              return { value, ref: value.receipt_id };
+            });
+            out = metered.value;
+            out.analysis.credits_remaining = metered.remaining;
+            afterAnalysis(userId, out.receipt_id, out.verdict, out.score, metered.remaining).catch(() => console.error("Post-analysis notification failed"));
+          } else out = await run();
           return json(out.analysis);
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
-          console.error("[analyze-image]", message.slice(0, 200));
+          if (message === "INSUFFICIENT_CREDITS") return json({ error: "Out of credits. Buy credits or claim your monthly grant on Account." }, 402);
+          console.error("Analysis request failed");
           if (message.startsWith("HF_LOADING:")) return json({ error: "The model is waking up — please wait ~60s and try again." }, 503);
           if (message.startsWith("HF_UNAVAILABLE:")) return json({ error: message.replace("HF_UNAVAILABLE:", "") || "Model temporarily unavailable." }, 503);
           if (message.startsWith("HF_AUTH:")) return json({ error: "The model is temporarily unavailable." }, 401);

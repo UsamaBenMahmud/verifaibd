@@ -139,6 +139,11 @@ function Home() {
 
       <ImpactStats title={L("Real usage so far", "এ পর্যন্ত আসল ব্যবহার")} />
 
+      <Section title={L("Image checks and browser extension", "ছবি যাচাই ও ব্রাউজার এক্সটেনশন")}>
+        <p className="text-sm text-muted-foreground max-w-2xl">{L("Check an image with the same Hugging Face model as a still-frame clip, or drag media into the extension's drop zone. Results appear as signed reports. Image checks are experimental: video-model accuracy does not establish image accuracy.", "একই Hugging Face মডেলে স্থির-ফ্রেম ক্লিপ হিসেবে ছবি যাচাই করুন, বা এক্সটেনশনের ড্রপ জোনে মিডিয়া টানুন। ফলাফল স্বাক্ষরিত রিপোর্টে আসে। ছবি যাচাই পরীক্ষামূলক: ভিডিও মডেলের নির্ভুলতা ছবির নির্ভুলতা প্রমাণ করে না।")}</p>
+        <div className="flex flex-wrap gap-3 mt-5"><Link to="/analyze-image" className="btn-primary">{L("Analyze an image", "ছবি বিশ্লেষণ")}</Link><Link to="/extension" className="btn-secondary">{L("Browser extension · Beta", "ব্রাউজার এক্সটেনশন · বেটা")}</Link></div>
+      </Section>
+
       <Section title={L("What we are open about", "আমরা যা খোলাখুলি বলি")}>
         <div className="grid gap-4 md:grid-cols-3">
           <div className="surface rounded-2xl p-6 md:col-span-2">
