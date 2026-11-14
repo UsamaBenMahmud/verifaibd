@@ -41,6 +41,12 @@ function Extension() {
         </button>
         <p role="status" aria-live="polite" className="mt-2 text-sm text-fake">{state === "error" ? L("Download failed. Please try again.", "ডাউনলোড হয়নি। আবার চেষ্টা করুন।") : ""}</p>
       </Section>
+      <Section title={L("Drag and drop on any site", "যেকোনো সাইটে টেনে আনুন")}>
+        <div className="surface rounded-2xl p-6 text-sm text-muted-foreground max-w-3xl">
+          <p>{L("Turn the extension on for a site in its popup. A small VerifAI drop zone appears in the corner. Drag any image or video from the page onto it to get the verdict, fake percentage and a link to the full signed report.", "পপআপে কোনো সাইটের জন্য এক্সটেনশন চালু করুন। কোণে একটি ছোট VerifAI ড্রপ জোন আসবে। পেজের যেকোনো ছবি বা ভিডিও তাতে টেনে আনলে রায়, ভুয়ার শতাংশ ও পূর্ণ স্বাক্ষরিত রিপোর্টের লিংক পাবেন।")}</p>
+          <p className="mt-2">{L("Images are turned into a 3-second clip in your browser, because the model reads video. Each check uses your own API key.", "মডেল ভিডিও পড়ে বলে ছবিগুলো আপনার ব্রাউজারে ৩ সেকেন্ডের ক্লিপে রূপান্তর হয়। প্রতিটি যাচাই আপনার নিজের API কী ব্যবহার করে।")}</p>
+        </div>
+      </Section>
       <Section title={L("Install in 4 steps", "৪ ধাপে ইনস্টল")}>
         <ol className="grid gap-4 md:grid-cols-4">{steps.map((s, i) => <li key={s} className="surface rounded-2xl p-5"><p className="font-mono text-highlight">{i + 1}</p><p className="mt-2 text-sm">{s}</p></li>)}</ol>
         <p className="mt-4 text-sm text-muted-foreground">{L("Then paste a sandbox key from the Developers page into the extension popup.", "তারপর Developers পেজ থেকে একটি স্যান্ডবক্স কী এক্সটেনশন পপআপে দিন।")}</p>
