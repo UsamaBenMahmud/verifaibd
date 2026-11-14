@@ -40,6 +40,7 @@ async function handle(req: Request, env: Env) {
 }
 
 export const Route = createFileRoute("/api/public/payments/webhook")({
+  staticData: { sitemap: false },
   server: { handlers: { POST: async ({ request }) => {
     const env = (new URL(request.url).searchParams.get("env") === "live" ? "live" : "sandbox") as Env;
     try { await handle(request, env); return Response.json({ received: true }); }
