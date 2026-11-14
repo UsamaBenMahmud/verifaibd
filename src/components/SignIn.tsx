@@ -29,7 +29,7 @@ export function SignIn({ redirect = "/developers" }: { redirect?: string }) {
   const input = "w-full rounded-xl bg-muted border border-[color:var(--border)] px-3 py-2 text-sm mt-1";
   return (
     <div className="surface rounded-2xl p-6 max-w-md">
-      <p className="text-sm text-muted-foreground">{L("Sign in to create API keys. The public demo needs no account.", "API কী তৈরি করতে সাইন ইন করুন। পাবলিক ডেমোতে অ্যাকাউন্ট লাগে না।")}</p>
+      <p className="text-sm text-muted-foreground">{L("Sign in for credits, API keys and usage. The public Analyze page needs no account.", "ক্রেডিট, API কী ও ব্যবহার দেখতে সাইন ইন করুন। পাবলিক বিশ্লেষণ পাতায় অ্যাকাউন্ট লাগে না।")}</p>
       <button onClick={google} className="mt-4 w-full rounded-xl border border-[color:var(--border)] px-4 py-2 text-sm font-semibold">{L("Continue with Google", "Google দিয়ে চালিয়ে যান")}</button>
       <form onSubmit={submit} className="mt-4 space-y-3">
         <label className="block text-sm">{L("Email", "ইমেইল")}<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={input} /></label>
