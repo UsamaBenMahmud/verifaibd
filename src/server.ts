@@ -68,16 +68,17 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
 
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdn.paddle.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.paddle.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: data:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.hf.space https://*.lovable.app https://*.lovable.dev",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.hf.space https://*.lovable.app https://*.lovable.dev https://*.paddle.com",
+  "frame-src 'self' https://*.paddle.com",
   "worker-src 'self' blob:",
   "frame-ancestors 'self' https://*.lovable.app https://*.lovable.dev https://lovable.dev",
   "base-uri 'self'",
-  "form-action 'self'",
+  "form-action 'self' https://*.paddle.com",
 ].join("; ");
 
 function withSecurityHeaders(response: Response): Response {
