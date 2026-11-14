@@ -45,6 +45,8 @@ export async function runVerification(opts: {
   consentAt?: string | null;
   source: "web" | "api" | "sandbox";
   withExplanation: boolean;
+  userId?: string | null;
+  apiKeyId?: string | null;
 }): Promise<VerifyOutcome> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   let file: File | null = opts.file;
@@ -105,6 +107,8 @@ export async function runVerification(opts: {
     source: opts.source,
     delete_token_hash: deleteHash,
     report: report as never,
+    user_id: opts.userId ?? null,
+    api_key_id: opts.apiKeyId ?? null,
   });
   if (error) throw new Error(`Receipt save failed: ${error.message}`);
 
