@@ -2,7 +2,32 @@
 import type { Report } from "./report";
 import { WEB_MAX_BYTES, WEB_MAX_SECONDS, UPLOAD_LIMIT_MESSAGE, TYPE_MESSAGE } from "./apiLimits";
 
-export const ACCEPT = "video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm";
+export const ACCEPT = "video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm,image/jpeg,image/png,image/webp";
+export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+export const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+
+/** The model accepts video only, so a still image is turned into a 3-second clip in the browser before upload. */
+export async function imageToClip(file: File, seconds = 3): Promise<File> {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 960 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * scale / 2) * 2; c.height = Math.round(bmp.height * scale / 2) * 2;
+  const ctx = c.getContext("2d")!;
+  const draw = () => ctx.drawImage(bmp, 0, 0, c.width, c.height);
+  draw();
+  const stream = c.captureStream(15);
+  const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp8") ? "video/webm;codecs=vp8" : "video/webm";
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2_000_000 });
+  const chunks: Blob[] = [];
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  const done = new Promise<void>((r) => (rec.onstop = () => r()));
+  rec.start(250);
+  const iv = setInterval(draw, 66);
+  await new Promise((r) => setTimeout(r, seconds * 1000));
+  clearInterval(iv); rec.stop(); await done; bmp.close();
+  const base = file.name.replace(/\.[^.]+$/, "") || "image";
+  return new File([new Blob(chunks, { type: "video/webm" })], `${base}.webm`, { type: "video/webm" });
+}
 const TYPES = ["video/mp4", "video/quicktime", "video/webm"];
 
 export type Ledger = { consent_at: string | null; analyzed_at: string; media_deleted_at: string; signed_at: string };

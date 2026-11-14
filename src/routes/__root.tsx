@@ -11,6 +11,7 @@ import {
 import { Toaster } from "sonner";
 import appCss from "../styles.css?url";
 import { Navbar } from "@/components/nav/Navbar";
+import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { Footer } from "@/components/nav/Footer";
 import { LanguageProvider } from "@/lib/i18n";
 
@@ -127,6 +128,7 @@ function RootComponent() {
       <LanguageProvider>
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Skip to content</a>
         <div className="relative min-h-screen flex flex-col">
+          <PaymentTestModeBanner />
           <Navbar />
           <main id="main" className="flex-1">
             <Outlet />

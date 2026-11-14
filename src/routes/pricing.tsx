@@ -7,6 +7,7 @@ import { useLang, t } from "@/lib/i18n";
 import { pageHead } from "@/lib/seo";
 import { WEB_LIMIT_PER_HOUR, LIVE_LIMIT_PER_HOUR, SANDBOX_LIMIT_PER_HOUR, MAX_MB } from "@/lib/apiLimits";
 import { CONTACT_EMAIL } from "@/lib/links";
+import { PLAN_PRICE_ID, PACK_PRICE_ID, DISPLAY_PRICE, CREDITS_PER_PRICE, REFUND_DAYS } from "@/lib/billing";
 
 export const Route = createFileRoute("/pricing")({
   staticData: { sitemap: true },
@@ -53,11 +54,19 @@ function Pricing() {
         {CONTACT_EMAIL && <p className="mt-4 text-sm text-muted-foreground">{L("Enterprise:", "এন্টারপ্রাইজ:")} <a className="underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>}
         <div className="surface rounded-2xl p-5 mt-4">
           <h3 className="font-display font-semibold">{L("How we price", "আমরা কীভাবে মূল্য নির্ধারণ করি")}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">{L("Price per verification = infrastructure cost per analysis plus margin. Paid plans open after our pilot.", "প্রতি যাচাইয়ের মূল্য = প্রতি বিশ্লেষণের অবকাঠামো খরচ ও মার্জিন। পাইলটের পর পেইড প্ল্যান চালু হবে।")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{L("Price per verification = infrastructure cost per analysis plus margin. Paid plans start at demo prices during our pilot.", "প্রতি যাচাইয়ের মূল্য = প্রতি বিশ্লেষণের অবকাঠামো খরচ ও মার্জিন। পাইলট চলাকালীন পেইড প্ল্যান ডেমো মূল্যে।")}</p>
         </div>
       </Section>
+      <Section title={L("Paid plans", "পেইড প্ল্যান")}>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="surface rounded-2xl p-6"><h3 className="font-display text-lg font-semibold">{L("Pilot plan", "পাইলট প্ল্যান")}</h3><p className="mt-1 font-mono text-highlight">{DISPLAY_PRICE[PLAN_PRICE_ID]}</p><p className="mt-2 text-sm text-muted-foreground">{L(`${CREDITS_PER_PRICE[PLAN_PRICE_ID]} credits every month. Cancel any time.`, `প্রতি মাসে ${CREDITS_PER_PRICE[PLAN_PRICE_ID]} ক্রেডিট। যেকোনো সময় বাতিল।`)}</p></div>
+          <div className="surface rounded-2xl p-6"><h3 className="font-display text-lg font-semibold">{L("Credit pack", "ক্রেডিট প্যাক")}</h3><p className="mt-1 font-mono text-highlight">{DISPLAY_PRICE[PACK_PRICE_ID]}</p><p className="mt-2 text-sm text-muted-foreground">{L(`${CREDITS_PER_PRICE[PACK_PRICE_ID]} credits, one-time. Can fund a team pool.`, `${CREDITS_PER_PRICE[PACK_PRICE_ID]} ক্রেডিট, এককালীন। টিম পুলেও দেওয়া যায়।`)}</p></div>
+        </div>
+        <Link to="/account" className="btn-primary mt-4 inline-flex">{L("Buy on your account page", "অ্যাকাউন্ট পাতায় কিনুন")}</Link>
+        <p className="mt-3 text-xs text-muted-foreground">{L(`Demo pricing. ${REFUND_DAYS}-day refunds. Payments are processed by Paddle.com, our Merchant of Record.`, `ডেমো মূল্য। ${REFUND_DAYS} দিনের ফেরত। পেমেন্ট প্রক্রিয়া করে Paddle.com, আমাদের Merchant of Record।`)}</p>
+      </Section>
       <Section title={L("Credits", "ক্রেডিট")}>
-        <p className="text-sm text-muted-foreground max-w-2xl">{L("Live API keys use 1 credit per analysis up to 30 seconds. If an analysis fails, the credit is refunded automatically. Verified accounts can claim free monthly credits on their account page. Paid plans and credit packs are not available yet.", "লাইভ API কী ৩০ সেকেন্ড পর্যন্ত প্রতি বিশ্লেষণে ১ ক্রেডিট ব্যবহার করে। বিশ্লেষণ ব্যর্থ হলে ক্রেডিট স্বয়ংক্রিয়ভাবে ফেরত হয়। যাচাইকৃত অ্যাকাউন্ট অ্যাকাউন্ট পাতায় মাসিক বিনামূল্যে ক্রেডিট নিতে পারে। পেইড প্ল্যান ও ক্রেডিট প্যাক এখনো চালু হয়নি।")}</p>
+        <p className="text-sm text-muted-foreground max-w-2xl">{L("Live API keys use 1 credit per analysis up to 30 seconds. If an analysis fails, the credit is refunded automatically. Verified accounts can claim free monthly credits on their account page. Buy the Pilot plan or credit packs on your account page.", "লাইভ API কী ৩০ সেকেন্ড পর্যন্ত প্রতি বিশ্লেষণে ১ ক্রেডিট ব্যবহার করে। বিশ্লেষণ ব্যর্থ হলে ক্রেডিট স্বয়ংক্রিয়ভাবে ফেরত হয়। যাচাইকৃত অ্যাকাউন্ট অ্যাকাউন্ট পাতায় মাসিক বিনামূল্যে ক্রেডিট নিতে পারে। পাইলট প্ল্যান বা ক্রেডিট প্যাক অ্যাকাউন্ট পাতায় কিনুন।")}</p>
         <Link to="/account" className="mt-3 inline-block text-sm underline">{L("Go to your account", "আপনার অ্যাকাউন্টে যান")}</Link>
       </Section>
       <Section id="impact" title={L("Impact credits", "ইমপ্যাক্ট ক্রেডিট")}>

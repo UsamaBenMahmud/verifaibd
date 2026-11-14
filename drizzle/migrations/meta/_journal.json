@@ -43,6 +43,13 @@
       "when": 1794647467482,
       "tag": "0005_credits_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794670718862,
+      "tag": "0006_billing_and_org_teams",
+      "breakpoints": true
     }
   ]
 }

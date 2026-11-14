@@ -15,7 +15,12 @@ const out = (t) => { $("out").textContent = t; };
   $("key").oninput = async () => { await chrome.storage.local.set({ key: $("key").value.trim() }); refresh(); };
   $("allow").onchange = async () => {
     const s = new Set((await chrome.storage.local.get("sites")).sites || []);
-    $("allow").checked ? s.add(host) : s.delete(host);
+    if ($("allow").checked) {
+      const ok = await chrome.permissions.request({ origins: ["<all_urls>"] }).catch(() => false);
+      if (!ok) { $("allow").checked = false; out("Permission is needed to read dragged media."); return; }
+      s.add(host);
+      chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["dropzone.js"] }).catch(() => {});
+    } else s.delete(host);
     await chrome.storage.local.set({ sites: [...s] });
     refresh();
   };
