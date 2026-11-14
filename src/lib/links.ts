@@ -3,7 +3,7 @@ export const HF_SPACE_ID = "aahsann/verifai-deepfake-detector";
 export const HF_SPACE_URL = `https://huggingface.co/spaces/${HF_SPACE_ID}`;
 
 /** Real team inbox. Empty = email lines are hidden (never show a placeholder address). */
-export const CONTACT_EMAIL = "";
+export const CONTACT_EMAIL = "usamabenmahmud@gmail.com";
 /** Extra case-walkthrough reports: paste report URLs (…/report/<id>) to show them. Empty = hidden. */
 export const REAL_CLIP_REPORT_URL = "";
 export const SYNTHETIC_CLIP_REPORT_URL = "";
