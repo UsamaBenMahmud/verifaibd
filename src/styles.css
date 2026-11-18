@@ -221,3 +221,7 @@ html.light {
 
 /* Bangla conjuncts break under mono + wide tracking: fall back to the Bangla face. */
 html[lang="bn"] .tracking-widest, html[lang="bn"] .tracking-wider { font-family: var(--font-bangla), var(--font-mono); letter-spacing: 0; }
+
+/* Google sign-in button: Google branding themes (light / dark). */
+.google-btn { background: #FFFFFF; color: #1F1F1F; border: 1px solid #747775; }
+.dark .google-btn { background: #131314; color: #E3E3E3; border-color: #8E918F; }

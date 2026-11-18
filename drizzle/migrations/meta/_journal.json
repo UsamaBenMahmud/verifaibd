@@ -57,6 +57,13 @@
       "when": 1794760209959,
       "tag": "0007_restrict_app_settings_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794982007560,
+      "tag": "0008_credit_allocations_and_pricing",
+      "breakpoints": true
     }
   ]
 }

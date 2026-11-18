@@ -8,8 +8,9 @@ import { HfButton } from "@/components/nav/KaggleButton";
 import { StatusChip } from "@/components/nav/StatusChip";
 import { CommandPalette } from "@/components/nav/CommandPalette";
 import { KeyboardShortcuts } from "@/components/nav/KeyboardShortcuts";
+import { ProfileMenu } from "@/components/nav/ProfileMenu";
 
-type To = "/extension" | "/analyze" | "/use-cases" | "/pricing" | "/developers" | "/model" | "/architecture" | "/roadmap" | "/status" | "/about" | "/trust" | "/changelog" | "/account";
+type To = "/extension" | "/analyze" | "/use-cases" | "/pricing" | "/developers" | "/model" | "/architecture" | "/roadmap" | "/status" | "/about" | "/trust" | "/changelog" | "/account" | "/dashboard";
 const main: { to: To; en: string; bn: string }[] = [
   { to: "/analyze", en: "Analyze", bn: "বিশ্লেষণ" },
   { to: "/use-cases", en: "Use cases", bn: "ব্যবহারের ক্ষেত্র" },
@@ -22,7 +23,7 @@ const more: typeof main = [
   { to: "/roadmap", en: "Roadmap", bn: "রোডম্যাপ" },
   { to: "/status", en: "Status", bn: "স্ট্যাটাস" },
   { to: "/changelog", en: "Changelog", bn: "পরিবর্তন" },
-  { to: "/account", en: "Account", bn: "অ্যাকাউন্ট" },
+  { to: "/dashboard", en: "Dashboard", bn: "ড্যাশবোর্ড" },
   { to: "/about", en: "About", bn: "আমাদের কথা" },
   { to: "/trust", en: "Trust", bn: "ট্রাস্ট" },
   { to: "/extension", en: "Extension (Beta)", bn: "এক্সটেনশন (বেটা)" },
@@ -73,6 +74,7 @@ export function Navbar() {
             <span className={lang === "bn" ? "text-foreground font-semibold" : "text-muted-foreground"}>বাং</span>
           </button>
           <ThemeToggle />
+          <ProfileMenu />
           <span className="hidden lg:inline-flex"><HfButton variant="solid" /></span>
           <button onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open} className="p-2 xl:hidden">
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}

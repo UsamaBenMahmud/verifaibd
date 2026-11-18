@@ -35,6 +35,21 @@ export const Route = createFileRoute("/api/analyze-image")({
             if (error || !data.user) return json({ error: "Please sign in again." }, 401);
             userId = data.user.id;
           }
+          // Real analysis needs an account; guests may only run the public sample clip.
+          const { sha256Hex: sha } = await import("@/lib/receiptCrypto");
+          const { SAMPLE_SHA256, quoteUpload, isSuspended } = await import("@/lib/pricing.server");
+          const isSample = !userId && original.size < 5 * 1024 * 1024 && (await sha(new Uint8Array(await original.arrayBuffer()))) === SAMPLE_SHA256;
+          if (!userId && !isSample) return json({ error: "Create a free account to verify images and videos. Get 10 free credits.", code: "LOGIN_REQUIRED" }, 401);
+          if (userId && (await isSuspended(userId))) return json({ error: "This account is suspended. Contact us if you think this is a mistake." }, 403);
+          let cost = 0;
+          if (userId) {
+            const q = await quoteUpload(original, form);
+            if (!q.ok) return json({ error: q.detail, code: q.error }, 422);
+            cost = q.credits;
+            const confirmed = Number(form.get("confirmed_cost") ?? NaN);
+            if (!Number.isFinite(confirmed) || confirmed < cost) return json({ error: `This file costs ${cost} credits. Please confirm the new price.`, code: "PRICE_CHANGED", credits: cost }, 409);
+          }
+          const jobKey = /^[0-9a-f-]{36}$/i.test(String(form.get("job_id") ?? "")) ? `web:${form.get("job_id")}` : `web:${crypto.randomUUID()}`;
           const { data: consent } = await supabaseAdmin.from("consent_records").select("id,created_at").eq("id", consentId).maybeSingle();
           if (!consent) return json({ error: "Consent record not found." }, 400);
 
@@ -57,20 +72,21 @@ export const Route = createFileRoute("/api/analyze-image")({
           });
           let out: Awaited<ReturnType<typeof run>>;
           if (userId) {
-            const { withCredits, analysisCost } = await import("@/lib/credits");
-            const { rpcCaller, getRules, afterAnalysis } = await import("@/lib/credits.server");
-            const metered = await withCredits(await rpcCaller(), { userId, amount: analysisCost(await getRules()), key: `web:${crypto.randomUUID()}` }, async () => {
+            const { withCredits } = await import("@/lib/credits");
+            const { rpcCaller, afterAnalysis } = await import("@/lib/credits.server");
+            const metered = await withCredits(await rpcCaller(), { userId, amount: cost, key: jobKey }, async () => {
               const value = await run();
               return { value, ref: value.receipt_id };
             });
             out = metered.value;
             out.analysis.credits_remaining = metered.remaining;
+            out.analysis.credits_charged = cost;
             afterAnalysis(userId, out.receipt_id, out.verdict, out.score, metered.remaining).catch(() => console.error("Post-analysis notification failed"));
           } else out = await run();
           return json(out.analysis);
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
-          if (message === "INSUFFICIENT_CREDITS") return json({ error: "Out of credits. Buy credits or claim your monthly grant on Account." }, 402);
+          if (message === "INSUFFICIENT_CREDITS") return json({ error: "Insufficient credits. Buy credits or upgrade your plan.", code: "INSUFFICIENT_CREDITS" }, 402);
           console.error("Analysis request failed");
           if (message.startsWith("HF_LOADING:")) return json({ error: "The model is waking up — please wait ~60s and try again." }, 503);
           if (message.startsWith("HF_UNAVAILABLE:")) return json({ error: message.replace("HF_UNAVAILABLE:", "") || "Model temporarily unavailable." }, 503);

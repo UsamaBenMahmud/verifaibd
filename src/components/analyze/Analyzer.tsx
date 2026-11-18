@@ -5,7 +5,11 @@ import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { useLang, t } from "@/lib/i18n";
 import { recordConsent, deleteReceipt, getReceipt } from "@/lib/trust.functions";
-import { ACCEPT, AnalyzeError, analyzeVideo, validateVideo, imageToClip, IMAGE_TYPES, IMAGE_MAX_BYTES, type AnalyzeResponse } from "@/lib/analyzeClient";
+import { ACCEPT, AnalyzeError, analyzeVideo, validateVideo, imageToClip, readMeta, IMAGE_TYPES, IMAGE_MAX_BYTES, type AnalyzeResponse, type MediaMeta } from "@/lib/analyzeClient";
+import { getPricingRules, getWallet } from "@/lib/pricing.functions";
+import type { PricingRules } from "@/lib/pricingEngine";
+import { supabase } from "@/integrations/supabase/client";
+import { CostPanel, LoginPrompt, estimateFor } from "./CostPanel";
 import { RecentAnalyses, saveRecent } from "./RecentAnalyses";
 import { ReportView, type ReceiptRow } from "@/components/report/ReportView";
 
@@ -51,13 +55,31 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
     v.onloadedmetadata = () => setPreview({ url, dur: isFinite(v.duration) ? v.duration : null });
     return () => URL.revokeObjectURL(url);
   }, [file]);
+  const [meta, setMeta] = useState<MediaMeta | null>(null);
+  const [isSample, setIsSample] = useState(false);
+  const [rules, setRules] = useState<PricingRules | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
+  const [balance, setBalance] = useState<number | null>(null);
+  const [serverCost, setServerCost] = useState<number | null>(null);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const jobId = useRef<string>("");
+  const fetchRules = useServerFn(getPricingRules), fetchWallet = useServerFn(getWallet);
+  const refreshWallet = () => fetchWallet().then((w) => setBalance(w.balance)).catch(() => setBalance(null));
+  useEffect(() => {
+    fetchRules().then(setRules).catch(() => null);
+    supabase.auth.getSession().then(({ data }) => { setSignedIn(!!data.session); if (data.session) refreshWallet(); });
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => { setSignedIn(!!s); if (s) { setLoginOpen(false); refreshWallet(); } else setBalance(null); });
+    return () => data.subscription.unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const abort = useRef<AbortController | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => () => { abort.current?.abort(); timers.current.forEach(clearTimeout); }, []);
 
-  const pick = async (f: File) => {
-    setErr(null);
+  const pick = async (f: File, sample = false) => {
+    setErr(null); setServerCost(null); setIsSample(sample); jobId.current = crypto.randomUUID();
+    try { setMeta(await readMeta(f)); } catch { setMeta(null); }
     if (mode === "image" && !IMAGE_TYPES.includes(f.type)) { setErr({ msg: L("Choose a JPG, PNG or WebP image.", "JPG, PNG বা WebP ছবি বাছুন।"), retry: false }); return; }
     if (IMAGE_TYPES.includes(f.type)) {
       if (f.size > IMAGE_MAX_BYTES) { setErr({ msg: L("Image too large. The limit is 10 MB.", "ছবিটি খুব বড়। সীমা ১০ MB।"), retry: false }); return; }
@@ -72,7 +94,7 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
   const useSample = async () => {
     try {
       const b = await (await fetch(SAMPLE_URL)).blob();
-      await pick(new File([b], "sample-interview.mp4", { type: "video/mp4" }));
+      await pick(new File([b], "sample-interview.mp4", { type: "video/mp4" }), true);
     } catch { setErr({ msg: L("Could not load the sample clip.", "নমুনা ক্লিপ লোড করা যায়নি।"), retry: false }); }
   };
 
@@ -80,6 +102,7 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
 
   const run = async () => {
     if (!file || !agreed) return;
+    if (!signedIn && !isSample) { setLoginOpen(true); return; }
     setCountdown(null);
     setErr(null); setResp(null); setReceipt(null); setDeleted(false);
     setStage("running"); setStep(0); setElapsed(0);
@@ -95,7 +118,9 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
       timers.current.push(setTimeout(() => setStep(1), Math.min(1500, 200 + file.size / 20000)));
       timers.current.push(setTimeout(() => setStep(2), 6000));
       timers.current.push(setTimeout(() => setStep(3), 10000));
-      const out = await analyzeVideo(file, c.id, ctrl.signal);
+      const out = await analyzeVideo(file, c.id, ctrl.signal, { meta: meta ?? undefined, confirmedCost: signedIn ? (cost ?? 0) : undefined, jobId: jobId.current });
+      setServerCost(null);
+      if (signedIn) refreshWallet();
       clearTimers();
       setStep(4);
       const r = await loadReceipt({ data: { id: out.receipt_id } });
@@ -107,13 +132,15 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
       toast.success(L("Report ready", "রিপোর্ট প্রস্তুত"));
     } catch (e) {
       clearTimers();
+      if (e instanceof AnalyzeError && e.kind === "login") { setLoginOpen(true); setStage("idle"); return; }
+      if (e instanceof AnalyzeError && e.kind === "price" && e.credits) { setServerCost(e.credits); setStage("idle"); return; }
       const kind = e instanceof AnalyzeError ? e.kind : ctrl.signal.aborted ? (ctrl.signal.reason === "timeout" ? "timeout" : "cancelled") : "server";
       const msgs: Record<string, [string, string, boolean]> = {
         cancelled: ["Analysis cancelled.", "বিশ্লেষণ বাতিল করা হয়েছে।", true],
         waking: ["The model is still waking up. Please wait about a minute and retry.", "মডেল এখনও চালু হচ্ছে। প্রায় এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।", true],
         timeout: ["The model took too long to respond. Please retry.", "মডেল সাড়া দিতে বেশি সময় নিয়েছে। আবার চেষ্টা করুন।", true],
         rate: ["You reached the limit of 5 analyses per hour. Please try later.", "ঘণ্টায় ৫টি বিশ্লেষণের সীমা পূর্ণ হয়েছে। পরে চেষ্টা করুন।", false],
-        credits: ["Out of credits. Buy credits or claim your monthly grant on Account.", "ক্রেডিট শেষ। অ্যাকাউন্টে ক্রেডিট কিনুন বা মাসিক অনুদান নিন।", false],
+        credits: ["Insufficient credits. Buy credits or upgrade your plan on Pricing.", "পর্যাপ্ত ক্রেডিট নেই। মূল্য পাতায় ক্রেডিট কিনুন বা প্ল্যান আপগ্রেড করুন।", false],
         network: ["Connection problem. Check your internet and retry.", "সংযোগ সমস্যা। ইন্টারনেট দেখে আবার চেষ্টা করুন।", true],
         invalid: [e instanceof Error ? e.message : "Invalid file.", "ফাইলটি গ্রহণযোগ্য নয়।", false],
         server: ["Analysis failed on the server. Please retry.", "সার্ভারে বিশ্লেষণ ব্যর্থ হয়েছে। আবার চেষ্টা করুন।", true],
@@ -137,12 +164,18 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [countdown]);
-  const reset = () => { setStage("idle"); setFile(null); setResp(null); setReceipt(null); setErr(null); };
+  const reset = () => { setStage("idle"); setFile(null); setMeta(null); setServerCost(null); setResp(null); setReceipt(null); setErr(null); };
 
-  const canRun = !!file && agreed && stage !== "running";
+  const q = estimateFor(rules, meta);
+  const cost = serverCost ?? (q?.ok ? q.credits : null);
+  const priceBlocked = !!q && !q.ok;
+  const short = signedIn && balance !== null && cost !== null && balance < cost;
+  const canRun = !!file && agreed && stage !== "running" && !priceBlocked && !short;
+  const verifyLabel = signedIn && cost !== null ? L(`Verify Now — ${cost} Credits`, `এখনই যাচাই — ${cost} ক্রেডিট`) : !signedIn && !isSample ? L("Verify (free account)", "যাচাই (ফ্রি অ্যাকাউন্ট)") : mode === "image" ? L("Analyze image", "ছবি বিশ্লেষণ") : L("Analyze video", "ভিডিও বিশ্লেষণ");
 
   return (
     <div id="analyzer" className="scroll-mt-24">
+      <LoginPrompt open={loginOpen} onClose={() => setLoginOpen(false)} />
       {showTitle && <>
       <h1 className="font-display text-3xl sm:text-4xl font-bold">{mode === "image" ? L("Analyze an image", "ছবি বিশ্লেষণ") : L("Analyze a video", "ভিডিও বিশ্লেষণ")}</h1>
       <p className="mt-2 text-muted-foreground max-w-2xl">{L("Runs our model on Hugging Face. You get an automated estimate, not proof.", "Hugging Face-এ আমাদের মডেল চালায়। আপনি একটি স্বয়ংক্রিয় অনুমান পাবেন, প্রমাণ নয়।")}</p>
@@ -175,7 +208,7 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
                 <CheckCircle2 className="h-4 w-4 text-real" aria-hidden />
                 <span className="truncate max-w-[200px]">{file.name}</span>
                 <span className="text-muted-foreground">{(file.size / 1024 / 1024).toFixed(2)} MB</span>
-                <button onClick={() => setFile(null)} aria-label={L("Remove file", "ফাইল সরান")}><X className="h-4 w-4" /></button>
+                <button onClick={() => { setFile(null); setMeta(null); }} aria-label={L("Remove file", "ফাইল সরান")}><X className="h-4 w-4" /></button>
               </div>
             )}
             <p className="mt-4 text-[11px] text-muted-foreground">{L("Sample: Novara Media interview excerpt, CC BY 3.0 via Wikimedia Commons.", "নমুনা: Novara Media সাক্ষাৎকারের অংশ, CC BY 3.0, Wikimedia Commons।")}</p>
@@ -192,8 +225,9 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
               <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[color:var(--primary)]" />
               <span>{L("I agree to this analysis.", "আমি এই বিশ্লেষণে সম্মতি দিচ্ছি।")} <Link to="/trust" className="underline">{L("Trust Center", "ট্রাস্ট সেন্টার")}</Link></span>
             </label>
-            <button onClick={run} disabled={!canRun} className="btn-primary mt-6 hidden md:inline-flex">{mode === "image" ? L("Analyze image", "ছবি বিশ্লেষণ") : L("Analyze video", "ভিডিও বিশ্লেষণ")}</button>
-            <p className="mt-3 text-xs text-muted-foreground">{L("Signed in: uses your credits; failed checks are refunded. Signed out: free public checks.", "সাইন ইন থাকলে ক্রেডিট ব্যবহার হয়; ব্যর্থ যাচাইয়ে ফেরত হয়। সাইন আউট থাকলে বিনামূল্যে পাবলিক যাচাই।")} <Link to="/account" className="underline">{L("Account", "অ্যাকাউন্ট")}</Link></p>
+            {file && meta && <CostPanel meta={meta} rules={rules} balance={balance} signedIn={signedIn} isSample={isSample} serverCost={serverCost} />}
+            <button onClick={run} disabled={!canRun} className="btn-primary mt-6 hidden md:inline-flex">{verifyLabel}</button>
+            <p className="mt-3 text-xs text-muted-foreground">{L("Each check uses credits based on the file's length and resolution. Failed checks are refunded.", "প্রতিটি যাচাইয়ে ফাইলের দৈর্ঘ্য ও রেজোলিউশন অনুযায়ী ক্রেডিট লাগে। ব্যর্থ যাচাইয়ে ফেরত হয়।")} <Link to="/dashboard" className="underline">{L("Dashboard", "ড্যাশবোর্ড")}</Link></p>
             {!agreed && file && <p className="mt-2 text-xs text-muted-foreground">{L("Tick the consent box to continue.", "চালিয়ে যেতে সম্মতির ঘরে টিক দিন।")}</p>}
           </div>
         </div>
@@ -251,7 +285,7 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
         <div className="md:hidden fixed inset-x-0 bottom-0 z-30 glass border-t border-border p-3 flex gap-2">
           {stage === "running"
             ? <button onClick={cancel} className="btn-secondary flex-1">{L("Cancel", "বাতিল")} · {elapsed.toFixed(0)} s</button>
-            : <button onClick={run} disabled={!canRun} className="btn-primary flex-1">{!file ? L("Choose a file first", "আগে ফাইল বাছুন") : !agreed ? L("Give consent to continue", "চালাতে সম্মতি দিন") : mode === "image" ? L("Analyze image", "ছবি বিশ্লেষণ") : L("Analyze video", "ভিডিও বিশ্লেষণ")}</button>}
+            : <button onClick={run} disabled={!canRun} className="btn-primary flex-1">{!file ? L("Choose a file first", "আগে ফাইল বাছুন") : !agreed ? L("Give consent to continue", "চালাতে সম্মতি দিন") : verifyLabel}</button>}
         </div>
       )}
     </div>

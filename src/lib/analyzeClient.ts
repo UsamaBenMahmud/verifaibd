@@ -43,9 +43,9 @@ export type AnalyzeResponse = {
   ledger: Ledger;
 };
 
-export type ErrorKind = "waking" | "rate" | "credits" | "server" | "network" | "timeout" | "invalid" | "cancelled";
+export type ErrorKind = "login" | "price" | "waking" | "rate" | "credits" | "server" | "network" | "timeout" | "invalid" | "cancelled";
 export class AnalyzeError extends Error {
-  constructor(public kind: ErrorKind, message: string) { super(message); }
+  constructor(public kind: ErrorKind, message: string, public credits?: number) { super(message); }
 }
 
 export type ValidationError = { en: string; bn: string };
@@ -75,10 +75,33 @@ function readDuration(file: File): Promise<number | null> {
   });
 }
 
-export async function analyzeVideo(file: File, consentId: string, signal: AbortSignal): Promise<AnalyzeResponse> {
+export type MediaMeta = { kind: "video" | "image"; width: number; height: number; seconds?: number; bytes: number; type: string; name: string };
+
+/** Read original dimensions (and duration for video) in the browser for the estimate. */
+export async function readMeta(file: File): Promise<MediaMeta> {
+  if (file.type.startsWith("image/")) {
+    const bmp = await createImageBitmap(file);
+    const m = { kind: "image" as const, width: bmp.width, height: bmp.height, bytes: file.size, type: file.type, name: file.name };
+    bmp.close();
+    return m;
+  }
+  return new Promise((resolve) => {
+    const v = document.createElement("video");
+    const url = URL.createObjectURL(file);
+    const done = () => { URL.revokeObjectURL(url); resolve({ kind: "video", width: v.videoWidth, height: v.videoHeight, seconds: Number.isFinite(v.duration) ? v.duration : undefined, bytes: file.size, type: file.type, name: file.name }); };
+    v.preload = "metadata"; v.onloadedmetadata = done; v.onerror = done; setTimeout(done, 5000); v.src = url;
+  });
+}
+
+export async function analyzeVideo(file: File, consentId: string, signal: AbortSignal, opts?: { meta?: MediaMeta; confirmedCost?: number; jobId?: string }): Promise<AnalyzeResponse> {
   const fd = new FormData();
   fd.append("original", file, file.name);
   fd.append("consent_id", consentId);
+  const m = opts?.meta;
+  if (m?.kind === "image") { fd.append("media_kind", "image"); fd.append("image_width", String(m.width)); fd.append("image_height", String(m.height)); fd.append("image_bytes", String(m.bytes)); }
+  else if (m) { fd.append("video_width", String(m.width)); fd.append("video_height", String(m.height)); if (m.seconds) fd.append("video_seconds", String(m.seconds)); }
+  if (opts?.confirmedCost !== undefined) fd.append("confirmed_cost", String(opts.confirmedCost));
+  if (opts?.jobId) fd.append("job_id", opts.jobId);
   let res: Response;
   try {
     const { supabase } = await import("@/integrations/supabase/client");
@@ -93,6 +116,10 @@ export async function analyzeVideo(file: File, consentId: string, signal: AbortS
   const body = await res.json().catch(() => ({} as Record<string, unknown>));
   if (!res.ok) {
     const msg = String((body as { error?: string }).error ?? `Request failed (${res.status})`);
+    const code = (body as { code?: string }).code;
+    if (res.status === 401 && code === "LOGIN_REQUIRED") throw new AnalyzeError("login", msg);
+    if (res.status === 409 && code === "PRICE_CHANGED") throw new AnalyzeError("price", msg, Number((body as { credits?: number }).credits));
+    if (res.status === 422) throw new AnalyzeError("invalid", msg);
     if (res.status === 429) throw new AnalyzeError("rate", msg);
     if (res.status === 402) throw new AnalyzeError("credits", msg);
     if (res.status === 503) throw new AnalyzeError("waking", msg);

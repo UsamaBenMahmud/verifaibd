@@ -38,6 +38,27 @@ export type Database = {
         }
         Relationships: []
       }
+      account_flags: {
+        Row: {
+          suspend_reason: string | null
+          suspended_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          suspend_reason?: string | null
+          suspended_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          suspend_reason?: string | null
+          suspended_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       analyses: {
         Row: {
           admin_notes: string | null
@@ -338,35 +359,103 @@ export type Database = {
         }
         Relationships: []
       }
+      credit_allocations: {
+        Row: {
+          expires_at: string | null
+          id: string
+          issued_at: string
+          ledger_id: string | null
+          original_amount: number
+          remaining_amount: number
+          source: string
+          user_id: string
+        }
+        Insert: {
+          expires_at?: string | null
+          id?: string
+          issued_at?: string
+          ledger_id?: string | null
+          original_amount: number
+          remaining_amount: number
+          source: string
+          user_id: string
+        }
+        Update: {
+          expires_at?: string | null
+          id?: string
+          issued_at?: string
+          ledger_id?: string | null
+          original_amount?: number
+          remaining_amount?: number
+          source?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      credit_draws: {
+        Row: {
+          allocation_id: string
+          amount: number
+          id: string
+          ledger_id: string
+        }
+        Insert: {
+          allocation_id: string
+          amount: number
+          id?: string
+          ledger_id: string
+        }
+        Update: {
+          allocation_id?: string
+          amount?: number
+          id?: string
+          ledger_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_draws_allocation_id_fkey"
+            columns: ["allocation_id"]
+            isOneToOne: false
+            referencedRelation: "credit_allocations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       credit_ledger: {
         Row: {
           created_at: string
           delta: number
+          expires_at: string | null
           id: string
           idempotency_key: string
           note: string | null
           reason: string
           ref_id: string | null
+          source: string | null
           user_id: string
         }
         Insert: {
           created_at?: string
           delta: number
+          expires_at?: string | null
           id?: string
           idempotency_key: string
           note?: string | null
           reason: string
           ref_id?: string | null
+          source?: string | null
           user_id: string
         }
         Update: {
           created_at?: string
           delta?: number
+          expires_at?: string | null
           id?: string
           idempotency_key?: string
           note?: string | null
           reason?: string
           ref_id?: string | null
+          source?: string | null
           user_id?: string
         }
         Relationships: []
@@ -1117,6 +1206,14 @@ export type Database = {
         Returns: undefined
       }
       credit_balance: { Args: { _user: string }; Returns: number }
+      credit_breakdown: {
+        Args: { _user: string }
+        Returns: {
+          next_expiry: string
+          remaining: number
+          source: string
+        }[]
+      }
       docs_publicly_available: { Args: never; Returns: boolean }
       grant_credits: {
         Args: {
@@ -1124,6 +1221,18 @@ export type Database = {
           _key: string
           _note: string
           _reason: string
+          _user: string
+        }
+        Returns: undefined
+      }
+      grant_credits_src: {
+        Args: {
+          _amount: number
+          _expires: string
+          _key: string
+          _note: string
+          _reason: string
+          _source: string
           _user: string
         }
         Returns: undefined

@@ -5,7 +5,7 @@ import { API_MAX_BYTES, ALLOWED_VIDEO_TYPE, UPLOAD_LIMIT_MESSAGE, TYPE_MESSAGE, 
 export const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, x-api-key",
+  "Access-Control-Allow-Headers": "Content-Type, x-api-key, idempotency-key",
   "Access-Control-Expose-Headers": "X-Credits-Remaining, X-Credits-Cost",
 };
 const json = (b: unknown, status = 200, extra: Record<string, string> = {}) =>
@@ -45,8 +45,10 @@ export async function analyzeApiHandler({ request }: { request: Request }) {
   }
 
   let file: FormDataEntryValue | null = null;
+  let form: FormData | null = null;
   try {
-    file = (await request.formData()).get("file");
+    form = await request.formData();
+    file = form.get("file");
   } catch {
     return json({ error: "Send multipart/form-data with a 'file' field" }, 400);
   }
@@ -62,10 +64,17 @@ export async function analyzeApiHandler({ request }: { request: Request }) {
     const extra: Record<string, string> = {};
     if (ownerId) {
       // Live keys draw from the owner's balance: reserve → analyze → consume, refund on failure.
-      const { withCredits, analysisCost } = await import("@/lib/credits");
-      const { rpcCaller, getRules, afterAnalysis } = await import("@/lib/credits.server");
-      const cost = analysisCost(await getRules());
-      const r = await withCredits(await rpcCaller(), { userId: ownerId, amount: cost, key: `api:${crypto.randomUUID()}` }, async () => {
+      const { withCredits } = await import("@/lib/credits");
+      const { rpcCaller, afterAnalysis } = await import("@/lib/credits.server");
+      const { quoteUpload, isSuspended } = await import("@/lib/pricing.server");
+      if (await isSuspended(ownerId)) return json({ error: "Account suspended" }, 403);
+      const q = await quoteUpload(file as File, form);
+      if (!q.ok) return json({ error: q.detail, code: q.error }, 422);
+      const cost = q.credits;
+      const max = Number(form?.get("max_credits") ?? NaN);
+      if (Number.isFinite(max) && max < cost) return json({ error: `This file costs ${cost} credits, above max_credits.`, code: "PRICE_CHANGED", credits: cost }, 409, { "X-Credits-Cost": String(cost) });
+      const idem = (request.headers.get("idempotency-key") ?? "").slice(0, 80);
+      const r = await withCredits(await rpcCaller(), { userId: ownerId, amount: cost, key: idem ? `api:${ownerId}:${idem}` : `api:${crypto.randomUUID()}` }, async () => {
         const o = await run({ userId: ownerId! });
         return { value: o, ref: o.receipt_id };
       });

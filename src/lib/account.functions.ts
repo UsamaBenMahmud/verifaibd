@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { monthlyGrantKey } from "@/lib/credits";
 
 const DISPOSABLE = ["mailinator.com", "guerrillamail.com", "10minutemail.com", "tempmail.com", "yopmail.com", "trashmail.com", "sharklasers.com", "getnada.com"];
 
@@ -11,6 +10,7 @@ export const getAccount = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { getRules, getReferralRules } = await import("@/lib/credits.server");
     const uid = context.userId;
+    await ensureWelcome(uid);
     const since = new Date(Date.now() - 30 * 864e5).toISOString();
     const [bal, ledger, receipts, keys, refs, user, rules, rr] = await Promise.all([
       supabaseAdmin.rpc("credit_balance", { _user: uid }),
@@ -31,39 +31,46 @@ export const getAccount = createServerFn({ method: "GET" })
       mix[v] = (mix[v] ?? 0) + 1;
       if (r.api_key_id) perKey[r.api_key_id] = (perKey[r.api_key_id] ?? 0) + 1;
     }
-    const grantKey = monthlyGrantKey(uid);
-    const grantedThisMonth = (ledger.data ?? []).some((l) => l.reason === "grant" && l.note === "monthly free grant" && l.created_at.slice(0, 7) === new Date().toISOString().slice(0, 7));
-    void grantKey;
+    const [breakdown, sub] = await Promise.all([
+      supabaseAdmin.rpc("credit_breakdown", { _user: uid }),
+      supabaseAdmin.from("subscriptions").select("price_id,status,current_period_end,cancel_at_period_end,environment").eq("user_id", uid).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    const charged: Record<string, number> = {};
+    for (const l of ledger.data ?? []) if (l.reason === "usage" && l.ref_id) charged[l.ref_id] = -l.delta;
+    const monthStart = new Date().toISOString().slice(0, 7);
+    const usedThisMonth = (ledger.data ?? []).filter((l) => l.reason === "usage" && l.created_at.slice(0, 7) === monthStart).reduce((n, l) => n - l.delta, 0);
     return {
       email: user.data.user?.email ?? "",
       verified: !!user.data.user?.email_confirmed_at,
       balance: (bal.data as number) ?? 0,
       ledger: ledger.data ?? [],
-      receipts: rows.map((r) => ({ id: r.id, verdict: r.verdict, created_at: r.created_at, source: r.source })),
+      receipts: rows.map((r) => ({ id: r.id, verdict: r.verdict, created_at: r.created_at, source: r.source, credits: charged[r.id] ?? null })),
+      breakdown: (breakdown.data ?? []) as { source: string; remaining: number; next_expiry: string | null }[],
+      subscription: sub.data ?? null,
+      usedThisMonth, totalVerifications: rows.length,
       days, mix,
       keys: (keys.data ?? []).map((k) => ({ ...k, uses30: perKey[k.id] ?? 0 })),
       referrals: { total: refs.data?.length ?? 0, rewarded: (refs.data ?? []).filter((r) => r.rewarded_at).length, bonus: rr.bonus, cap: rr.max_bonuses_per_user },
-      rules, grantedThisMonth, userId: uid,
+      rules, userId: uid,
     };
   });
 
-export const claimMonthlyGrant = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { getRules } = await import("@/lib/credits.server");
-    const { data } = await supabaseAdmin.auth.admin.getUserById(context.userId);
-    const u = data.user;
-    if (!u?.email_confirmed_at) throw new Error("Verify your email first.");
-    const domain = (u.email ?? "").split("@")[1]?.toLowerCase() ?? "";
-    if (DISPOSABLE.includes(domain)) {
-      await supabaseAdmin.from("abuse_flags").insert({ kind: "disposable_email", detail: "grant blocked" });
-      throw new Error("Free credits are not available for disposable email addresses.");
-    }
-    const rules = await getRules();
-    await supabaseAdmin.rpc("grant_credits", { _user: context.userId, _amount: rules.free_monthly_grant, _reason: "grant", _note: "monthly free grant", _key: monthlyGrantKey(context.userId) });
-    return { ok: true };
-  });
+/** New accounts created on or after this date get the one-time welcome credits. */
+export const WELCOME_CUTOFF = "2026-11-18T00:00:00Z";
+
+/** Grants welcome credits once per account (idempotency key), only to verified, non-disposable emails. */
+async function ensureWelcome(uid: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { getPricing } = await import("@/lib/pricing.server");
+  const { data } = await supabaseAdmin.auth.admin.getUserById(uid);
+  const u = data.user;
+  if (!u?.email_confirmed_at || u.created_at < WELCOME_CUTOFF) return;
+  const domain = (u.email ?? "").split("@")[1]?.toLowerCase() ?? "";
+  if (DISPOSABLE.includes(domain)) return;
+  const rules = await getPricing();
+  if (rules.welcome_credits <= 0) return;
+  await supabaseAdmin.rpc("grant_credits_src", { _user: uid, _amount: rules.welcome_credits, _reason: "grant", _note: "welcome credits", _key: `welcome:${uid}`, _source: "welcome", _expires: null as unknown as string });
+}
 
 export const applyReferral = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

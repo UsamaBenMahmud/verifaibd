@@ -17,14 +17,19 @@ import { Route as AnalyzeImageRouteImport } from './routes/analyze-image'
 import { Route as ArchitectureRouteImport } from './routes/architecture'
 import { Route as ChangelogRouteImport } from './routes/changelog'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DetectRouteImport } from './routes/detect'
 import { Route as DevelopersRouteImport } from './routes/developers'
 import { Route as ExtensionRouteImport } from './routes/extension'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as ModelRouteImport } from './routes/model'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ResponsibleUseRouteImport } from './routes/responsible-use'
 import { Route as RoadmapRouteImport } from './routes/roadmap'
+import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StatusRouteImport } from './routes/status'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -84,6 +89,11 @@ const ContactRoute = ContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DetectRoute = DetectRouteImport.update({
   id: '/detect',
   path: '/detect',
@@ -97,6 +107,16 @@ const DevelopersRoute = DevelopersRouteImport.update({
 const ExtensionRoute = ExtensionRouteImport.update({
   id: '/extension',
   path: '/extension',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ModelRoute = ModelRouteImport.update({
@@ -114,6 +134,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResponsibleUseRoute = ResponsibleUseRouteImport.update({
   id: '/responsible-use',
   path: '/responsible-use',
@@ -122,6 +147,11 @@ const ResponsibleUseRoute = ResponsibleUseRouteImport.update({
 const RoadmapRoute = RoadmapRouteImport.update({
   id: '/roadmap',
   path: '/roadmap',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -226,14 +256,19 @@ export interface FileRoutesByFullPath {
   '/architecture': typeof ArchitectureRoute
   '/changelog': typeof ChangelogRoute
   '/contact': typeof ContactRoute
+  '/dashboard': typeof DashboardRoute
   '/detect': typeof DetectRoute
   '/developers': typeof DevelopersRoute
   '/extension': typeof ExtensionRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
   '/model': typeof ModelRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/responsible-use': typeof ResponsibleUseRoute
   '/roadmap': typeof RoadmapRoute
+  '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/status': typeof StatusRoute
   '/terms': typeof TermsRoute
@@ -262,14 +297,19 @@ export interface FileRoutesByTo {
   '/architecture': typeof ArchitectureRoute
   '/changelog': typeof ChangelogRoute
   '/contact': typeof ContactRoute
+  '/dashboard': typeof DashboardRoute
   '/detect': typeof DetectRoute
   '/developers': typeof DevelopersRoute
   '/extension': typeof ExtensionRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
   '/model': typeof ModelRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/responsible-use': typeof ResponsibleUseRoute
   '/roadmap': typeof RoadmapRoute
+  '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/status': typeof StatusRoute
   '/terms': typeof TermsRoute
@@ -299,14 +339,19 @@ export interface FileRoutesById {
   '/architecture': typeof ArchitectureRoute
   '/changelog': typeof ChangelogRoute
   '/contact': typeof ContactRoute
+  '/dashboard': typeof DashboardRoute
   '/detect': typeof DetectRoute
   '/developers': typeof DevelopersRoute
   '/extension': typeof ExtensionRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
   '/model': typeof ModelRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/responsible-use': typeof ResponsibleUseRoute
   '/roadmap': typeof RoadmapRoute
+  '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/status': typeof StatusRoute
   '/terms': typeof TermsRoute
@@ -337,14 +382,19 @@ export interface FileRouteTypes {
     | '/architecture'
     | '/changelog'
     | '/contact'
+    | '/dashboard'
     | '/detect'
     | '/developers'
     | '/extension'
+    | '/forgot-password'
+    | '/login'
     | '/model'
     | '/pricing'
     | '/privacy'
+    | '/reset-password'
     | '/responsible-use'
     | '/roadmap'
+    | '/signup'
     | '/sitemap.xml'
     | '/status'
     | '/terms'
@@ -373,14 +423,19 @@ export interface FileRouteTypes {
     | '/architecture'
     | '/changelog'
     | '/contact'
+    | '/dashboard'
     | '/detect'
     | '/developers'
     | '/extension'
+    | '/forgot-password'
+    | '/login'
     | '/model'
     | '/pricing'
     | '/privacy'
+    | '/reset-password'
     | '/responsible-use'
     | '/roadmap'
+    | '/signup'
     | '/sitemap.xml'
     | '/status'
     | '/terms'
@@ -409,14 +464,19 @@ export interface FileRouteTypes {
     | '/architecture'
     | '/changelog'
     | '/contact'
+    | '/dashboard'
     | '/detect'
     | '/developers'
     | '/extension'
+    | '/forgot-password'
+    | '/login'
     | '/model'
     | '/pricing'
     | '/privacy'
+    | '/reset-password'
     | '/responsible-use'
     | '/roadmap'
+    | '/signup'
     | '/sitemap.xml'
     | '/status'
     | '/terms'
@@ -446,14 +506,19 @@ export interface RootRouteChildren {
   ArchitectureRoute: typeof ArchitectureRoute
   ChangelogRoute: typeof ChangelogRoute
   ContactRoute: typeof ContactRoute
+  DashboardRoute: typeof DashboardRoute
   DetectRoute: typeof DetectRoute
   DevelopersRoute: typeof DevelopersRoute
   ExtensionRoute: typeof ExtensionRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
+  LoginRoute: typeof LoginRoute
   ModelRoute: typeof ModelRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   ResponsibleUseRoute: typeof ResponsibleUseRoute
   RoadmapRoute: typeof RoadmapRoute
+  SignupRoute: typeof SignupRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StatusRoute: typeof StatusRoute
   TermsRoute: typeof TermsRoute
@@ -532,6 +597,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/detect': {
       id: '/detect'
       path: '/detect'
@@ -551,6 +623,20 @@ declare module '@tanstack/react-router' {
       path: '/extension'
       fullPath: '/extension'
       preLoaderRoute: typeof ExtensionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/model': {
@@ -574,6 +660,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/responsible-use': {
       id: '/responsible-use'
       path: '/responsible-use'
@@ -586,6 +679,13 @@ declare module '@tanstack/react-router' {
       path: '/roadmap'
       fullPath: '/roadmap'
       preLoaderRoute: typeof RoadmapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -726,14 +826,19 @@ const rootRouteChildren: RootRouteChildren = {
   ArchitectureRoute: ArchitectureRoute,
   ChangelogRoute: ChangelogRoute,
   ContactRoute: ContactRoute,
+  DashboardRoute: DashboardRoute,
   DetectRoute: DetectRoute,
   DevelopersRoute: DevelopersRoute,
   ExtensionRoute: ExtensionRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
+  LoginRoute: LoginRoute,
   ModelRoute: ModelRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   ResponsibleUseRoute: ResponsibleUseRoute,
   RoadmapRoute: RoadmapRoute,
+  SignupRoute: SignupRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StatusRoute: StatusRoute,
   TermsRoute: TermsRoute,
