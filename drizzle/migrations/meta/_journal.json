@@ -64,6 +64,13 @@
       "when": 1794982007560,
       "tag": "0008_credit_allocations_and_pricing",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794983580102,
+      "tag": "0009_owner_admin_on_confirm",
+      "breakpoints": true
     }
   ]
 }

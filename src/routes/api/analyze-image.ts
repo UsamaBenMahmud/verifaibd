@@ -73,14 +73,14 @@ export const Route = createFileRoute("/api/analyze-image")({
           let out: Awaited<ReturnType<typeof run>>;
           if (userId) {
             const { withCredits } = await import("@/lib/credits");
-            const { rpcCaller, afterAnalysis } = await import("@/lib/credits.server");
-            const metered = await withCredits(await rpcCaller(), { userId, amount: cost, key: jobKey }, async () => {
+            const { rpcCaller, afterAnalysis, isUnlimited } = await import("@/lib/credits.server");
+            const metered = await withCredits(await rpcCaller(), { userId, unlimited: await isUnlimited(userId), amount: cost, key: jobKey }, async () => {
               const value = await run();
               return { value, ref: value.receipt_id };
             });
             out = metered.value;
             out.analysis.credits_remaining = metered.remaining;
-            out.analysis.credits_charged = cost;
+            out.analysis.credits_charged = metered.remaining >= 999999 ? 0 : cost;
             afterAnalysis(userId, out.receipt_id, out.verdict, out.score, metered.remaining).catch(() => console.error("Post-analysis notification failed"));
           } else out = await run();
           return json(out.analysis);

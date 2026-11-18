@@ -11,6 +11,8 @@ export const getWallet = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { isUnlimited } = await import("@/lib/credits.server");
+    if (await isUnlimited(context.userId)) return { balance: 999999, unlimited: true };
     const { data } = await supabaseAdmin.rpc("credit_balance", { _user: context.userId });
-    return { balance: Math.max(0, (data as number) ?? 0) };
+    return { unlimited: false, balance: Math.max(0, (data as number) ?? 0) };
   });

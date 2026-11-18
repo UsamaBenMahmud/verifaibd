@@ -24,3 +24,4 @@
 - Team accounts use `org_teams`/`org_members`/`org_ledger` (service-role only, via `src/lib/teams.functions.ts`); team pool moves only through `org_fund`/`org_grant`/`org_purchase`. Why: the older `team_members` table is the public About-page team list.
 - The Space accepts video only; images are converted to a short clip in the browser (`imageToClip`) before upload, so the server path stays video-only.
 - Current Gradio predict requests include video and face-crop boolean; both label and details outputs pass through spacePrediction. Why: omitted inputs break inference and dropping the second output loses real report fields.
+- Admins (`is_admin`) are never charged: `withCredits({unlimited})` skips the ledger via `isUnlimited` in `credits.server.ts` for web, API and extension. The owner email becomes admin only after email verification (trigger `grant_owner_admin`). Why: owner can test freely without editing balances.

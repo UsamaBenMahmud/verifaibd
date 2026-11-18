@@ -43,11 +43,16 @@ export function grossMarginPct(revenue: number, cost: number): number | null {
  * Run work with a credit reservation: reserve, then consume on success or
  * refund on any error. `rpc` is the database caller (injected for tests).
  */
+/** Balance shown to admins, who are never charged. */
+export const UNLIMITED_BALANCE = 999999;
+
 export async function withCredits<T>(
   rpc: (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null; data?: unknown }>,
-  opts: { userId: string; amount: number; key: string },
+  opts: { userId: string; amount: number; key: string; unlimited?: boolean },
   work: () => Promise<{ value: T; ref: string }>,
 ): Promise<{ value: T; remaining: number }> {
+  // Admin testing: no reservation, no charge.
+  if (opts.unlimited) return { value: (await work()).value, remaining: UNLIMITED_BALANCE };
   const r = await rpc("reserve_credits", { _user: opts.userId, _amount: opts.amount, _key: opts.key });
   if (r.error) throw new Error(r.error.message.includes("INSUFFICIENT_CREDITS") ? "INSUFFICIENT_CREDITS" : "CREDIT_ERROR");
   try {

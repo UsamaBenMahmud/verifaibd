@@ -81,3 +81,10 @@ export async function afterAnalysis(userId: string, receiptId: string, verdict: 
   await rpc("grant_credits", { _user: userId, _amount: rr.bonus, _reason: "grant", _note: "referral bonus", _key: `ref:${ref.id}:referred` });
   await db.from("referrals").update({ rewarded_at: new Date().toISOString() }).eq("id", ref.id);
 }
+
+/** Admins test with unlimited credits (checked in the database). */
+export async function isUnlimited(userId: string): Promise<boolean> {
+  const db = await admin();
+  const { data } = await (db.rpc as any)("is_admin", { _user_id: userId });
+  return data === true;
+}

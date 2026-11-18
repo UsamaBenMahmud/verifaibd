@@ -26,8 +26,8 @@ export function CostPanel({ meta, rules, balance, signedIn, isSample, serverCost
         {meta.kind === "video" ? row(L("Duration", "দৈর্ঘ্য"), meta.seconds ? `${meta.seconds.toFixed(1)} s` : "—") : row(L("Aspect ratio", "অনুপাত"), meta.width ? aspectLabel(meta.width, meta.height) : "—")}
         {row(L("Credits required", "প্রয়োজনীয় ক্রেডিট"), cost ?? "—")}
         {signedIn && balance !== null && <>
-          {row(L("Available credits", "উপলব্ধ ক্রেডিট"), balance)}
-          {cost !== null && row(L("Balance after", "পরে ব্যালান্স"), Math.max(0, balance - cost))}
+          {row(L("Available credits", "উপলব্ধ ক্রেডিট"), balance >= 999999 ? L("Unlimited (admin)", "আনলিমিটেড (অ্যাডমিন)") : balance)}
+          {cost !== null && balance < 999999 && row(L("Balance after", "পরে ব্যালান্স"), Math.max(0, balance - cost))}
         </>}
       </dl>
       {q && !q.ok && <p className="mt-2 text-fake">{q.error === "EXTREME_ASPECT" ? L("This aspect ratio is too extreme to analyze reliably.", "এই অনুপাত নির্ভরযোগ্যভাবে বিশ্লেষণ করা যায় না।") : q.error === "UNSUPPORTED_RESOLUTION" ? L(`Videos above ${rules?.video_max_height}p are not supported yet.`, `${rules?.video_max_height}p-এর বেশি ভিডিও এখনো সমর্থিত নয়।`) : q.detail}</p>}

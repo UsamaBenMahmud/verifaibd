@@ -42,3 +42,13 @@ describe("credits", () => {
   it("low balance at 20% of grant", () => { expect(isLowBalance(2, DEFAULT_RULES)).toBe(true); expect(isLowBalance(3, DEFAULT_RULES)).toBe(false); });
   it("margin hidden with no revenue", () => { expect(grossMarginPct(0, 1)).toBeNull(); expect(grossMarginPct(100, 25)).toBe(75); });
 });
+
+describe("admin unlimited credits", () => {
+  it("never reserves or charges credits for admins", async () => {
+    const calls: string[] = [];
+    const rpc = async (fn: string) => { calls.push(fn); return { error: null, data: 0 }; };
+    const r = await withCredits(rpc, { userId: "admin", amount: 50, key: "a1", unlimited: true }, async () => ({ value: "ok", ref: "r" }));
+    expect(r.value).toBe("ok");
+    expect(calls).toEqual([]);
+  });
+});

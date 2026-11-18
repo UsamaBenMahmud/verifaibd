@@ -65,7 +65,7 @@ export async function analyzeApiHandler({ request }: { request: Request }) {
     if (ownerId) {
       // Live keys draw from the owner's balance: reserve → analyze → consume, refund on failure.
       const { withCredits } = await import("@/lib/credits");
-      const { rpcCaller, afterAnalysis } = await import("@/lib/credits.server");
+      const { rpcCaller, afterAnalysis, isUnlimited } = await import("@/lib/credits.server");
       const { quoteUpload, isSuspended } = await import("@/lib/pricing.server");
       if (await isSuspended(ownerId)) return json({ error: "Account suspended" }, 403);
       const q = await quoteUpload(file as File, form);
@@ -74,7 +74,7 @@ export async function analyzeApiHandler({ request }: { request: Request }) {
       const max = Number(form?.get("max_credits") ?? NaN);
       if (Number.isFinite(max) && max < cost) return json({ error: `This file costs ${cost} credits, above max_credits.`, code: "PRICE_CHANGED", credits: cost }, 409, { "X-Credits-Cost": String(cost) });
       const idem = (request.headers.get("idempotency-key") ?? "").slice(0, 80);
-      const r = await withCredits(await rpcCaller(), { userId: ownerId, amount: cost, key: idem ? `api:${ownerId}:${idem}` : `api:${crypto.randomUUID()}` }, async () => {
+      const r = await withCredits(await rpcCaller(), { userId: ownerId, unlimited: await isUnlimited(ownerId), amount: cost, key: idem ? `api:${ownerId}:${idem}` : `api:${crypto.randomUUID()}` }, async () => {
         const o = await run({ userId: ownerId! });
         return { value: o, ref: o.receipt_id };
       });
