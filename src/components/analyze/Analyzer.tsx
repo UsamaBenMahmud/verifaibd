@@ -187,7 +187,7 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
             onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
             onDragLeave={() => setDrag(false)}
             onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files?.[0]; if (f) pick(f); }}
-            className={`surface rounded-2xl border-2 border-dashed p-8 sm:p-12 text-center transition ${drag ? "border-primary bg-accent" : "border-border"}`}
+            className={`surface scan-grid rounded-2xl border-2 border-dashed p-8 sm:p-12 text-center transition ${drag ? "border-primary bg-accent" : "border-border"}`}
           >
             <Upload className="mx-auto h-10 w-10 text-highlight" aria-hidden />
             <p className="mt-4 font-display text-xl">{mode === "image" ? L("Drag and drop an image", "ছবি টেনে আনুন") : L("Drag and drop a video or image", "ভিডিও বা ছবি টেনে আনুন")}</p>

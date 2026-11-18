@@ -71,12 +71,12 @@
 }
 
 :root {
-  --bg-deep: #11142A;
-  --bg-surface: #1B1F3B;
-  --bg-card: #1B1F3B;
+  --bg-deep: #0B1020;
+  --bg-surface: #151B33;
+  --bg-card: #151B33;
   --accent-cyan: #5C82FF;
   --accent-violet: #5C82FF;
-  --highlight: #A9BEFF;
+  --highlight: #F5A524;
   --verdict-real: #34D399;
   --verdict-fake: #FF4D6D;
   --verdict-uncertain: #FBBF24;
@@ -85,28 +85,28 @@
   --warning: var(--verdict-uncertain);
 
   --radius: 1rem;
-  --background: #11142A;
-  --foreground: #F3F2EC;
-  --card: #1B1F3B;
-  --card-foreground: #F3F2EC;
-  --popover: #1B1F3B;
+  --background: #0B1020;
+  --foreground: #EDEFF7;
+  --card: #151B33;
+  --card-foreground: #EDEFF7;
+  --popover: #151B33;
   --popover-foreground: #F3F2EC;
   --primary: #2F5DFF;
   --primary-foreground: #FFFFFF;
-  --secondary: #242946;
+  --secondary: #1C2340;
   --secondary-foreground: #F3F2EC;
-  --muted: #242946;
+  --muted: #1C2340;
   --muted-foreground: #A4A8BD;
-  --accent: #30365A;
+  --accent: #232B4D;
   --accent-foreground: #F3F2EC;
   --destructive: #FF4D6D;
   --destructive-foreground: #FFFFFF;
-  --border: #30365A;
-  --input: #30365A;
+  --border: #263055;
+  --input: #263055;
   --ring: #A9BEFF;
   --hero-glow: radial-gradient(60% 50% at 50% 0%, rgba(47, 93, 255, 0.18) 0%, rgba(47, 93, 255, 0.06) 45%, transparent 75%);
 
-  --sidebar: #1B1F3B;
+  --sidebar: #151B33;
   --sidebar-foreground: #F3F2EC;
   --sidebar-primary: #5C82FF;
   --sidebar-primary-foreground: #FFFFFF;
@@ -122,7 +122,7 @@ html.light {
   --bg-card: #FFFFFF;
   --accent-cyan: #2F5DFF;
   --accent-violet: #2F5DFF;
-  --highlight: #2F5DFF;
+  --highlight: #B45309;
   --verdict-real: #047857;
   --verdict-fake: #C81E45;
   --verdict-uncertain: #92400E;
@@ -143,7 +143,7 @@ html.light {
   --border: #E6E3DA;
   --input: #E6E3DA;
   --ring: #2F5DFF;
-  --hero-glow: radial-gradient(60% 50% at 50% 0%, rgba(47, 93, 255, 0.08) 0%, rgba(47, 93, 255, 0.02) 45%, transparent 75%);
+  --hero-glow: none;
   --sidebar: #FFFFFF;
   --sidebar-foreground: #1B1F3B;
   --sidebar-border: #E6E3DA;
@@ -225,3 +225,22 @@ html[lang="bn"] .tracking-widest, html[lang="bn"] .tracking-wider { font-family:
 /* Google sign-in button: Google branding themes (light / dark). */
 .google-btn { background: #FFFFFF; color: #1F1F1F; border: 1px solid #747775; }
 .dark .google-btn { background: #131314; color: #E3E3E3; border-color: #8E918F; }
+
+/* Subtle 3D hover: cards tilt toward the pointer with a faint blue edge glow. */
+.surface, .tilt { transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; transform-style: preserve-3d; }
+.surface.tilting, .tilt.tilting {
+  transform: perspective(900px) rotateX(var(--rx, 0)) rotateY(var(--ry, 0)) translateZ(0);
+  border-color: color-mix(in oklab, var(--primary) 55%, var(--border));
+  background-image: radial-gradient(400px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--primary) 10%, transparent), transparent 60%);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 20%, transparent), 0 10px 30px -18px color-mix(in oklab, var(--primary) 60%, transparent);
+}
+html.light .surface.tilting, html.light .tilt.tilting { box-shadow: none; }
+button:not(:disabled), a.btn-press { transition: transform .15s ease, background-color .2s ease, border-color .2s ease; }
+@media (hover: hover) { button.btn-press:not(:disabled):hover, a.btn-press:hover { transform: translateY(-1px); } }
+/* Faint forensic grid for the upload area */
+@utility scan-grid {
+  background-image: linear-gradient(color-mix(in oklab, var(--primary) 8%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--primary) 8%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+html.light [class*="shadow-"] { --tw-shadow-color: transparent; }
+@media (prefers-reduced-motion: reduce) { .surface.tilting, .tilt.tilting { transform: none; } }
