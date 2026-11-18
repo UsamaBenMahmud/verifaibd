@@ -2,15 +2,21 @@
 <html lang="en">
 <head><meta charset="utf-8"><title>VerifAI</title>
 <style>
-body{font:13px/1.45 system-ui,sans-serif;width:300px;margin:0;padding:14px;background:#0f0d1f;color:#ece9ff}
-h1{font-size:15px;margin:0 0 8px}label{display:block;margin:8px 0 4px}
-input{width:100%;box-sizing:border-box;padding:6px;border-radius:8px;border:1px solid #3b3566;background:#17142d;color:inherit}
-button{margin-top:10px;width:100%;padding:8px;border-radius:10px;border:0;background:#7c5cff;color:#fff;font-weight:600;cursor:pointer}
-button:disabled{opacity:.5}small,.muted{color:#a9a3cf}#out{margin-top:10px}a{color:#b8a8ff}
+body{font:13px/1.5 system-ui,sans-serif;width:310px;margin:0;padding:16px;background:#FAFAF7;color:#1B1F3B}
+h1{font-size:16px;margin:0 0 6px;letter-spacing:-.01em}h1 span{color:#2F5DFF}
+label{display:block;margin:10px 0 4px;font-weight:600}
+input{width:100%;box-sizing:border-box;padding:7px 9px;border-radius:8px;border:1px solid #E6E3DA;background:#fff;color:inherit}
+input:focus{outline:2px solid #2F5DFF;outline-offset:1px}
+button{margin-top:12px;width:100%;padding:9px;border-radius:10px;border:0;background:#2F5DFF;color:#fff;font-weight:600;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}small,.muted{color:#5B5F78}#out{margin-top:10px}a{color:#2F5DFF;font-weight:600}
+.promise{margin:8px 0;padding:6px 8px;border-radius:8px;background:#EEF2FF;color:#1B1F3B;font-size:12px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;color:#fff}
+.fake{background:#C62828}.real{background:#1E7D4F}.uncertain{background:#B26A00}
 </style></head>
 <body>
-<h1>VerifAI (Beta)</h1>
-<p class="muted">On allowed sites a drop zone appears: drag any image or video onto it. Or record up to 5 seconds of the largest video on this page and sends only that clip. Automated estimate, not proof.</p>
+<h1>Verif<span>AI</span> (Beta)</h1>
+<p class="promise">Checked, then deleted. Never stored.</p>
+<p class="muted">On allowed sites a drop zone appears: drag any image or video onto it. Right-click any image or video and choose "Verify with VerifAI". Or record up to 5 seconds of the largest video on this page. Automated estimate, not proof.</p>
 <label for="key">API key (sandbox or live)</label>
 <input id="key" placeholder="vfai_test_…" autocomplete="off">
 <label><input type="checkbox" id="allow" style="width:auto"> Allow on <span id="host"></span></label>

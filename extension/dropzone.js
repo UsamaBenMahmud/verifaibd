@@ -3,11 +3,11 @@
   if (window.__verifaiDrop) return; window.__verifaiDrop = true;
   const box = document.createElement("div");
   box.setAttribute("role", "region"); box.setAttribute("aria-label", "VerifAI drop zone");
-  box.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:2147483647;width:220px;padding:12px;border-radius:14px;background:#0f0d1f;color:#ece9ff;font:13px/1.4 system-ui,sans-serif;border:2px dashed #7c5cff;box-shadow:0 8px 30px rgba(0,0,0,.4)";
+  box.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:2147483647;width:220px;padding:12px;border-radius:14px;background:#FAFAF7;color:#1B1F3B;font:13px/1.4 system-ui,sans-serif;border:2px dashed #2F5DFF;box-shadow:0 8px 30px rgba(27,31,59,.18)";
   const out = document.createElement("div"); out.setAttribute("aria-live", "polite");
   out.textContent = "VerifAI: drop an image or video here";
   const close = document.createElement("button"); close.textContent = "×"; close.setAttribute("aria-label", "Hide VerifAI drop zone");
-  close.style.cssText = "position:absolute;top:2px;right:6px;background:none;border:0;color:#a9a3cf;font-size:16px;cursor:pointer";
+  close.style.cssText = "position:absolute;top:2px;right:6px;background:none;border:0;color:#5B5F78;font-size:16px;cursor:pointer";
   close.onclick = () => box.remove();
   box.append(close, out); document.documentElement.append(box);
   const say = (t) => { out.textContent = t; };
@@ -26,14 +26,11 @@
     return new Blob(ch, { type: "video/webm" });
   }
 
-  box.addEventListener("dragover", (e) => { e.preventDefault(); box.style.borderColor = "#22d3ee"; });
-  box.addEventListener("dragleave", () => { box.style.borderColor = "#7c5cff"; });
-  box.addEventListener("drop", async (e) => {
-    e.preventDefault(); box.style.borderColor = "#7c5cff";
+  box.addEventListener("dragover", (e) => { e.preventDefault(); box.style.borderColor = "#1B1F3B"; });
+  box.addEventListener("dragleave", () => { box.style.borderColor = "#2F5DFF"; });
+  async function run(blob, url) {
     try {
-      let blob = e.dataTransfer.files?.[0] || null;
       if (!blob) {
-        const url = e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain");
         if (!/^https?:/.test(url)) throw new Error("Drag an image or video (not text).");
         say("Downloading media…");
         const r = await send({ type: "fetch-media", url });
@@ -47,9 +44,16 @@
       const label = String(j.verdict || "").replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
       const pf = typeof j.score === "number" ? (j.score > 1 ? j.score / 100 : j.score) : null;
       out.textContent = "";
-      const p = document.createElement("p"); p.style.margin = "0 0 6px"; p.textContent = `${label}${typeof pf === "number" ? ` · ${(pf * 100).toFixed(1)}% fake` : ""} — estimate, not proof.`;
-      const a = document.createElement("a"); a.href = j.receipt_url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Open full report"; a.style.color = "#b8a8ff";
+      const p = document.createElement("p"); p.style.margin = "0 0 6px"; const v = String(j.verdict || "").toLowerCase(); const col = v.includes("fake") ? "#C62828" : v.includes("real") ? "#1E7D4F" : "#B26A00";
+      const pill = document.createElement("span"); pill.textContent = label; pill.style.cssText = `display:inline-block;padding:2px 9px;border-radius:999px;background:${col};color:#fff;font-weight:700;margin-right:4px`;
+      p.append(pill, `${typeof pf === "number" ? `${(pf * 100).toFixed(1)}% fake · ` : ""}estimate, not proof. Media deleted after check.`);
+      const a = document.createElement("a"); a.href = j.receipt_url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Open full report"; a.style.color = "#2F5DFF";
       out.append(p, a);
     } catch (err) { say(err.message); }
+  }
+  window.__verifaiRun = (url) => { if (!box.isConnected) document.documentElement.append(box); run(null, url); };
+  box.addEventListener("drop", (e) => {
+    e.preventDefault(); box.style.borderColor = "#2F5DFF";
+    run(e.dataTransfer.files?.[0] || null, e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain"));
   });
 })();

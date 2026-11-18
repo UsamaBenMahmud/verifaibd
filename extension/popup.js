@@ -41,7 +41,7 @@ const out = (t) => { $("out").textContent = t; };
       const v = j.report?.verdict || j.verdict;
       const label = { fake: "Likely Fake", real: "Likely Real", uncertain: "Uncertain" }[v] || String(v);
       $("out").innerHTML = "";
-      const p = document.createElement("p"); p.textContent = `${label} — automated estimate, not proof.`;
+      const p = document.createElement("p"); const pill = document.createElement("span"); pill.className = `pill ${v}`; pill.textContent = label; p.append(pill, " automated estimate, not proof.");
       const a = document.createElement("a"); a.href = j.receipt_url; a.target = "_blank"; a.textContent = "Open signed report";
       $("out").append(p, a);
     } catch (e) {

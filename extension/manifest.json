@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "VerifAI (Beta)",
-  "version": "0.2.0",
-  "description": "Check a video or image with VerifAI: click the button or drag media onto the drop zone, on sites you allow.",
+  "version": "0.3.0",
+  "description": "Check a video or image with VerifAI: right-click it, drag it onto the drop zone, or capture the video on this page. Checked, then deleted.",
   "permissions": [
     "activeTab",
     "scripting",
-    "storage"
+    "storage",
+    "contextMenus"
   ],
   "host_permissions": [
     "https://verifaibd.lovable.app/*"

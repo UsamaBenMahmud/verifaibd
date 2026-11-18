@@ -34,3 +34,15 @@ chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
   if (!sites.includes(new URL(tab.url).hostname)) return;
   chrome.scripting.executeScript({ target: { tabId }, files: ["dropzone.js"] }).catch(() => {});
 });
+
+// Right-click "Verify with VerifAI" on any image or video.
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.create({ id: "verifai-check", title: "Verify with VerifAI", contexts: ["image", "video"] });
+});
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId !== "verifai-check" || !tab?.id || !info.srcUrl) return;
+  try {
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["dropzone.js"] });
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: (u) => window.__verifaiRun?.(u), args: [info.srcUrl] });
+  } catch { /* page blocks scripts (e.g. browser pages) */ }
+});
