@@ -78,6 +78,26 @@ function Home() {
         </div>
       </section>
 
+      <section aria-labelledby="privacy-promise" className="border-y border-border bg-card">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12 grid gap-6 md:grid-cols-[1.4fr_1fr] md:items-center">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-widest text-primary">{L("Our promise", "আমাদের প্রতিশ্রুতি")}</p>
+            <h2 id="privacy-promise" className="mt-3 font-display text-3xl sm:text-4xl font-bold">
+              {L("Checked, then deleted. Never stored.", "যাচাই, তারপর মুছে ফেলা। কখনো সংরক্ষণ নয়।")}
+            </h2>
+            <p className="mt-4 text-muted-foreground max-w-xl">
+              {L("Your video is analyzed in memory and discarded the moment the result is ready. We keep only a fingerprint (hash), the verdict and the score — never the video itself.",
+                "আপনার ভিডিও মেমরিতে বিশ্লেষণ হয় এবং ফলাফল তৈরি হওয়ামাত্র মুছে যায়। আমরা শুধু একটি ফিঙ্গারপ্রিন্ট (হ্যাশ), রায় ও স্কোর রাখি — ভিডিওটি কখনো নয়।")}
+            </p>
+          </div>
+          <ul className="grid gap-3 text-sm">
+            {[["Length, resolution and size read automatically", "দৈর্ঘ্য, রেজোলিউশন ও আকার স্বয়ংক্রিয়ভাবে পড়া হয়"], ["Video deleted right after analysis", "বিশ্লেষণের পরপরই ভিডিও মুছে ফেলা হয়"], ["No copy saved on our server", "আমাদের সার্ভারে কোনো কপি রাখা হয় না"]].map(([en, bn]) => (
+              <li key={en} className="flex items-center gap-3 rounded-xl border border-border bg-background px-4 py-3"><ShieldCheck className="h-5 w-5 text-primary shrink-0" aria-hidden />{L(en, bn)}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       <Section id="demo" title={DEMO_VIDEO_URL ? L("Watch the 90-second demo", "৯০ সেকেন্ডের ডেমো দেখুন") : L("From upload to receipt", "আপলোড থেকে রসিদ পর্যন্ত")}>
         <DemoVideo />
       </Section>

@@ -39,10 +39,10 @@ export function Planned({ label = "Planned" }: { label?: string }) {
 }
 
 export function ThemeToggle() {
-  const [light, setLight] = useState(false);
+  const [light, setLight] = useState(true);
   useEffect(() => {
     const saved = localStorage.getItem("verifai-theme");
-    const isLight = saved === "light";
+    const isLight = saved !== "dark";
     setLight(isLight);
     document.documentElement.classList.toggle("light", isLight);
     document.documentElement.classList.toggle("dark", !isLight);
