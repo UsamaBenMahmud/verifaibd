@@ -1,4 +1,7 @@
 # Roadmap — credits, payments, admin
+- [ ] Upload walkthrough to YouTube and set home demo link (blocked: no walkthrough video supplied and no YouTube connection available)
+- [x] Verify owner's existing signup, confirmed email and active admin access; real web sample analysis returned 200 with 0 credits charged
+- [x] Verify /status genuine usage reads back after admin analysis: 10 analyses, 4 likely fake, 6 likely real, 0 uncertain
 - [x] Current request: repair and verify Hugging Face prediction with real video (REAL, fake 0.2938, 16 frames)
 - [x] Current request: separate image analysis page and homepage entry (real model output, experimental still-clip conversion)
 - [x] Current request: installed extension worker and opt-in drop zone verified in Chromium
