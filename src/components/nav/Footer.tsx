@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useT, useLang, t } from "@/lib/i18n";
-import { KaggleButton, HfButton } from "@/components/nav/KaggleButton";
+import { KaggleButton } from "@/components/nav/KaggleButton";
 import { Logo } from "@/components/brand/Logo";
 import { CONTACT_EMAIL } from "@/lib/links";
 
@@ -37,7 +37,6 @@ export function Footer() {
         </nav>
         <div className="flex flex-col gap-2">
           <KaggleButton />
-          <HfButton />
         </div>
       </div>
     </footer>

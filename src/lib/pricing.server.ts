@@ -38,5 +38,3 @@ export async function isSuspended(userId: string): Promise<boolean> {
   const { data } = await supabaseAdmin.from("account_flags").select("suspended_at").eq("user_id", userId).maybeSingle();
   return !!data?.suspended_at;
 }
-
-export const SAMPLE_SHA256 = "bd6c8d20533e2917830460dba410de39cb6e8162142bda425dabe75104b82d69";

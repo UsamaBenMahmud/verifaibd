@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Copy, KeyRound, Loader2 } from "lucide-react";
+import { Copy, KeyRound } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { PageHeader, Section } from "@/components/ui-kit";
 import { useLang, t } from "@/lib/i18n";
@@ -11,11 +11,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { SignIn } from "@/components/SignIn";
 import { WebhooksPanel } from "@/components/account/WebhooksPanel";
 import { listApiKeys, createApiKey, revokeApiKey } from "@/lib/trust.functions";
-import { LIVE_LIMIT_PER_HOUR, SANDBOX_LIMIT_PER_HOUR, SANDBOX_KEY_TTL_MINUTES, MAX_MB, WEB_MAX_SECONDS } from "@/lib/apiLimits";
+import { LIVE_LIMIT_PER_HOUR, MAX_MB, WEB_MAX_SECONDS } from "@/lib/apiLimits";
 
 export const Route = createFileRoute("/developers")({
   staticData: { sitemap: true },
-  head: () => pageHead("Developers | VerifAI API", "POST /v1/analyze returns a verdict, score and signed receipt. API keys, rate limits, code samples and a sandbox.", "/developers", ogFor("developers")),
+  head: () => pageHead("Developers | VerifAI API", "POST /v1/analyze returns a verdict, score and signed receipt. Account-owned API keys, rate limits and code samples.", "/developers", ogFor("developers")),
   component: Developers,
 });
 
@@ -83,53 +83,10 @@ function Developers() {
           </div>
         </div>
       </Section>
-      <Section title={L("Try it", "চেষ্টা করুন")}>
-        <Sandbox />
-      </Section>
       <Section title={L("Your API keys", "আপনার API কী")}>
+        <p className="mb-4 text-sm text-muted-foreground">{L("Sign in or register to create your account API key. Every API and extension analysis uses your account; anonymous test keys are no longer supported.", "অ্যাকাউন্টের API কী তৈরি করতে সাইন ইন বা নিবন্ধন করুন। API ও এক্সটেনশনের প্রতিটি বিশ্লেষণে আপনার অ্যাকাউন্ট লাগে; বেনামি টেস্ট কী আর সমর্থিত নয়।")}</p>
         <Console />
       </Section>
-    </div>
-  );
-}
-
-function Sandbox() {
-  const { lang } = useLang();
-  const L = (en: string, bn: string) => t(en, bn, lang);
-  const [file, setFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [out, setOut] = useState("");
-  const [sbx, setSbx] = useState<{ key: string; expires_at: string } | null>(null);
-  const getKey = async () => {
-    if (sbx && new Date(sbx.expires_at).getTime() > Date.now() + 60_000) return sbx.key;
-    const r = await fetch("/api/sandbox-key", { method: "POST" });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error ?? "Could not create sandbox key");
-    setSbx(j);
-    return j.key as string;
-  };
-  const run = async () => {
-    if (!file) return;
-    setBusy(true); setOut("");
-    try {
-      const SANDBOX_KEY = await getKey();
-      const fd = new FormData(); fd.append("file", file);
-      const res = await fetch("/v1/analyze", { method: "POST", headers: { "x-api-key": SANDBOX_KEY }, body: fd });
-      setOut(`HTTP ${res.status}\n${await res.text()}`);
-    } catch (e) { setOut(String(e)); }
-    setBusy(false);
-  };
-  return (
-    <div className="surface rounded-2xl p-6 space-y-4">
-      <p className="text-sm text-muted-foreground">{L(`Creates a private test key just for you. It expires after ${SANDBOX_KEY_TTL_MINUTES} minutes and allows ${SANDBOX_LIMIT_PER_HOUR} requests per hour.`, `শুধু আপনার জন্য একটি টেস্ট কী তৈরি হয়। এটি ${SANDBOX_KEY_TTL_MINUTES} মিনিটে মেয়াদোত্তীর্ণ হয় এবং ঘণ্টায় ${SANDBOX_LIMIT_PER_HOUR}টি অনুরোধ দেয়।`)}{sbx && <> <code className="break-all">{sbx.key}</code> ({L("until", "পর্যন্ত")} {new Date(sbx.expires_at).toLocaleTimeString()})</>}</p>
-      <div className="flex flex-wrap gap-3 items-center">
-        <input type="file" accept="video/*" className="max-w-full text-sm" aria-label={L("Choose a video", "ভিডিও বাছুন")} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        <button onClick={run} disabled={!file || busy} className="rounded-xl bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold disabled:opacity-50 inline-flex items-center gap-2">
-          {busy && <Loader2 className="h-4 w-4 animate-spin" />} {L("Send request", "অনুরোধ পাঠান")}
-        </button>
-      </div>
-      {busy && <div className="skeleton h-24 w-full" />}
-      {out && <pre className="rounded-lg bg-muted p-4 text-xs font-mono overflow-x-auto">{out}</pre>}
     </div>
   );
 }

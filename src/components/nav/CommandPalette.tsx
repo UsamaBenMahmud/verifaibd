@@ -4,7 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { useLang, t } from "@/lib/i18n";
-import { HF_SPACE_URL, KAGGLE_URL } from "@/lib/links";
+import { KAGGLE_URL } from "@/lib/links";
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
@@ -54,7 +54,6 @@ export function CommandPalette() {
           </CommandGroup>
           <CommandGroup heading={L("Actions", "অ্যাকশন")}>
             <CommandItem onSelect={() => go(toggle)}>{L("Switch to বাংলা", "Switch to English")}</CommandItem>
-            <CommandItem onSelect={() => go(() => window.open(HF_SPACE_URL, "_blank", "noopener,noreferrer"))}>{L("Open on Hugging Face", "Hugging Face-এ খুলুন")}</CommandItem>
             <CommandItem onSelect={() => go(() => window.open(KAGGLE_URL, "_blank", "noopener,noreferrer"))}>{L("View Model on Kaggle", "Kaggle-এ মডেল দেখুন")}</CommandItem>
           </CommandGroup>
         </CommandList>

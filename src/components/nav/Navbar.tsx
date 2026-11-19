@@ -4,7 +4,6 @@ import { ChevronDown, Menu, X } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { useLang, t } from "@/lib/i18n";
 import { ThemeToggle } from "@/components/ui-kit";
-import { HfButton } from "@/components/nav/KaggleButton";
 import { StatusChip } from "@/components/nav/StatusChip";
 import { CommandPalette } from "@/components/nav/CommandPalette";
 import { KeyboardShortcuts } from "@/components/nav/KeyboardShortcuts";
@@ -75,7 +74,6 @@ export function Navbar() {
           </button>
           <ThemeToggle />
           <ProfileMenu />
-          <span className="hidden lg:inline-flex"><HfButton variant="solid" /></span>
           <button onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open} className="p-2 xl:hidden">
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -86,7 +84,6 @@ export function Navbar() {
           {main.map((a) => mk(a))}
           <p className="text-xs font-mono uppercase tracking-widest text-muted-foreground pt-2">{t("More", "আরও", lang)}</p>
           {more.map((a) => mk(a))}
-          <HfButton variant="solid" className="lg:hidden w-full" />
         </nav>
       )}
     </header>

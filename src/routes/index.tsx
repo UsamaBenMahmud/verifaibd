@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Fingerprint, Landmark, Newspaper, Smartphone, Upload, ShieldCheck, Cpu, FileSignature } from "lucide-react";
-import { HfButton, KaggleButton } from "@/components/nav/KaggleButton";
+import { KaggleButton } from "@/components/nav/KaggleButton";
 import { DeepfakeVisual } from "@/components/home/DeepfakeVisual";
 import { Analyzer } from "@/components/analyze/Analyzer";
 import { Reveal, Section } from "@/components/ui-kit";
@@ -71,7 +71,6 @@ function Home() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a href="#analyzer" className="btn-primary">{tr("cta.analyze")} <ArrowRight className="h-4 w-4" /></a>
-              <HfButton className="min-h-[44px]" />
             </div>
           </div>
           <div className="mt-10 pb-20 md:pb-0"><Analyzer showTitle={false} /></div>

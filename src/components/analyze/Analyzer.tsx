@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { CostPanel, LoginPrompt, estimateFor } from "./CostPanel";
 import { RecentAnalyses, saveRecent } from "./RecentAnalyses";
 import { ReportView, type ReceiptRow } from "@/components/report/ReportView";
+import { Button } from "@/components/ui/button";
 
 
 const SAMPLE_URL = "/samples/sample-interview.mp4";
@@ -56,7 +57,6 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
     return () => URL.revokeObjectURL(url);
   }, [file]);
   const [meta, setMeta] = useState<MediaMeta | null>(null);
-  const [isSample, setIsSample] = useState(false);
   const [rules, setRules] = useState<PricingRules | null>(null);
   const [signedIn, setSignedIn] = useState(false);
   const [balance, setBalance] = useState<number | null>(null);
@@ -77,8 +77,9 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
 
   useEffect(() => () => { abort.current?.abort(); timers.current.forEach(clearTimeout); }, []);
 
-  const pick = async (f: File, sample = false) => {
-    setErr(null); setServerCost(null); setIsSample(sample); jobId.current = crypto.randomUUID();
+  const pick = async (f: File) => {
+    if (!signedIn) { setLoginOpen(true); return; }
+    setErr(null); setServerCost(null); jobId.current = crypto.randomUUID();
     try { setMeta(await readMeta(f)); } catch { setMeta(null); }
     if (mode === "image" && !IMAGE_TYPES.includes(f.type)) { setErr({ msg: L("Choose a JPG, PNG or WebP image.", "JPG, PNG বা WebP ছবি বাছুন।"), retry: false }); return; }
     if (IMAGE_TYPES.includes(f.type)) {
@@ -92,17 +93,18 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
   };
 
   const useSample = async () => {
+    if (!signedIn) { setLoginOpen(true); return; }
     try {
       const b = await (await fetch(SAMPLE_URL)).blob();
-      await pick(new File([b], "sample-interview.mp4", { type: "video/mp4" }), true);
+      await pick(new File([b], "sample-interview.mp4", { type: "video/mp4" }));
     } catch { setErr({ msg: L("Could not load the sample clip.", "নমুনা ক্লিপ লোড করা যায়নি।"), retry: false }); }
   };
 
   const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
 
   const run = async () => {
+    if (!signedIn) { setLoginOpen(true); return; }
     if (!file || !agreed) return;
-    if (!signedIn && !isSample) { setLoginOpen(true); return; }
     setCountdown(null);
     setErr(null); setResp(null); setReceipt(null); setDeleted(false);
     setStage("running"); setStep(0); setElapsed(0);
@@ -170,8 +172,8 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
   const cost = serverCost ?? (q?.ok ? q.credits : null);
   const priceBlocked = !!q && !q.ok;
   const short = signedIn && balance !== null && cost !== null && balance < cost;
-  const canRun = !!file && agreed && stage !== "running" && !priceBlocked && !short;
-  const verifyLabel = signedIn && cost !== null ? L(`Verify Now — ${cost} Credits`, `এখনই যাচাই — ${cost} ক্রেডিট`) : !signedIn && !isSample ? L("Verify (free account)", "যাচাই (ফ্রি অ্যাকাউন্ট)") : mode === "image" ? L("Analyze image", "ছবি বিশ্লেষণ") : L("Analyze video", "ভিডিও বিশ্লেষণ");
+  const canRun = !signedIn || (!!file && agreed && stage !== "running" && !priceBlocked && !short);
+  const verifyLabel = !signedIn ? L("Sign in to analyze", "বিশ্লেষণ করতে সাইন ইন করুন") : balance !== null && balance >= 999999 ? L("Verify Now — Free (admin)", "এখনই যাচাই — ফ্রি (অ্যাডমিন)") : cost !== null ? L(`Verify Now — ${cost} Credits`, `এখনই যাচাই — ${cost} ক্রেডিট`) : mode === "image" ? L("Analyze image", "ছবি বিশ্লেষণ") : L("Analyze video", "ভিডিও বিশ্লেষণ");
 
   return (
     <div id="analyzer" className="scroll-mt-24">
@@ -193,9 +195,10 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
             <p className="mt-4 font-display text-xl">{mode === "image" ? L("Drag and drop an image", "ছবি টেনে আনুন") : L("Drag and drop a video or image", "ভিডিও বা ছবি টেনে আনুন")}</p>
             <p className="mt-1 text-sm text-muted-foreground">MP4 · MOV · WebM · {L("max 25 MB, 30 s", "সর্বোচ্চ ২৫ MB, ৩০ সেকেন্ড")} · JPG · PNG · WebP {L("up to 10 MB", "১০ MB পর্যন্ত")}</p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
-              <button onClick={() => input.current?.click()} className="btn-primary">{L("Choose file", "ফাইল বাছুন")}</button>
+              <Button onClick={() => signedIn ? input.current?.click() : setLoginOpen(true)} className="btn-primary">{L("Choose file", "ফাইল বাছুন")}</Button>
               {mode !== "image" && <button onClick={useSample} className="btn-secondary"><Film className="h-4 w-4" />{L("Use a sample clip", "নমুনা ক্লিপ ব্যবহার করুন")}</button>}
             </div>
+            {!signedIn && <p className="mt-4 text-sm text-muted-foreground">{L("Sign in or register before any analysis, including the sample clip.", "নমুনা ক্লিপসহ যেকোনো বিশ্লেষণের আগে সাইন ইন বা নিবন্ধন করুন।")}</p>}
             <input ref={input} type="file" accept={mode === "image" ? IMAGE_TYPES.join(",") : ACCEPT} className="sr-only" aria-label="Choose a video or image file" tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; if (f) pick(f); e.target.value = ""; }} />
             {preview && (
               <div className="mt-6 mx-auto max-w-xs overflow-hidden rounded-xl border border-border">
@@ -225,8 +228,8 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
               <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[color:var(--primary)]" />
               <span>{L("I agree to this analysis.", "আমি এই বিশ্লেষণে সম্মতি দিচ্ছি।")} <Link to="/trust" className="underline">{L("Trust Center", "ট্রাস্ট সেন্টার")}</Link></span>
             </label>
-            {file && meta && <CostPanel meta={meta} rules={rules} balance={balance} signedIn={signedIn} isSample={isSample} serverCost={serverCost} />}
-            <button onClick={run} disabled={!canRun} className="btn-primary mt-6 hidden md:inline-flex">{verifyLabel}</button>
+            {file && meta && <CostPanel meta={meta} rules={rules} balance={balance} signedIn={signedIn} serverCost={serverCost} />}
+            <Button onClick={run} disabled={!canRun} className="btn-primary mt-6 hidden md:inline-flex">{verifyLabel}</Button>
             <p className="mt-3 text-xs text-muted-foreground">{L("Each check uses credits based on the file's length and resolution. Failed checks are refunded.", "প্রতিটি যাচাইয়ে ফাইলের দৈর্ঘ্য ও রেজোলিউশন অনুযায়ী ক্রেডিট লাগে। ব্যর্থ যাচাইয়ে ফেরত হয়।")} <Link to="/dashboard" className="underline">{L("Dashboard", "ড্যাশবোর্ড")}</Link></p>
             {!agreed && file && <p className="mt-2 text-xs text-muted-foreground">{L("Tick the consent box to continue.", "চালিয়ে যেতে সম্মতির ঘরে টিক দিন।")}</p>}
           </div>
@@ -285,7 +288,7 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
         <div className="md:hidden fixed inset-x-0 bottom-0 z-30 glass border-t border-border p-3 flex gap-2">
           {stage === "running"
             ? <button onClick={cancel} className="btn-secondary flex-1">{L("Cancel", "বাতিল")} · {elapsed.toFixed(0)} s</button>
-            : <button onClick={run} disabled={!canRun} className="btn-primary flex-1">{!file ? L("Choose a file first", "আগে ফাইল বাছুন") : !agreed ? L("Give consent to continue", "চালাতে সম্মতি দিন") : verifyLabel}</button>}
+            : <Button onClick={run} disabled={!canRun} className="btn-primary flex-1">{!signedIn ? verifyLabel : !file ? L("Choose a file first", "আগে ফাইল বাছুন") : !agreed ? L("Give consent to continue", "চালাতে সম্মতি দিন") : verifyLabel}</Button>}
         </div>
       )}
     </div>

@@ -1,4 +1,6 @@
 # Roadmap — credits, payments, admin
+- [x] Remove Hugging Face launch buttons and enforce account-required analysis on web, demo, API and extension; desktop/mobile guest gates and 12 public pages verified; 60 tests passed.
+- [ ] Final submission: restore successful model inference (signed-in sample reached Hugging Face, which returned HTTP 500; app returned 503). Login gate and admin free-check button verified, but a new report could not be generated.
 - [ ] Upload walkthrough to YouTube and set home demo link (blocked: no walkthrough video supplied and no YouTube connection available)
 - [x] Verify owner's existing signup, confirmed email and active admin access; real web sample analysis returned 200 with 0 credits charged
 - [x] Verify /status genuine usage reads back after admin analysis: 10 analyses, 4 likely fake, 6 likely real, 0 uncertain

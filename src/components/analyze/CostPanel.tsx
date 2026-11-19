@@ -10,7 +10,7 @@ export function estimateFor(rules: PricingRules | null, meta: MediaMeta | null) 
     : quote(rules, { kind: "video", width: meta.width, height: meta.height, seconds: meta.seconds ?? 30, bytes: meta.bytes });
 }
 
-export function CostPanel({ meta, rules, balance, signedIn, isSample, serverCost }: { meta: MediaMeta; rules: PricingRules | null; balance: number | null; signedIn: boolean; isSample: boolean; serverCost: number | null }) {
+export function CostPanel({ meta, rules, balance, signedIn, serverCost }: { meta: MediaMeta; rules: PricingRules | null; balance: number | null; signedIn: boolean; serverCost: number | null }) {
   const { lang } = useLang();
   const L = (en: string, bn: string) => t(en, bn, lang);
   const q = estimateFor(rules, meta);
@@ -38,7 +38,6 @@ export function CostPanel({ meta, rules, balance, signedIn, isSample, serverCost
           <div className="mt-2 flex gap-2 flex-wrap"><Link to="/pricing" hash="packs" className="btn-secondary text-xs">{L("Buy Credits", "ক্রেডিট কিনুন")}</Link><Link to="/pricing" className="btn-secondary text-xs">{L("Upgrade Plan", "প্ল্যান আপগ্রেড")}</Link></div>
         </div>
       )}
-      {!signedIn && isSample && <p className="mt-2 text-xs text-muted-foreground">{L("The sample clip is free to try without an account.", "নমুনা ক্লিপ অ্যাকাউন্ট ছাড়াই বিনামূল্যে চেষ্টা করা যায়।")}</p>}
       <p className="mt-2 text-[11px] text-muted-foreground">{L("Estimate. The server re-measures the file and asks before charging more.", "এটি অনুমান। সার্ভার আবার মাপে এবং বেশি নিতে হলে আগে জিজ্ঞেস করে।")}</p>
     </div>
   );
@@ -57,8 +56,8 @@ function LoginPromptInner({ onClose }: { onClose: () => void }) {
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{L("Create a free account to verify images and videos.", "ছবি ও ভিডিও যাচাই করতে বিনামূল্যে অ্যাকাউন্ট খুলুন।")}</DialogTitle>
-          <DialogDescription>{L("Get 10 free credits.", "১০টি ফ্রি ক্রেডিট পান।")}</DialogDescription>
+          <DialogTitle>{L("Sign in or create an account", "সাইন ইন করুন বা অ্যাকাউন্ট খুলুন")}</DialogTitle>
+          <DialogDescription>{L("Every analysis requires an account, including the sample clip. New eligible accounts receive 10 credits after email confirmation.", "নমুনা ক্লিপসহ প্রতিটি বিশ্লেষণে অ্যাকাউন্ট প্রয়োজন। ইমেইল নিশ্চিত করার পর যোগ্য নতুন অ্যাকাউন্টে ১০টি ক্রেডিট যোগ হয়।")}</DialogDescription>
         </DialogHeader>
         <SignIn redirect="/" compact />
       </DialogContent>

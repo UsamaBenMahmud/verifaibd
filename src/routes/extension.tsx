@@ -49,7 +49,7 @@ function Extension() {
       </Section>
       <Section title={L("Install in 4 steps", "৪ ধাপে ইনস্টল")}>
         <ol className="grid gap-4 md:grid-cols-4">{steps.map((s, i) => <li key={s} className="surface rounded-2xl p-5"><p className="font-mono text-highlight">{i + 1}</p><p className="mt-2 text-sm">{s}</p></li>)}</ol>
-        <p className="mt-4 text-sm text-muted-foreground">{L("Then paste a sandbox key from the Developers page into the extension popup.", "তারপর Developers পেজ থেকে একটি স্যান্ডবক্স কী এক্সটেনশন পপআপে দিন।")}</p>
+        <p className="mt-4 text-sm text-muted-foreground">{L("Sign in or register on VerifAI, create your account API key on the Developers page, and paste it into the extension popup. Account credits apply; admins are not charged.", "VerifAI-এ সাইন ইন বা নিবন্ধন করুন, Developers পেজে আপনার অ্যাকাউন্টের API কী তৈরি করে এক্সটেনশন পপআপে দিন। অ্যাকাউন্টের ক্রেডিট প্রযোজ্য; অ্যাডমিনদের চার্জ হয় না।")}</p>
       </Section>
       <Section>
         <div className="grid gap-4 md:grid-cols-2">

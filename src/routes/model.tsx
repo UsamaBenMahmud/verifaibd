@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader, Section } from "@/components/ui-kit";
-import { KaggleButton, HfButton } from "@/components/nav/KaggleButton";
+import { KaggleButton } from "@/components/nav/KaggleButton";
 import { useLang, t } from "@/lib/i18n";
 import { pageHead, ogFor } from "@/lib/seo";
 
@@ -72,7 +72,7 @@ function ModelCard() {
           <li>{L("Not yet defended against adversarial attacks.", "এখনও অ্যাডভারসারিয়াল আক্রমণের বিরুদ্ধে সুরক্ষিত নয়।")}</li>
           <li>{L("The live demo runs our deployed prototype model; this research model is published on Kaggle.", "লাইভ ডেমো আমাদের চালু প্রোটোটাইপ মডেল চালায়; এই গবেষণা মডেলটি Kaggle-এ প্রকাশিত।")}</li>
         </ul>
-        <div className="mt-8 flex flex-wrap gap-3"><KaggleButton variant="solid" /><HfButton /></div>
+        <div className="mt-8 flex flex-wrap gap-3"><KaggleButton variant="solid" /></div>
       </Section>
     </div>
   );

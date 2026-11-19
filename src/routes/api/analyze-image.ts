@@ -1,7 +1,8 @@
-// POST /api/analyze-image — public demo endpoint.
+// POST /api/analyze-image — account-required analysis endpoint.
 // Process-and-delete: the uploaded video is hashed, sent to the model, and
 // dropped from memory; only a signed receipt (hash + verdict) is stored.
 import { createFileRoute } from "@tanstack/react-router";
+import { canAnalyze, LOGIN_REQUIRED } from "@/lib/analysisAccess";
 import { runVerification } from "@/lib/receipts.server";
 import { WEB_LIMIT_PER_HOUR, WEB_MAX_BYTES, ALLOWED_VIDEO_TYPE, UPLOAD_LIMIT_MESSAGE, TYPE_MESSAGE, isOverWebLimit } from "@/lib/apiLimits";
 
@@ -17,14 +18,6 @@ export const Route = createFileRoute("/api/analyze-image")({
     handlers: {
       POST: async ({ request }) => {
         try {
-          const form = await request.formData();
-          const original = form.get("original") ?? form.get("file");
-          if (!(original instanceof File)) return json({ error: "No file provided" }, 400);
-          if (original.size > WEB_MAX_BYTES) return json({ error: UPLOAD_LIMIT_MESSAGE.en, error_bn: UPLOAD_LIMIT_MESSAGE.bn }, 413);
-          if (original.type && !ALLOWED_VIDEO_TYPE.test(original.type)) return json({ error: TYPE_MESSAGE.en, error_bn: TYPE_MESSAGE.bn }, 415);
-          const consentId = String(form.get("consent_id") ?? "");
-          if (!UUID.test(consentId)) return json({ error: "Consent is required before analysis." }, 400);
-
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           let userId: string | null = null;
           const authorization = request.headers.get("authorization");
@@ -35,11 +28,16 @@ export const Route = createFileRoute("/api/analyze-image")({
             if (error || !data.user) return json({ error: "Please sign in again." }, 401);
             userId = data.user.id;
           }
-          // Real analysis needs an account; guests may only run the public sample clip.
-          const { sha256Hex: sha } = await import("@/lib/receiptCrypto");
-          const { SAMPLE_SHA256, quoteUpload, isSuspended } = await import("@/lib/pricing.server");
-          const isSample = !userId && original.size < 5 * 1024 * 1024 && (await sha(new Uint8Array(await original.arrayBuffer()))) === SAMPLE_SHA256;
-          if (!userId && !isSample) return json({ error: "Create a free account to verify images and videos. Get 10 free credits.", code: "LOGIN_REQUIRED" }, 401);
+          if (!canAnalyze(userId)) return json(LOGIN_REQUIRED, 401);
+          const form = await request.formData();
+          const original = form.get("original") ?? form.get("file");
+          if (!(original instanceof File)) return json({ error: "No file provided" }, 400);
+          if (original.size > WEB_MAX_BYTES) return json({ error: UPLOAD_LIMIT_MESSAGE.en, error_bn: UPLOAD_LIMIT_MESSAGE.bn }, 413);
+          if (original.type && !ALLOWED_VIDEO_TYPE.test(original.type)) return json({ error: TYPE_MESSAGE.en, error_bn: TYPE_MESSAGE.bn }, 415);
+          const consentId = String(form.get("consent_id") ?? "");
+          if (!UUID.test(consentId)) return json({ error: "Consent is required before analysis." }, 400);
+
+          const { quoteUpload, isSuspended } = await import("@/lib/pricing.server");
           if (userId && (await isSuspended(userId))) return json({ error: "This account is suspended. Contact us if you think this is a mistake." }, 403);
           let cost = 0;
           if (userId) {
@@ -82,14 +80,14 @@ export const Route = createFileRoute("/api/analyze-image")({
             out.analysis.credits_remaining = metered.remaining;
             out.analysis.credits_charged = metered.remaining >= 999999 ? 0 : cost;
             afterAnalysis(userId, out.receipt_id, out.verdict, out.score, metered.remaining).catch(() => console.error("Post-analysis notification failed"));
-          } else out = await run();
+          } else return json(LOGIN_REQUIRED, 401);
           return json(out.analysis);
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
           if (message === "INSUFFICIENT_CREDITS") return json({ error: "Insufficient credits. Buy credits or upgrade your plan.", code: "INSUFFICIENT_CREDITS" }, 402);
           console.error("Analysis request failed");
           if (message.startsWith("HF_LOADING:")) return json({ error: "The model is waking up — please wait ~60s and try again." }, 503);
-          if (message.startsWith("HF_UNAVAILABLE:")) return json({ error: message.replace("HF_UNAVAILABLE:", "") || "Model temporarily unavailable." }, 503);
+          if (message.startsWith("HF_UNAVAILABLE:")) return json({ error: "The model is temporarily unavailable. Please retry later. No credits were charged." }, 503);
           if (message.startsWith("HF_AUTH:")) return json({ error: "The model is temporarily unavailable." }, 401);
           return json({ error: "Analysis failed. Please try again." }, 502);
         }
