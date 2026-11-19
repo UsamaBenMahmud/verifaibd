@@ -21,9 +21,8 @@ export function CostPanel({ meta, rules, balance, signedIn, serverCost }: { meta
       <dl>
         {row(L("File", "ফাইল"), meta.name)}
         {row(L("Type", "ধরন"), meta.type || "—")}
-        {row(L("Size", "আকার"), `${(meta.bytes / 1048576).toFixed(2)} MB`)}
         {row(L("Resolution", "রেজোলিউশন"), meta.width ? `${meta.width} × ${meta.height}` : "—")}
-        {meta.kind === "video" ? row(L("Duration", "দৈর্ঘ্য"), meta.seconds ? `${meta.seconds.toFixed(1)} s` : "—") : row(L("Aspect ratio", "অনুপাত"), meta.width ? aspectLabel(meta.width, meta.height) : "—")}
+        {meta.kind === "image" && row(L("Aspect ratio", "অনুপাত"), meta.width ? aspectLabel(meta.width, meta.height) : "—")}
         {row(L("Credits required", "প্রয়োজনীয় ক্রেডিট"), cost ?? "—")}
         {signedIn && balance !== null && <>
           {row(L("Available credits", "উপলব্ধ ক্রেডিট"), balance >= 999999 ? L("Unlimited (admin)", "আনলিমিটেড (অ্যাডমিন)") : balance)}

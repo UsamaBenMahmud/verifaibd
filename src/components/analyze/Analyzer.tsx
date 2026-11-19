@@ -44,16 +44,13 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
   const [deleted, setDeleted] = useState(false);
   const [drag, setDrag] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const [preview, setPreview] = useState<{ url: string; dur: number | null } | null>(null);
+  const [preview, setPreview] = useState<{ url: string } | null>(null);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [recentKey, setRecentKey] = useState(0);
   useEffect(() => {
     if (!file) { setPreview(null); return; }
     const url = URL.createObjectURL(file);
-    const v = document.createElement("video");
-    v.preload = "metadata"; v.src = url;
-    setPreview({ url, dur: null });
-    v.onloadedmetadata = () => setPreview({ url, dur: isFinite(v.duration) ? v.duration : null });
+    setPreview({ url });
     return () => URL.revokeObjectURL(url);
   }, [file]);
   const [meta, setMeta] = useState<MediaMeta | null>(null);
@@ -195,7 +192,7 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
           >
             <Upload className="mx-auto h-10 w-10 text-highlight" aria-hidden />
             <p className="mt-4 font-display text-xl">{mode === "image" ? L("Drag and drop an image", "ছবি টেনে আনুন") : L("Drag and drop a video or image", "ভিডিও বা ছবি টেনে আনুন")}</p>
-            <p className="mt-1 text-sm text-muted-foreground">MP4 · MOV · WebM · {L("max 25 MB, 30 s", "সর্বোচ্চ ২৫ MB, ৩০ সেকেন্ড")} · JPG · PNG · WebP {L("up to 10 MB", "১০ MB পর্যন্ত")}</p>
+            <p className="mt-1 text-sm text-muted-foreground">MP4 · MOV · WebM · JPG · PNG · WebP</p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               <Button onClick={() => signedIn ? input.current?.click() : setLoginOpen(true)} className="btn-primary">{L("Choose file", "ফাইল বাছুন")}</Button>
               {mode !== "image" && <button onClick={useSample} className="btn-secondary"><Film className="h-4 w-4" />{L("Use a sample clip", "নমুনা ক্লিপ ব্যবহার করুন")}</button>}
@@ -204,15 +201,13 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
             <input ref={input} type="file" accept={mode === "image" ? IMAGE_TYPES.join(",") : ACCEPT} className="sr-only" aria-label="Choose a video or image file" tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; if (f) pick(f); e.target.value = ""; }} />
             {preview && (
               <div className="mt-6 mx-auto max-w-xs overflow-hidden rounded-xl border border-border">
-                <video src={preview.url} muted playsInline controls className="w-full max-h-40 bg-muted" />
-                <div className="px-3 py-1.5 text-xs text-muted-foreground font-mono">{preview.dur !== null ? `${preview.dur.toFixed(1)} s` : "…"}</div>
+                <video src={preview.url} muted playsInline className="w-full max-h-40 bg-muted" />
               </div>
             )}
             {file && (
               <div className="mt-3 inline-flex items-center gap-3 rounded-xl bg-muted px-4 py-2 text-sm">
                 <CheckCircle2 className="h-4 w-4 text-real" aria-hidden />
                 <span className="truncate max-w-[200px]">{file.name}</span>
-                <span className="text-muted-foreground">{(file.size / 1024 / 1024).toFixed(2)} MB</span>
                 <button onClick={() => { setFile(null); setMeta(null); }} aria-label={L("Remove file", "ফাইল সরান")}><X className="h-4 w-4" /></button>
               </div>
             )}
