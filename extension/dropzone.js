@@ -17,13 +17,31 @@
 
   async function imageToClip(blob) {
     const bmp = await createImageBitmap(blob);
+    const media = { media_kind: "image", image_width: bmp.width, image_height: bmp.height, image_bytes: blob.size };
     const sc = Math.min(1, 960 / Math.max(bmp.width, bmp.height));
     const c = document.createElement("canvas"); c.width = Math.round(bmp.width * sc / 2) * 2; c.height = Math.round(bmp.height * sc / 2) * 2;
     const ctx = c.getContext("2d"); const draw = () => ctx.drawImage(bmp, 0, 0, c.width, c.height); draw();
     const rec = new MediaRecorder(c.captureStream(15), { mimeType: "video/webm" }); const ch = [];
     rec.ondataavailable = (e) => e.data.size && ch.push(e.data); const done = new Promise((r) => (rec.onstop = r));
     rec.start(250); const iv = setInterval(draw, 66); await new Promise((r) => setTimeout(r, 3000)); clearInterval(iv); rec.stop(); await done;
-    return new Blob(ch, { type: "video/webm" });
+    rec.stream.getTracks().forEach((track) => track.stop()); bmp.close();
+    return { blob: new Blob(ch, { type: "video/webm" }), media };
+  }
+
+  async function videoInfo(blob) {
+    const url = URL.createObjectURL(blob), video = document.createElement("video");
+    try {
+      await new Promise((resolve, reject) => { video.onloadedmetadata = resolve; video.onerror = () => reject(new Error("Could not read video details.")); video.src = url; });
+      if (!Number.isFinite(video.duration)) {
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error("Could not read video length. Use the page capture instead.")), 5000);
+          video.ontimeupdate = () => { if (Number.isFinite(video.duration)) { clearTimeout(timer); resolve(); } };
+          video.currentTime = 1e10;
+        });
+      }
+      if (!(video.duration > 0) || video.duration > 30) throw new Error("Choose a video up to 30 seconds, or use the page capture.");
+      return { media_kind: "video", video_width: video.videoWidth, video_height: video.videoHeight, video_seconds: video.duration };
+    } finally { video.removeAttribute("src"); video.load(); URL.revokeObjectURL(url); }
   }
 
   box.addEventListener("dragover", (e) => { e.preventDefault(); box.style.borderColor = "#1B1F3B"; });
@@ -37,10 +55,30 @@
         blob = new Blob([fromB64(r.b64)], { type: r.type });
       }
       let mime = blob.type || "";
-      if (mime.startsWith("image/")) { say("Preparing image…"); blob = await imageToClip(blob); mime = "video/webm"; }
+      let media;
+      if (mime.startsWith("image/")) { say("Preparing image…"); const prepared = await imageToClip(blob); blob = prepared.blob; media = prepared.media; mime = "video/webm"; }
       else if (!/^video\/(mp4|webm|quicktime)/.test(mime)) throw new Error("Only images or MP4/WebM/MOV videos work.");
-      say("Checking with VerifAI…");
-      const j = await send({ type: "analyze", b64: await b64(blob), mime: mime.split(";")[0], name: mime.includes("mp4") ? "clip.mp4" : "clip.webm" });
+      else media = await videoInfo(blob);
+      const request = { type: "analyze", b64: await b64(blob), mime: mime.split(";")[0], name: mime.includes("mp4") ? "clip.mp4" : "clip.webm", media, max_credits: 0 };
+      say("Checking credit cost…");
+      let j = await send(request);
+      if (j.code === "PRICE_CHANGED") {
+        const cost = Number(j.credits);
+        if (!Number.isInteger(cost) || cost <= 0) throw new Error("Could not read credit cost.");
+        const approved = await new Promise((resolve) => {
+          out.textContent = `This check costs ${cost} credit${cost === 1 ? "" : "s"}. `;
+          const yes = document.createElement("button"), no = document.createElement("button");
+          yes.textContent = "Confirm check"; no.textContent = "Cancel";
+          for (const button of [yes, no]) button.style.cssText = "display:block;width:100%;margin-top:6px;padding:6px;border:1px solid currentColor;border-radius:6px;cursor:pointer;font:inherit";
+          yes.onclick = () => resolve(true); no.onclick = () => resolve(false);
+          out.append(yes, no);
+        });
+        if (!approved) { say("Cancelled. No credits charged."); return; }
+        request.max_credits = cost;
+        say("Checking with VerifAI…");
+        j = await send(request);
+        if (j.code === "PRICE_CHANGED") throw new Error("Price changed. No credits charged. Start again to confirm the new cost.");
+      }
       const label = String(j.verdict || "").replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
       const pf = typeof j.score === "number" ? (j.score > 1 ? j.score / 100 : j.score) : null;
       out.textContent = "";

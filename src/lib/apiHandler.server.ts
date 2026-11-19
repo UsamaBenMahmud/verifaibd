@@ -65,11 +65,12 @@ export async function analyzeApiHandler({ request }: { request: Request }) {
       if (await isSuspended(ownerId)) return json({ error: "Account suspended" }, 403);
       const q = await quoteUpload(file as File, form);
       if (!q.ok) return json({ error: q.detail, code: q.error }, 422);
-      const cost = q.credits;
+      const unlimited = await isUnlimited(ownerId);
+      const cost = unlimited ? 0 : q.credits;
       const max = Number(form?.get("max_credits") ?? NaN);
       if (Number.isFinite(max) && max < cost) return json({ error: `This file costs ${cost} credits, above max_credits.`, code: "PRICE_CHANGED", credits: cost }, 409, { "X-Credits-Cost": String(cost) });
       const idem = (request.headers.get("idempotency-key") ?? "").slice(0, 80);
-      const r = await withCredits(await rpcCaller(), { userId: ownerId, unlimited: await isUnlimited(ownerId), amount: cost, key: idem ? `api:${ownerId}:${idem}` : `api:${crypto.randomUUID()}` }, async () => {
+      const r = await withCredits(await rpcCaller(), { userId: ownerId, unlimited, amount: cost, key: idem ? `api:${ownerId}:${idem}` : `api:${crypto.randomUUID()}` }, async () => {
         const o = await run({ userId: ownerId });
         return { value: o, ref: o.receipt_id };
       });

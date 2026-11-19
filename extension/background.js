@@ -18,8 +18,13 @@ chrome.runtime.onMessage.addListener((msg, _s, reply) => {
       if (!key) throw new Error("Add your API key in the VerifAI popup first.");
       const fd = new FormData();
       fd.append("file", new File([fromB64(msg.b64)], msg.name || "clip.webm", { type: msg.mime || "video/webm" }));
+      for (const field of ["media_kind", "image_width", "image_height", "image_bytes", "video_width", "video_height", "video_seconds"]) {
+        if (msg.media?.[field] !== undefined) fd.append(field, String(msg.media[field]));
+      }
+      fd.append("max_credits", String(Number.isFinite(msg.max_credits) ? msg.max_credits : 0));
       const res = await fetch(API, { method: "POST", headers: { "x-api-key": key }, body: fd });
       const j = await res.json().catch(() => ({}));
+      if (res.status === 409 && j.code === "PRICE_CHANGED") return j;
       if (!res.ok) throw new Error(j.error || `Request failed (${res.status})`);
       return j;
     }

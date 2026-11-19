@@ -31,12 +31,29 @@ const out = (t) => { $("out").textContent = t; };
     try {
       const [{ result }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: captureClip });
       if (!result || result.error) throw new Error(result?.error || "No playable video found.");
-      out("Sending clip to VerifAI…");
+      out("Checking credit cost…");
       const bytes = Uint8Array.from(atob(result.b64), (c) => c.charCodeAt(0));
       const fd = new FormData();
       fd.append("file", new File([bytes], "clip.webm", { type: "video/webm" }));
-      const res = await fetch(API, { method: "POST", headers: { "x-api-key": $("key").value.trim() }, body: fd });
-      const j = await res.json().catch(() => ({}));
+      fd.append("media_kind", "video");
+      fd.append("video_width", String(result.width)); fd.append("video_height", String(result.height));
+      fd.append("video_seconds", String(result.seconds)); fd.append("max_credits", "0");
+      const send = () => fetch(API, { method: "POST", headers: { "x-api-key": $("key").value.trim() }, body: fd });
+      let res = await send();
+      let j = await res.json().catch(() => ({}));
+      if (res.status === 409 && j.code === "PRICE_CHANGED") {
+        const cost = Number(j.credits);
+        if (!Number.isInteger(cost) || cost <= 0) throw new Error("Could not read credit cost.");
+        const approved = await new Promise((resolve) => {
+          out(`This check costs ${cost} credit${cost === 1 ? "" : "s"}.`);
+          const yes = document.createElement("button"), no = document.createElement("button");
+          yes.textContent = "Confirm check"; no.textContent = "Cancel";
+          yes.onclick = () => resolve(true); no.onclick = () => resolve(false); $("out").append(yes, no);
+        });
+        if (!approved) { out("Cancelled. No credits charged."); return; }
+        fd.set("max_credits", String(cost)); out("Sending clip to VerifAI…");
+        res = await send(); j = await res.json().catch(() => ({}));
+      }
       if (!res.ok) throw new Error(j.error || `Request failed (${res.status})`);
       const v = j.report?.verdict || j.verdict;
       const label = { fake: "Likely Fake", real: "Likely Real", uncertain: "Uncertain" }[v] || String(v);
@@ -65,11 +82,14 @@ async function captureClip() {
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const done = new Promise((r) => (rec.onstop = r));
   if (v.paused) await v.play().catch(() => {});
+  const started = performance.now();
   rec.start();
   setTimeout(() => rec.state !== "inactive" && rec.stop(), 5000);
   await done;
+  const seconds = (performance.now() - started) / 1000;
+  vt.forEach((track) => track.stop());
   const buf = new Uint8Array(await new Blob(chunks, { type: "video/webm" }).arrayBuffer());
   if (!buf.length) return { error: "Recorded clip was empty." };
   let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-  return { b64: btoa(s) };
+  return { b64: btoa(s), width: v.videoWidth, height: v.videoHeight, seconds };
 }
