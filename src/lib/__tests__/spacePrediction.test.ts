@@ -1,5 +1,11 @@
 import { expect, it } from "vitest";
-import { parseSpacePrediction, spaceRequestData } from "../spacePrediction";
+import { parseSpacePrediction, spaceRequestData, spaceContract } from "../spacePrediction";
+
+it("uses the live analyze File input without a Video wrapper", () => {
+  const c = spaceContract({ dependencies: [{ api_name: "analyze", inputs: [6, 7] }], components: [{ id: 6, type: "file" }] });
+  expect(c).toEqual({ endpoint: "analyze", inputType: "file" });
+  expect(spaceRequestData({ path: "sample.mp4" }, c.inputType)).toEqual([{ path: "sample.mp4" }, true]);
+});
 
 it("passes the required face-crop input to the current Space", () => {
   expect(spaceRequestData({ path: "sample.mp4" })).toEqual([{ video: { path: "sample.mp4" }, subtitles: null }, true]);

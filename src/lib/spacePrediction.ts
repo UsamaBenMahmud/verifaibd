@@ -12,6 +12,14 @@ export function parseSpacePrediction(outputs: unknown[]): { fake: number; real: 
   return { fake: report.score, real: Number((1 - report.score).toFixed(4)), raw };
 }
 
-export function spaceRequestData(file: Record<string, unknown>) {
-  return [{ video: file, subtitles: null }, true];
+export function spaceRequestData(file: Record<string, unknown>, inputType = "video") {
+  return [inputType === "file" ? file : { video: file, subtitles: null }, true];
+}
+
+/** Resolve the advertised contract instead of assuming the Space's UI never changes. */
+export function spaceContract(config: { dependencies?: Array<{ api_name?: string; inputs?: number[] }>; components?: Array<{ id: number; type: string }> }) {
+  const endpoint = config.dependencies?.find((d) => d.api_name === "analyze") ?? config.dependencies?.find((d) => d.api_name === "predict");
+  const input = config.components?.find((c) => c.id === endpoint?.inputs?.[0]);
+  if (!endpoint?.api_name || !input || !["file", "video"].includes(input.type)) throw new Error("HF_UNAVAILABLE:Unsupported model input contract");
+  return { endpoint: endpoint.api_name, inputType: input.type };
 }

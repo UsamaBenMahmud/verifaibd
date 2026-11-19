@@ -17,7 +17,8 @@ async function getKeys() {
   pkcs8.set(seed, PKCS8_PREFIX.length);
   const privateKey = await crypto.subtle.importKey("pkcs8", pkcs8, { name: "Ed25519" }, true, ["sign"]);
   const jwk = (await crypto.subtle.exportKey("jwk", privateKey)) as JsonWebKey;
-  const x = jwk.x!;
+  const x = jwk.x;
+  if (!x) throw new Error("Signing public key unavailable");
   const kidHash = await sha256Hex(new TextEncoder().encode(x));
   const keyId = `vfai-ed25519-${kidHash.slice(0, 12)}`;
   return { privateKey, publicJwk: { kty: "OKP", crv: "Ed25519", x, kid: keyId, alg: "EdDSA", use: "sig" }, keyId };
@@ -101,8 +102,8 @@ export async function runVerification(opts: {
     signed_payload: payload,
     consent_id: opts.consentId ?? null,
     consent_at: opts.consentAt ?? null,
-    analyzed_at: analyzedAt!,
-    media_deleted_at: deletedAt!,
+    analyzed_at: analyzedAt,
+    media_deleted_at: deletedAt,
     signed_at: signedAt,
     source: opts.source,
     delete_token_hash: deleteHash,
@@ -128,7 +129,7 @@ export async function runVerification(opts: {
     receipt_id: id,
     report,
     delete_token: deleteToken,
-    ledger: { consent_at: opts.consentAt ?? null, analyzed_at: analyzedAt!, media_deleted_at: deletedAt!, signed_at: signedAt },
+    ledger: { consent_at: opts.consentAt ?? null, analyzed_at: analyzedAt, media_deleted_at: deletedAt, signed_at: signedAt },
   };
 
   let report_explanation: { en: string; bn: string } | null = null;

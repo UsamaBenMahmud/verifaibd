@@ -1,4 +1,7 @@
 # Roadmap — credits, payments, admin
+- [ ] Current request: signed per-analysis reports and working extension report links
+- [ ] Current request: admin account usage, shared plan prices/upgrades and suspension controls
+- [ ] Current request: restore real API inference and verify extension photo/5-second clip charges
 - [x] Fix extension image/clip metadata and require exact price confirmation; 64 tests passed, real browser conversion/capture and cancellation verified with mocked inference responses, archive rebuilt. Live paid inference not exercised.
 - [x] Remove Hugging Face launch buttons and enforce account-required analysis on web, demo, API and extension; desktop/mobile guest gates and 12 public pages verified; 60 tests passed.
 - [ ] Final submission: restore successful model inference (signed-in sample reached Hugging Face, which returned HTTP 500; app returned 503). Login gate and admin free-check button verified, but a new report could not be generated.

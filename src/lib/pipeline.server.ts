@@ -1,4 +1,4 @@
-import { parseSpacePrediction, spaceRequestData } from "./spacePrediction";
+import { parseSpacePrediction, spaceRequestData, spaceContract } from "./spacePrediction";
 // Server-only HF Space client + bilingual explanation, shared by /api/analyze-image and /v1/verify.
 export const HF_MODEL = "aahsann/verifai-deepfake-detector";
 export const HF_SPACE_BASE = "https://aahsann-verifai-deepfake-detector.hf.space";
@@ -20,6 +20,9 @@ export async function classifyViaSpace(
   file: File,
 ): Promise<{ fake: number; real: number; raw: unknown }> {
   const auth = authHeader();
+  const configRes = await fetchWithRetry(`${HF_SPACE_BASE}/config`, { headers: auth });
+  if (!configRes.ok) throw new Error("HF_UNAVAILABLE:Could not read model contract");
+  const contract = spaceContract(await configRes.json());
   const filename = file.name || (file.type.startsWith("video/") ? "video.mp4" : "frame.jpg");
 
   // STEP 1: upload the file to the Space (multipart)
@@ -52,11 +55,11 @@ export async function classifyViaSpace(
     meta: { _type: "gradio.FileData" },
   };
 
-  const callRes = await fetchWithRetry(`${HF_SPACE_BASE}/gradio_api/call/predict`, {
+  const callRes = await fetchWithRetry(`${HF_SPACE_BASE}/gradio_api/call/${contract.endpoint}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json", ...auth },
     // The Space input is a Gradio Video component: { video: FileData, subtitles: null }.
-    body: JSON.stringify({ data: spaceRequestData(fileDescriptor) }),
+    body: JSON.stringify({ data: spaceRequestData(fileDescriptor, contract.inputType) }),
   });
 
   if (callRes.status === 503 || callRes.status === 504) throw new Error("HF_LOADING:Space is waking up");
@@ -70,7 +73,7 @@ export async function classifyViaSpace(
   if (!eventId) throw new Error("HF_UNAVAILABLE:HF Space did not return an event_id");
 
   // STEP 3: GET /gradio_api/call/predict/{event_id} (SSE) — read until "complete"
-  const streamRes = await fetchWithRetry(`${HF_SPACE_BASE}/gradio_api/call/predict/${eventId}`, {
+  const streamRes = await fetchWithRetry(`${HF_SPACE_BASE}/gradio_api/call/${contract.endpoint}/${eventId}`, {
     method: "GET",
     headers: { Accept: "text/event-stream", ...auth },
   });
