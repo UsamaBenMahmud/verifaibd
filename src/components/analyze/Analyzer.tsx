@@ -170,7 +170,9 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
 
   const q = estimateFor(rules, meta);
   const cost = serverCost ?? (q?.ok ? q.credits : null);
-  const priceBlocked = !!q && !q.ok;
+  // Missing browser-side dimensions are recoverable: the server probes the
+  // uploaded file and will ask for confirmation if its measured price differs.
+  const priceBlocked = !!q && !q.ok && q.error !== "BAD_MEDIA";
   const short = signedIn && balance !== null && cost !== null && balance < cost;
   const canRun = !signedIn || (!!file && agreed && stage !== "running" && !priceBlocked && !short);
   const verifyLabel = !signedIn ? L("Sign in to analyze", "বিশ্লেষণ করতে সাইন ইন করুন") : balance !== null && balance >= 999999 ? L("Verify Now — Free (admin)", "এখনই যাচাই — ফ্রি (অ্যাডমিন)") : cost !== null ? L(`Verify Now — ${cost} Credits`, `এখনই যাচাই — ${cost} ক্রেডিট`) : mode === "image" ? L("Analyze image", "ছবি বিশ্লেষণ") : L("Analyze video", "ভিডিও বিশ্লেষণ");

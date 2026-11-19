@@ -15,6 +15,38 @@ const form = (fields: Record<string, string>) => {
 };
 
 describe("extension upload pricing", () => {
+  it("detects dimensions when MP4 metadata is beyond the initial header window", async () => {
+    const source = new Uint8Array(readFileSync("public/samples/sample-interview.mp4"));
+    const boxes: Uint8Array[] = [];
+    for (let offset = 0; offset + 8 <= source.length;) {
+      const size = new DataView(source.buffer, source.byteOffset + offset, 4).getUint32(0);
+      if (size < 8 || offset + size > source.length) break;
+      boxes.push(source.slice(offset, offset + size));
+      offset += size;
+    }
+    const typeOf = (box: Uint8Array) => String.fromCharCode(...box.slice(4, 8));
+    const ftyp = boxes.find((box) => typeOf(box) === "ftyp");
+    const moov = boxes.find((box) => typeOf(box) === "moov");
+    expect(ftyp).toBeDefined();
+    expect(moov).toBeDefined();
+    if (!ftyp || !moov) throw new Error("Sample MP4 is missing required metadata boxes");
+
+    const padding = new Uint8Array(4 * 1024 * 1024 + 8);
+    new DataView(padding.buffer).setUint32(0, padding.length);
+    padding.set([0x66, 0x72, 0x65, 0x65], 4); // free box
+    const parts = [ftyp, padding, moov, ...boxes.filter((box) => box !== ftyp && box !== moov)].map((part) => {
+      const copy = new Uint8Array(part.byteLength);
+      copy.set(part);
+      return copy.buffer;
+    });
+    const delayed = new File(parts, "delayed-metadata.mp4", { type: "video/mp4" });
+    expect(probeMedia(new Uint8Array(await delayed.slice(0, 4 * 1024 * 1024).arrayBuffer()))).toBeNull();
+    const q = await quoteUpload(delayed, null, DEFAULT_PRICING);
+    expect(q.ok && q.credits).toBe(1);
+    expect(q.media?.width).toBe(640);
+    expect(q.media?.height).toBe(360);
+  });
+
   it("a five-second durationless 720p-or-less recording costs 1, not 3", async () => {
     expect(probeMedia(webm)?.seconds).toBeUndefined();
     const q = await quoteUpload(file(), form({ video_seconds: "5", video_width: "640", video_height: "360" }), DEFAULT_PRICING);

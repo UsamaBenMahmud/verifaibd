@@ -1,4 +1,5 @@
 # Roadmap — credits, payments, admin
+- [x] Fix video dimension errors when MP4/MOV metadata appears late; allow server-side dimension detection when browser metadata is unavailable.
 - [ ] Current request: signed per-analysis reports and working extension report links
 - [ ] Current request: admin account usage, shared plan prices/upgrades and suspension controls
 - [ ] Current request: restore real API inference and verify extension photo/5-second clip charges

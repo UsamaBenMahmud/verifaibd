@@ -20,7 +20,11 @@ export async function quoteUpload(file: File, form: FormData | null, rules?: Pri
   const r = rules ?? (await getPricing());
   const head = new Uint8Array(await file.slice(0, Math.min(file.size, 4 * 1024 * 1024)).arrayBuffer());
   let p = probeMedia(head);
-  if (p && p.seconds === undefined && file.size > head.length) p = probeMedia(new Uint8Array(await file.arrayBuffer())) ?? p;
+  // MP4/MOV files can place their metadata after the media data (moov-at-end).
+  // If the header window cannot find dimensions, inspect the bounded full upload.
+  if ((!p || p.seconds === undefined) && file.size > head.length) {
+    p = probeMedia(new Uint8Array(await file.arrayBuffer())) ?? p;
+  }
   if (form?.get("media_kind") === "image") {
     const w = num(form.get("image_width")), h = num(form.get("image_height")), bytes = num(form.get("image_bytes")) || file.size;
     const q = quote(r, { kind: "image", width: w || p?.width || 0, height: h || p?.height || 0, bytes });

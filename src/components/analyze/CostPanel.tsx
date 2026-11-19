@@ -30,7 +30,7 @@ export function CostPanel({ meta, rules, balance, signedIn, serverCost }: { meta
           {cost !== null && balance < 999999 && row(L("Balance after", "পরে ব্যালান্স"), Math.max(0, balance - cost))}
         </>}
       </dl>
-      {q && !q.ok && <p className="mt-2 text-fake">{q.error === "EXTREME_ASPECT" ? L("This aspect ratio is too extreme to analyze reliably.", "এই অনুপাত নির্ভরযোগ্যভাবে বিশ্লেষণ করা যায় না।") : q.error === "UNSUPPORTED_RESOLUTION" ? L(`Videos above ${rules?.video_max_height}p are not supported yet.`, `${rules?.video_max_height}p-এর বেশি ভিডিও এখনো সমর্থিত নয়।`) : q.detail}</p>}
+      {q && !q.ok && <p className={`mt-2 ${q.error === "BAD_MEDIA" ? "text-muted-foreground" : "text-fake"}`}>{q.error === "EXTREME_ASPECT" ? L("This aspect ratio is too extreme to analyze reliably.", "এই অনুপাত নির্ভরযোগ্যভাবে বিশ্লেষণ করা যায় না।") : q.error === "UNSUPPORTED_RESOLUTION" ? L(`Videos above ${rules?.video_max_height}p are not supported yet.`, `${rules?.video_max_height}p-এর বেশি ভিডিও এখনো সমর্থিত নয়।`) : L("We’ll detect the video dimensions automatically during analysis.", "বিশ্লেষণের সময় ভিডিওর মাত্রা স্বয়ংক্রিয়ভাবে শনাক্ত করা হবে।")}</p>}
       {serverCost !== null && <p className="mt-2 text-warning">{L(`The server measured this file at ${serverCost} credits. Press Verify again to confirm.`, `সার্ভার এই ফাইলের মূল্য ${serverCost} ক্রেডিট নির্ধারণ করেছে। নিশ্চিত করতে আবার যাচাই চাপুন।`)}</p>}
       {signedIn && balance !== null && cost !== null && balance < cost && (
         <div className="mt-3">
