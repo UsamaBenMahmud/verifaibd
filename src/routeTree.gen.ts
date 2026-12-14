@@ -16,6 +16,7 @@ import { Route as AnalyzeRouteImport } from './routes/analyze'
 import { Route as AnalyzeImageRouteImport } from './routes/analyze-image'
 import { Route as ArchitectureRouteImport } from './routes/architecture'
 import { Route as ChangelogRouteImport } from './routes/changelog'
+import { Route as ChatRouteImport } from './routes/chat'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DetectRouteImport } from './routes/detect'
@@ -39,7 +40,9 @@ import { Route as DotwellKnownVerifaiKeysDotjsonRouteImport } from './routes/[.]
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminLeadsRouteImport } from './routes/admin.leads'
 import { Route as ApiAnalyzeImageRouteImport } from './routes/api/analyze-image'
+import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiHfStatusRouteImport } from './routes/api/hf-status'
+import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiSandboxKeyRouteImport } from './routes/api/sandbox-key'
 import { Route as ReportIdRouteImport } from './routes/report.$id'
 import { Route as V1AnalyzeRouteImport } from './routes/v1/analyze'
@@ -82,6 +85,11 @@ const ArchitectureRoute = ArchitectureRouteImport.update({
 const ChangelogRoute = ChangelogRouteImport.update({
   id: '/changelog',
   path: '/changelog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChatRoute = ChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -200,9 +208,19 @@ const ApiAnalyzeImageRoute = ApiAnalyzeImageRouteImport.update({
   path: '/api/analyze-image',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHfStatusRoute = ApiHfStatusRouteImport.update({
   id: '/api/hf-status',
   path: '/api/hf-status',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMcpRoute = ApiMcpRouteImport.update({
+  id: '/api/mcp',
+  path: '/api/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSandboxKeyRoute = ApiSandboxKeyRouteImport.update({
@@ -255,6 +273,7 @@ export interface FileRoutesByFullPath {
   '/analyze-image': typeof AnalyzeImageRoute
   '/architecture': typeof ArchitectureRoute
   '/changelog': typeof ChangelogRoute
+  '/chat': typeof ChatRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
   '/detect': typeof DetectRoute
@@ -277,7 +296,9 @@ export interface FileRoutesByFullPath {
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/admin/leads': typeof AdminLeadsRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
+  '/api/chat': typeof ApiChatRoute
   '/api/hf-status': typeof ApiHfStatusRoute
+  '/api/mcp': typeof ApiMcpRoute
   '/api/sandbox-key': typeof ApiSandboxKeyRoute
   '/report/$id': typeof ReportIdRoute
   '/v1/analyze': typeof V1AnalyzeRoute
@@ -296,6 +317,7 @@ export interface FileRoutesByTo {
   '/analyze-image': typeof AnalyzeImageRoute
   '/architecture': typeof ArchitectureRoute
   '/changelog': typeof ChangelogRoute
+  '/chat': typeof ChatRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
   '/detect': typeof DetectRoute
@@ -318,7 +340,9 @@ export interface FileRoutesByTo {
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/admin/leads': typeof AdminLeadsRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
+  '/api/chat': typeof ApiChatRoute
   '/api/hf-status': typeof ApiHfStatusRoute
+  '/api/mcp': typeof ApiMcpRoute
   '/api/sandbox-key': typeof ApiSandboxKeyRoute
   '/report/$id': typeof ReportIdRoute
   '/v1/analyze': typeof V1AnalyzeRoute
@@ -338,6 +362,7 @@ export interface FileRoutesById {
   '/analyze-image': typeof AnalyzeImageRoute
   '/architecture': typeof ArchitectureRoute
   '/changelog': typeof ChangelogRoute
+  '/chat': typeof ChatRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
   '/detect': typeof DetectRoute
@@ -360,7 +385,9 @@ export interface FileRoutesById {
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/admin/leads': typeof AdminLeadsRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
+  '/api/chat': typeof ApiChatRoute
   '/api/hf-status': typeof ApiHfStatusRoute
+  '/api/mcp': typeof ApiMcpRoute
   '/api/sandbox-key': typeof ApiSandboxKeyRoute
   '/report/$id': typeof ReportIdRoute
   '/v1/analyze': typeof V1AnalyzeRoute
@@ -381,6 +408,7 @@ export interface FileRouteTypes {
     | '/analyze-image'
     | '/architecture'
     | '/changelog'
+    | '/chat'
     | '/contact'
     | '/dashboard'
     | '/detect'
@@ -403,7 +431,9 @@ export interface FileRouteTypes {
     | '/.well-known/verifai-keys.json'
     | '/admin/leads'
     | '/api/analyze-image'
+    | '/api/chat'
     | '/api/hf-status'
+    | '/api/mcp'
     | '/api/sandbox-key'
     | '/report/$id'
     | '/v1/analyze'
@@ -422,6 +452,7 @@ export interface FileRouteTypes {
     | '/analyze-image'
     | '/architecture'
     | '/changelog'
+    | '/chat'
     | '/contact'
     | '/dashboard'
     | '/detect'
@@ -444,7 +475,9 @@ export interface FileRouteTypes {
     | '/.well-known/verifai-keys.json'
     | '/admin/leads'
     | '/api/analyze-image'
+    | '/api/chat'
     | '/api/hf-status'
+    | '/api/mcp'
     | '/api/sandbox-key'
     | '/report/$id'
     | '/v1/analyze'
@@ -463,6 +496,7 @@ export interface FileRouteTypes {
     | '/analyze-image'
     | '/architecture'
     | '/changelog'
+    | '/chat'
     | '/contact'
     | '/dashboard'
     | '/detect'
@@ -485,7 +519,9 @@ export interface FileRouteTypes {
     | '/.well-known/verifai-keys.json'
     | '/admin/leads'
     | '/api/analyze-image'
+    | '/api/chat'
     | '/api/hf-status'
+    | '/api/mcp'
     | '/api/sandbox-key'
     | '/report/$id'
     | '/v1/analyze'
@@ -505,6 +541,7 @@ export interface RootRouteChildren {
   AnalyzeImageRoute: typeof AnalyzeImageRoute
   ArchitectureRoute: typeof ArchitectureRoute
   ChangelogRoute: typeof ChangelogRoute
+  ChatRoute: typeof ChatRoute
   ContactRoute: typeof ContactRoute
   DashboardRoute: typeof DashboardRoute
   DetectRoute: typeof DetectRoute
@@ -527,7 +564,9 @@ export interface RootRouteChildren {
   DotwellKnownVerifaiKeysDotjsonRoute: typeof DotwellKnownVerifaiKeysDotjsonRoute
   AdminLeadsRoute: typeof AdminLeadsRoute
   ApiAnalyzeImageRoute: typeof ApiAnalyzeImageRoute
+  ApiChatRoute: typeof ApiChatRoute
   ApiHfStatusRoute: typeof ApiHfStatusRoute
+  ApiMcpRoute: typeof ApiMcpRoute
   ApiSandboxKeyRoute: typeof ApiSandboxKeyRoute
   ReportIdRoute: typeof ReportIdRoute
   V1AnalyzeRoute: typeof V1AnalyzeRoute
@@ -588,6 +627,13 @@ declare module '@tanstack/react-router' {
       path: '/changelog'
       fullPath: '/changelog'
       preLoaderRoute: typeof ChangelogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chat': {
+      id: '/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof ChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -751,11 +797,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAnalyzeImageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/hf-status': {
       id: '/api/hf-status'
       path: '/api/hf-status'
       fullPath: '/api/hf-status'
       preLoaderRoute: typeof ApiHfStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mcp': {
+      id: '/api/mcp'
+      path: '/api/mcp'
+      fullPath: '/api/mcp'
+      preLoaderRoute: typeof ApiMcpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/sandbox-key': {
@@ -825,6 +885,7 @@ const rootRouteChildren: RootRouteChildren = {
   AnalyzeImageRoute: AnalyzeImageRoute,
   ArchitectureRoute: ArchitectureRoute,
   ChangelogRoute: ChangelogRoute,
+  ChatRoute: ChatRoute,
   ContactRoute: ContactRoute,
   DashboardRoute: DashboardRoute,
   DetectRoute: DetectRoute,
@@ -847,7 +908,9 @@ const rootRouteChildren: RootRouteChildren = {
   DotwellKnownVerifaiKeysDotjsonRoute: DotwellKnownVerifaiKeysDotjsonRoute,
   AdminLeadsRoute: AdminLeadsRoute,
   ApiAnalyzeImageRoute: ApiAnalyzeImageRoute,
+  ApiChatRoute: ApiChatRoute,
   ApiHfStatusRoute: ApiHfStatusRoute,
+  ApiMcpRoute: ApiMcpRoute,
   ApiSandboxKeyRoute: ApiSandboxKeyRoute,
   ReportIdRoute: ReportIdRoute,
   V1AnalyzeRoute: V1AnalyzeRoute,

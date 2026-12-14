@@ -5,3 +5,7 @@ verify_jwt = false
 
 [functions.forensic-explain]
 verify_jwt = false
+
+# Uses verify_jwt = false solely because mcp-bridge validates vfai_live_* API keys via SHA-256 itself.
+[functions.mcp-bridge]
+verify_jwt = false
