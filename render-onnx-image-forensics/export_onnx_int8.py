@@ -168,22 +168,30 @@ def export_and_benchmark_one(key: str, repo_id: str, out_dir: Path, val_images: 
         )
         candidates["selective_int8"] = _bench_ort(sel_int8_path, manual_tensors, fp32_probs)
 
-        # 2) ONNX FP16 (all float16 including IO so Conv types match cleanly)
+        # 2) ONNX FP16 (keep_io_types=True, preserve Cast nodes to avoid SigLIP embedding mismatch)
         fp16_path = out_dir / f"{key}_fp16.onnx"
-        fp32_proto = onnx.load(str(fp32_path))
-        fp16_proto = float16.convert_float_to_float16(fp32_proto, keep_io_types=False)
-        onnx.save(fp16_proto, str(fp16_path))
-        del fp32_proto, fp16_proto
-        gc.collect()
-        candidates["fp16"] = _bench_ort(fp16_path, manual_tensors, fp32_probs, input_dtype=np.float16)
+        try:
+            fp32_proto = onnx.load(str(fp32_path))
+            block_list = list(getattr(float16, "DEFAULT_OP_BLOCK_LIST", [])) + ["Cast", "Where", "Reshape"]
+            fp16_proto = float16.convert_float_to_float16(
+                fp32_proto, keep_io_types=True, op_block_list=block_list
+            )
+            onnx.save(fp16_proto, str(fp16_path))
+            del fp32_proto, fp16_proto
+            gc.collect()
+            candidates["fp16"] = _bench_ort(fp16_path, manual_tensors, fp32_probs, input_dtype=np.float32)
+        except Exception as exc:
+            candidates["fp16"] = {"error": str(exc), "max_prob_diff": 999.0, "top1_match_all": False}
 
-        # Pick selective_int8 only if <0.01 diff & 100% top-1, otherwise fp16
-        chosen_mode = (
-            "selective_int8"
-            if candidates["selective_int8"]["max_prob_diff"] < 0.01 and candidates["selective_int8"]["top1_match_all"]
-            else "fp16"
-        )
-        chosen_src = sel_int8_path if chosen_mode == "selective_int8" else fp16_path
+        # 3) Always keep FP32 metrics as lossless baseline
+        candidates["fp32"] = _bench_ort(fp32_path, manual_tensors, fp32_probs, input_dtype=np.float32)
+
+        if candidates["selective_int8"]["max_prob_diff"] < 0.01 and candidates["selective_int8"]["top1_match_all"]:
+            chosen_mode, chosen_src = "selective_int8", sel_int8_path
+        elif candidates["fp16"].get("max_prob_diff", 999.0) < 0.01 and candidates["fp16"].get("top1_match_all"):
+            chosen_mode, chosen_src = "fp16", fp16_path
+        else:
+            chosen_mode, chosen_src = "fp32", fp32_path
     else:
         int8_path = out_dir / f"{key}_int8.onnx"
         quantize_dynamic(

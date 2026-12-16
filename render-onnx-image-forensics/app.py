@@ -75,8 +75,6 @@ def _run_sequential_model(key: str, rgb: Image.Image) -> tuple[Dict[str, float],
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
     precision = str(meta.get("precision", "int8"))
     tensor = _preprocess(rgb, meta)
-    if precision == "fp16":
-        tensor = tensor.astype(np.float16)
 
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 1
