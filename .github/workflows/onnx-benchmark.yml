@@ -1,6 +1,9 @@
 name: ONNX INT8 512MB Benchmark
 
 on:
+  push:
+    branches:
+      - feature/onnx-int8-benchmark
   workflow_dispatch:
 
 jobs:
