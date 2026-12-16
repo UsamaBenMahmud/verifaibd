@@ -9,6 +9,7 @@ on:
 jobs:
   benchmark-512mb:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -22,8 +23,8 @@ jobs:
           set -o pipefail
           cd render-onnx-image-forensics
           pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
-          pip install --no-cache-dir transformers onnx onnxscript onnxruntime onnxconverter-common pillow numpy
-          python export_onnx_int8.py --out-dir ./models | tee ../benchmark-report.txt
+          pip install --no-cache-dir transformers onnx onnxscript onnxruntime pillow numpy
+          python -u export_onnx_int8.py --out-dir ./models | tee ../benchmark-report.txt
           ls -lh ./models >> ../benchmark-report.txt
 
       - name: Build Runtime Docker Image & Run Under Strict 512 MB Limit
