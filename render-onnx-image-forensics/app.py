@@ -131,7 +131,9 @@ async def analyze_image(
     file: UploadFile = File(...),
     authorization: Optional[str] = Header(default=None),
 ):
-    if SHARED_SECRET and (authorization or "").strip() != f"Bearer {SHARED_SECRET}":
+    if not SHARED_SECRET:
+        raise HTTPException(status_code=503, detail="Service authentication not configured.")
+    if (authorization or "").strip() != f"Bearer {SHARED_SECRET}":
         raise HTTPException(status_code=401, detail="Unauthorized")
 
     t0 = time.perf_counter()
