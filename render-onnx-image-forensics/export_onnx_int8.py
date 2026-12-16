@@ -156,44 +156,46 @@ def export_and_benchmark_one(
     fp32_mb = round(fp32_path.stat().st_size / (1024 * 1024), 2)
 
     candidates = {}
-    if key == "ateeqq":
-        prep_path = out_dir / f"{key}_prep.onnx"
-        sel_int8_path = out_dir / f"{key}_selective_int8.onnx"
-        quant_pre_process(str(fp32_path), str(prep_path))
-        # Exclude classifier / pooler nodes from MatMul quantization to preserve SigLIP calibration
-        onnx_m = onnx.load(str(prep_path), load_external_data=False)
-        exclude_nodes = [
-            n.name
-            for n in onnx_m.graph.node
-            if n.name and any(k in n.name.lower() for k in ("classifier", "head", "pool"))
-        ]
-        del onnx_m
-        quantize_dynamic(
-            model_input=str(prep_path),
-            model_output=str(sel_int8_path),
-            weight_type=QuantType.QUInt8,
-            op_types_to_quantize=["MatMul"],
-            nodes_to_exclude=exclude_nodes,
-        )
-        candidates["selective_int8"] = _bench_ort(sel_int8_path, manual_tensors, fp32_probs)
-        candidates["fp32"] = _bench_ort(fp32_path, manual_tensors, fp32_probs)
+    prep_path = out_dir / f"{key}_prep.onnx"
+    sel_int8_path = out_dir / f"{key}_selective_int8.onnx"
+    quant_pre_process(str(fp32_path), str(prep_path))
 
-        if (
-            candidates["selective_int8"]["max_prob_diff"] < 0.01
-            and candidates["selective_int8"]["top1_match_all"]
-        ):
-            chosen_mode, chosen_src = "selective_int8", sel_int8_path
-        else:
-            chosen_mode, chosen_src = "fp32", fp32_path
+    # Exclude classifier / pooler heads from MatMul quantization to preserve calibration
+    onnx_m = onnx.load(str(prep_path), load_external_data=False)
+    exclude_nodes = [
+        n.name
+        for n in onnx_m.graph.node
+        if n.name and any(k in n.name.lower() for k in ("classifier", "head", "pool"))
+    ]
+    del onnx_m
+
+    quantize_dynamic(
+        model_input=str(prep_path),
+        model_output=str(sel_int8_path),
+        weight_type=QuantType.QUInt8,
+        per_channel=True,
+        op_types_to_quantize=["MatMul"],
+        nodes_to_exclude=exclude_nodes,
+    )
+    candidates["per_channel_selective_int8"] = _bench_ort(sel_int8_path, manual_tensors, fp32_probs)
+
+    # Also keep raw dynamic int8 for comparison on prithiv
+    raw_int8_path = out_dir / f"{key}_int8.onnx"
+    quantize_dynamic(
+        model_input=str(fp32_path),
+        model_output=str(raw_int8_path),
+        weight_type=QuantType.QUInt8,
+        per_channel=True,
+    )
+    candidates["per_channel_int8"] = _bench_ort(raw_int8_path, manual_tensors, fp32_probs)
+
+    # Never ship 327 MB FP32 into a 512 MB container (verified OOMKilled=true ExitCode=137)
+    s = candidates["per_channel_selective_int8"]
+    r = candidates["per_channel_int8"]
+    if (s["top1_match_all"], -s["max_prob_diff"]) >= (r["top1_match_all"], -r["max_prob_diff"]):
+        chosen_mode, chosen_src = "per_channel_selective_int8", sel_int8_path
     else:
-        int8_path = out_dir / f"{key}_int8.onnx"
-        quantize_dynamic(
-            model_input=str(fp32_path),
-            model_output=str(int8_path),
-            weight_type=QuantType.QUInt8,
-        )
-        candidates["int8"] = _bench_ort(int8_path, manual_tensors, fp32_probs)
-        chosen_mode, chosen_src = "int8", int8_path
+        chosen_mode, chosen_src = "per_channel_int8", raw_int8_path
 
     final_path = out_dir / f"{key}_model.onnx"
     chosen_src.replace(final_path)
