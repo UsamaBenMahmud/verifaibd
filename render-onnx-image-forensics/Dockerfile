@@ -4,11 +4,11 @@ FROM python:3.11-slim AS builder
 WORKDIR /build
 RUN pip install --no-cache-dir \
     torch --index-url https://download.pytorch.org/whl/cpu && \
-    pip install --no-cache-dir transformers onnx onnxscript onnxruntime pillow numpy
+    pip install --no-cache-dir transformers onnx onnxscript onnxruntime onnxconverter-common pillow numpy
 
 COPY export_onnx_int8.py .
 RUN python export_onnx_int8.py --out-dir /build/models && \
-    rm -f /build/models/*_fp32.onnx
+    rm -f /build/models/*_fp32.onnx /build/models/*_prep.onnx /build/models/*_selective_int8.onnx /build/models/*_fp16.onnx /build/models/*_int8.onnx
 
 # Stage 2: Minimal runtime image (NO torch, NO transformers)
 FROM python:3.11-slim

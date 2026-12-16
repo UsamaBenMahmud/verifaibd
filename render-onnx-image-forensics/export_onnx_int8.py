@@ -1,26 +1,26 @@
 """
-Offline ONNX Export, INT8 Dynamic Quantization, and Numerical Accuracy / Peak RSS Benchmark
-for VerifAI Image Forensics:
-  1. Ateeqq/ai-vs-human-image-detector (SiglipForImageClassification, 354.4 MB FP32)
-  2. prithivMLmods/Deep-Fake-Detector-v2-Model (ViTForImageClassification, 327.3 MB FP32)
-
-Run on a build machine with Python 3.11+, torch, transformers, onnx, and onnxruntime:
-  pip install torch transformers onnx onnxruntime pillow numpy
-  python export_onnx_int8.py --out-dir ./models
+ONNX Export, Quantization (INT8 & FP16 for SigLIP2), Preprocessing Verification,
+and Multi-Image Numerical Accuracy / Peak RSS Benchmark for VerifAI Image Forensics:
+  1. Ateeqq/ai-vs-human-image-detector (SiglipForImageClassification)
+  2. prithivMLmods/Deep-Fake-Detector-v2-Model (ViTForImageClassification)
 """
 
 from __future__ import annotations
 
 import argparse
 import gc
+import io
 import json
 import time
+import urllib.request
 from pathlib import Path
 
 import numpy as np
+import onnx
 import onnxruntime as ort
 import torch
-from onnxruntime.quantization import QuantType, quantize_dynamic
+from onnxconverter_common import float16
+from onnxruntime.quantization import QuantType, quant_pre_process, quantize_dynamic
 from PIL import Image
 from transformers import AutoImageProcessor, AutoModelForImageClassification
 
@@ -28,6 +28,12 @@ MODELS = {
     "ateeqq": "Ateeqq/ai-vs-human-image-detector",
     "prithiv": "prithivMLmods/Deep-Fake-Detector-v2-Model",
 }
+
+SAMPLE_URLS = [
+    ("tiger.jpg", "https://huggingface.co/datasets/mishig/sample_images/resolve/main/tiger.jpg"),
+    ("teapot.jpg", "https://huggingface.co/datasets/mishig/sample_images/resolve/main/teapot.jpg"),
+    ("palace.jpg", "https://huggingface.co/datasets/mishig/sample_images/resolve/main/palace.jpg"),
+]
 
 
 def _rss_mb() -> float | None:
@@ -46,26 +52,97 @@ def _softmax(logits: np.ndarray) -> np.ndarray:
     return e / np.sum(e, axis=-1, keepdims=True)
 
 
-def export_and_quantize_one(key: str, repo_id: str, out_dir: Path) -> dict:
+def _manual_preprocess(rgb: Image.Image, width: int, height: int, mean: list[float], std: list[float]) -> np.ndarray:
+    resized = rgb.resize((width, height), Image.Resampling.BILINEAR)
+    arr = np.asarray(resized, dtype=np.float32) / 255.0
+    m = np.asarray(mean, dtype=np.float32).reshape(1, 1, 3)
+    s = np.asarray(std, dtype=np.float32).reshape(1, 1, 3)
+    normed = (arr - m) / s
+    return np.expand_dims(np.transpose(normed, (2, 0, 1)), axis=0).astype(np.float32)
+
+
+def _load_validation_images() -> list[tuple[str, Image.Image]]:
+    imgs: list[tuple[str, Image.Image]] = []
+    for name, url in SAMPLE_URLS:
+        try:
+            with urllib.request.urlopen(url, timeout=10) as resp:
+                data = resp.read()
+            imgs.append((name, Image.open(io.BytesIO(data)).convert("RGB")))
+        except Exception:
+            pass
+    # Always include deterministic synthetic images as well
+    imgs.append(("synthetic_gray", Image.new("RGB", (256, 256), color=(120, 140, 160))))
+    arr = np.zeros((256, 256, 3), dtype=np.uint8)
+    arr[:, :, 0] = np.linspace(0, 255, 256, dtype=np.uint8)
+    arr[:, :, 1] = np.linspace(255, 0, 256, dtype=np.uint8)[:, None]
+    imgs.append(("synthetic_gradient", Image.fromarray(arr, mode="RGB")))
+    return imgs
+
+
+def _bench_ort(onnx_path: Path, tensors: list[np.ndarray], fp32_probs: list[np.ndarray]) -> dict:
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = 1
+    opts.inter_op_num_threads = 1
+    opts.enable_mem_pattern = False
+    opts.enable_cpu_mem_arena = False
+    sess = ort.InferenceSession(str(onnx_path), sess_options=opts, providers=["CPUExecutionProvider"])
+    diffs = []
+    top1_matches = 0
+    latencies = []
+    try:
+        for t, ref in zip(tensors, fp32_probs):
+            t0 = time.perf_counter()
+            logits = sess.run(["logits"], {"pixel_values": t})[0]
+            latencies.append((time.perf_counter() - t0) * 1000.0)
+            p = _softmax(logits)[0]
+            diffs.append(float(np.max(np.abs(ref - p))))
+            if int(np.argmax(ref)) == int(np.argmax(p)):
+                top1_matches += 1
+    finally:
+        rss = _rss_mb()
+        del sess
+        gc.collect()
+
+    return {
+        "size_mb": round(onnx_path.stat().st_size / (1024 * 1024), 2),
+        "max_prob_diff": round(max(diffs), 5),
+        "mean_prob_diff": round(float(np.mean(diffs)), 5),
+        "top1_agreement": f"{top1_matches}/{len(tensors)}",
+        "top1_match_all": top1_matches == len(tensors),
+        "mean_latency_ms": round(float(np.mean(latencies)), 1),
+        "rss_mb": rss,
+    }
+
+
+def export_and_benchmark_one(key: str, repo_id: str, out_dir: Path, val_images: list[tuple[str, Image.Image]]) -> dict:
     processor = AutoImageProcessor.from_pretrained(repo_id)
     model = AutoModelForImageClassification.from_pretrained(repo_id)
     model.eval()
 
-    sample_img = Image.new("RGB", (256, 256), color=(120, 140, 160))
-    inputs = processor(images=sample_img, return_tensors="pt")
-    pixel_values = inputs["pixel_values"]
+    size_cfg = getattr(processor, "size", {"height": 224, "width": 224})
+    height = int(size_cfg.get("height") or size_cfg.get("shortest_edge") or 224)
+    width = int(size_cfg.get("width") or size_cfg.get("shortest_edge") or 224)
+    mean = list(getattr(processor, "image_mean", [0.5, 0.5, 0.5]))
+    std = list(getattr(processor, "image_std", [0.5, 0.5, 0.5]))
+
+    hf_tensors = []
+    manual_tensors = []
+    max_prep_diff = 0.0
+    fp32_probs = []
+    with torch.inference_mode():
+        for _, img in val_images:
+            pt = processor(images=img, return_tensors="pt")["pixel_values"]
+            mt = _manual_preprocess(img, width, height, mean, std)
+            max_prep_diff = max(max_prep_diff, float(np.max(np.abs(pt.numpy() - mt))))
+            hf_tensors.append(pt.numpy())
+            manual_tensors.append(mt)
+            logits = model(pixel_values=pt).logits.numpy()
+            fp32_probs.append(_softmax(logits)[0])
 
     fp32_path = out_dir / f"{key}_fp32.onnx"
-    int8_path = out_dir / f"{key}_int8.onnx"
-    meta_path = out_dir / f"{key}_meta.json"
-
-    with torch.inference_mode():
-        fp32_logits = model(pixel_values=pixel_values).logits.numpy()
-        fp32_probs = _softmax(fp32_logits)[0]
-
     torch.onnx.export(
         model,
-        (pixel_values,),
+        (torch.from_numpy(hf_tensors[0]),),
         str(fp32_path),
         input_names=["pixel_values"],
         output_names=["logits"],
@@ -73,55 +150,73 @@ def export_and_quantize_one(key: str, repo_id: str, out_dir: Path) -> dict:
         opset_version=17,
         dynamo=False,
     )
-
-    quantize_dynamic(
-        model_input=str(fp32_path),
-        model_output=str(int8_path),
-        weight_type=QuantType.QUInt8,
-    )
-
-    # Save preprocessing & id2label metadata so runtime needs ZERO transformers/torch
-    size_cfg = getattr(processor, "size", {"height": 224, "width": 224})
-    height = int(size_cfg.get("height") or size_cfg.get("shortest_edge") or 224)
-    width = int(size_cfg.get("width") or size_cfg.get("shortest_edge") or 224)
-    meta = {
-        "repo_id": repo_id,
-        "id2label": {str(k): str(v) for k, v in model.config.id2label.items()},
-        "height": height,
-        "width": width,
-        "image_mean": list(getattr(processor, "image_mean", [0.5, 0.5, 0.5])),
-        "image_std": list(getattr(processor, "image_std", [0.5, 0.5, 0.5])),
-    }
-    meta_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
-
-    # Release PyTorch model before benchmarking ORT
     del model
     gc.collect()
 
-    opts = ort.SessionOptions()
-    opts.intra_op_num_threads = 1
-    opts.enable_mem_pattern = False
-    sess = ort.InferenceSession(str(int8_path), sess_options=opts, providers=["CPUExecutionProvider"])
-    t0 = time.perf_counter()
-    ort_logits = sess.run(["logits"], {"pixel_values": pixel_values.numpy()})[0]
-    latency_ms = int((time.perf_counter() - t0) * 1000)
-    int8_probs = _softmax(ort_logits)[0]
-    rss_after = _rss_mb()
-    del sess
-    gc.collect()
+    candidates = {}
+    if key == "ateeqq":
+        # 1) Pre-processed selective INT8 (exclude classifier head)
+        prep_path = out_dir / f"{key}_prep.onnx"
+        sel_int8_path = out_dir / f"{key}_selective_int8.onnx"
+        quant_pre_process(str(fp32_path), str(prep_path))
+        quantize_dynamic(
+            model_input=str(prep_path),
+            model_output=str(sel_int8_path),
+            weight_type=QuantType.QUInt8,
+            op_types_to_quantize=["MatMul"],
+        )
+        candidates["selective_int8"] = _bench_ort(sel_int8_path, manual_tensors, fp32_probs)
 
-    max_prob_diff = float(np.max(np.abs(fp32_probs - int8_probs)))
-    top1_match = bool(np.argmax(fp32_probs) == np.argmax(int8_probs))
+        # 2) ONNX FP16 (keep_io_types=True)
+        fp16_path = out_dir / f"{key}_fp16.onnx"
+        fp32_proto = onnx.load(str(fp32_path))
+        fp16_proto = float16.convert_float_to_float16(fp32_proto, keep_io_types=True)
+        onnx.save(fp16_proto, str(fp16_path))
+        del fp32_proto, fp16_proto
+        gc.collect()
+        candidates["fp16"] = _bench_ort(fp16_path, manual_tensors, fp32_probs)
+
+        # Pick selective_int8 only if <0.01 diff & 100% top-1, otherwise fp16
+        chosen_mode = (
+            "selective_int8"
+            if candidates["selective_int8"]["max_prob_diff"] < 0.01 and candidates["selective_int8"]["top1_match_all"]
+            else "fp16"
+        )
+        chosen_src = sel_int8_path if chosen_mode == "selective_int8" else fp16_path
+    else:
+        int8_path = out_dir / f"{key}_int8.onnx"
+        quantize_dynamic(
+            model_input=str(fp32_path),
+            model_output=str(int8_path),
+            weight_type=QuantType.QUInt8,
+        )
+        candidates["int8"] = _bench_ort(int8_path, manual_tensors, fp32_probs)
+        chosen_mode = "int8"
+        chosen_src = int8_path
+
+    final_path = out_dir / f"{key}_model.onnx"
+    chosen_src.replace(final_path)
+
+    meta = {
+        "repo_id": repo_id,
+        "precision": chosen_mode,
+        "id2label": {str(k): str(v) for k, v in AutoModelForImageClassification.from_pretrained(repo_id).config.id2label.items()},
+        "height": height,
+        "width": width,
+        "image_mean": mean,
+        "image_std": std,
+    }
+    (out_dir / f"{key}_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
     return {
         "key": key,
         "repo_id": repo_id,
+        "val_images": [name for name, _ in val_images],
+        "max_preprocess_diff": round(max_prep_diff, 6),
         "fp32_mb": round(fp32_path.stat().st_size / (1024 * 1024), 2),
-        "int8_mb": round(int8_path.stat().st_size / (1024 * 1024), 2),
-        "max_prob_diff": round(max_prob_diff, 5),
-        "top1_match": top1_match,
-        "ort_latency_ms": latency_ms,
-        "rss_mb": rss_after,
+        "chosen_mode": chosen_mode,
+        "chosen_metrics": candidates[chosen_mode],
+        "all_candidates": candidates,
     }
 
 
@@ -132,9 +227,10 @@ def main():
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    val_images = _load_validation_images()
     results = []
     for key, repo_id in MODELS.items():
-        results.append(export_and_quantize_one(key, repo_id, out_dir))
+        results.append(export_and_benchmark_one(key, repo_id, out_dir, val_images))
     print(json.dumps({"benchmark": results}, indent=2))
 
 

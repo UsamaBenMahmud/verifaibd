@@ -22,7 +22,7 @@ jobs:
           set -o pipefail
           cd render-onnx-image-forensics
           pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
-          pip install --no-cache-dir transformers onnx onnxscript onnxruntime pillow numpy
+          pip install --no-cache-dir transformers onnx onnxscript onnxruntime onnxconverter-common pillow numpy
           python export_onnx_int8.py --out-dir ./models | tee ../benchmark-report.txt
           ls -lh ./models >> ../benchmark-report.txt
 
@@ -41,6 +41,9 @@ jobs:
           curl -fsSL https://huggingface.co/datasets/mishig/sample_images/resolve/main/tiger.jpg -o /tmp/tiger.jpg
           echo "=== ANALYZE_IMAGE (tiger.jpg) ===" >> ../benchmark-report.txt
           curl -sS -w "\nHTTP_CODE:%{http_code} TOTAL_TIME:%{time_total}s\n" -F "file=@/tmp/tiger.jpg" http://localhost:10000/analyze-image | tee -a ../benchmark-report.txt
+          curl -fsSL https://huggingface.co/datasets/mishig/sample_images/resolve/main/teapot.jpg -o /tmp/teapot.jpg
+          echo "=== ANALYZE_IMAGE (teapot.jpg) ===" >> ../benchmark-report.txt
+          curl -sS -w "\nHTTP_CODE:%{http_code} TOTAL_TIME:%{time_total}s\n" -F "file=@/tmp/teapot.jpg" http://localhost:10000/analyze-image | tee -a ../benchmark-report.txt
           echo "=== DOCKER STATS ===" >> ../benchmark-report.txt
           docker stats --no-stream verifai-test | tee -a ../benchmark-report.txt
           echo "=== OOM_KILLED ===" >> ../benchmark-report.txt

@@ -64,11 +64,13 @@ def _preprocess(rgb: Image.Image, meta: dict) -> np.ndarray:
     return np.expand_dims(chw, axis=0).astype(np.float32)
 
 
-def _run_sequential_model(key: str, rgb: Image.Image) -> Dict[str, float]:
-    onnx_path = MODEL_DIR / f"{key}_int8.onnx"
+def _run_sequential_model(key: str, rgb: Image.Image) -> tuple[Dict[str, float], str]:
+    onnx_path = MODEL_DIR / f"{key}_model.onnx"
+    if not onnx_path.exists():
+        onnx_path = MODEL_DIR / f"{key}_int8.onnx"
     meta_path = MODEL_DIR / f"{key}_meta.json"
     if not onnx_path.exists() or not meta_path.exists():
-        raise FileNotFoundError(f"Missing ONNX INT8 bundle for '{key}' in {MODEL_DIR}")
+        raise FileNotFoundError(f"Missing ONNX bundle for '{key}' in {MODEL_DIR}")
 
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
     tensor = _preprocess(rgb, meta)
@@ -88,10 +90,11 @@ def _run_sequential_model(key: str, rgb: Image.Image) -> Dict[str, float]:
         gc.collect()
 
     id2label = meta["id2label"]
-    return {
+    scores = {
         str(id2label.get(str(idx), f"label_{idx}")).strip(): round(float(score), 5)
         for idx, score in enumerate(probs)
     }
+    return scores, str(meta.get("precision", "int8"))
 
 
 def _extract_binary_probs(scores: Dict[str, float], pos_keys: set[str], neg_keys: set[str]):
@@ -112,13 +115,13 @@ def _extract_binary_probs(scores: Dict[str, float], pos_keys: set[str], neg_keys
 
 @app.get("/health")
 def health():
-    ateeqq_ready = (MODEL_DIR / "ateeqq_int8.onnx").exists()
-    prithiv_ready = (MODEL_DIR / "prithiv_int8.onnx").exists()
+    ateeqq_ready = (MODEL_DIR / "ateeqq_model.onnx").exists() or (MODEL_DIR / "ateeqq_int8.onnx").exists()
+    prithiv_ready = (MODEL_DIR / "prithiv_model.onnx").exists() or (MODEL_DIR / "prithiv_int8.onnx").exists()
     return {
         "status": "online" if (ateeqq_ready and prithiv_ready) else "missing_models",
         "runtime": "onnxruntime-cpu",
         "ram_mb": _rss_mb(),
-        "models_ready": {"ateeqq_int8": ateeqq_ready, "prithiv_int8": prithiv_ready},
+        "models_ready": {"ateeqq": ateeqq_ready, "prithiv": prithiv_ready},
     }
 
 
@@ -149,8 +152,8 @@ async def analyze_image(
             rgb = img.convert("RGB")
 
         with _INFER_LOCK:
-            ai_raw = _run_sequential_model("ateeqq", rgb)
-            manip_raw = _run_sequential_model("prithiv", rgb)
+            ai_raw, ai_precision = _run_sequential_model("ateeqq", rgb)
+            manip_raw, manip_precision = _run_sequential_model("prithiv", rgb)
 
         ai_prob, human_prob = _extract_binary_probs(
             ai_raw, {"ai", "ai_generated", "fake", "synthetic"}, {"hum", "human", "real", "authentic"}
@@ -181,7 +184,7 @@ async def analyze_image(
             "processing_ms": int((time.perf_counter() - t0) * 1000),
             "ram_mb": _rss_mb(),
             "ai_generated": {
-                "model_id": "Ateeqq/ai-vs-human-image-detector (ONNX-INT8)",
+                "model_id": f"Ateeqq/ai-vs-human-image-detector (ONNX-{ai_precision.upper()})",
                 "license": "Apache-2.0",
                 "ai_probability": ai_prob,
                 "human_probability": human_prob,
@@ -189,7 +192,7 @@ async def analyze_image(
                 "raw_scores": ai_raw,
             },
             "manipulation_screening": {
-                "model_id": "prithivMLmods/Deep-Fake-Detector-v2-Model (ONNX-INT8)",
+                "model_id": f"prithivMLmods/Deep-Fake-Detector-v2-Model (ONNX-{manip_precision.upper()})",
                 "license": "Apache-2.0",
                 "manipulation_probability": manip_prob,
                 "authenticity_probability": real_prob,
