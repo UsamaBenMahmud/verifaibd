@@ -1,0 +1,52 @@
+name: ONNX INT8 512MB Benchmark
+
+on:
+  workflow_dispatch:
+
+jobs:
+  benchmark-512mb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Export ONNX INT8 & Accuracy Benchmark
+        run: |
+          cd render-onnx-image-forensics
+          pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --no-cache-dir transformers onnx onnxruntime pillow numpy
+          python export_onnx_int8.py --out-dir ./models | tee ../benchmark-report.txt
+          ls -lh ./models >> ../benchmark-report.txt
+
+      - name: Build Runtime Docker Image & Run Under Strict 512 MB Limit
+        run: |
+          cd render-onnx-image-forensics
+          docker build -t verifai-onnx-image:test .
+          docker run -d --name verifai-test -p 10000:10000 --memory=512m --memory-swap=512m verifai-onnx-image:test
+          for i in $(seq 1 15); do
+            if curl -sf http://localhost:10000/health; then break; fi
+            sleep 2
+          done
+          echo "=== HEALTH ===" >> ../benchmark-report.txt
+          curl -sS http://localhost:10000/health | tee -a ../benchmark-report.txt
+          echo "" >> ../benchmark-report.txt
+          curl -fsSL https://huggingface.co/datasets/mishig/sample_images/resolve/main/tiger.jpg -o /tmp/tiger.jpg
+          echo "=== ANALYZE_IMAGE (tiger.jpg) ===" >> ../benchmark-report.txt
+          curl -sS -w "\nHTTP_CODE:%{http_code} TOTAL_TIME:%{time_total}s\n" -F "file=@/tmp/tiger.jpg" http://localhost:10000/analyze-image | tee -a ../benchmark-report.txt
+          echo "=== DOCKER STATS ===" >> ../benchmark-report.txt
+          docker stats --no-stream verifai-test | tee -a ../benchmark-report.txt
+          echo "=== OOM_KILLED ===" >> ../benchmark-report.txt
+          docker inspect -f 'OOMKilled={{.State.OOMKilled}} ExitCode={{.State.ExitCode}} Status={{.State.Status}}' verifai-test | tee -a ../benchmark-report.txt
+          docker logs verifai-test | tail -n 30 >> ../benchmark-report.txt || true
+          docker rm -f verifai-test
+
+      - name: Upload Benchmark Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: onnx-int8-512mb-benchmark
+          path: benchmark-report.txt
