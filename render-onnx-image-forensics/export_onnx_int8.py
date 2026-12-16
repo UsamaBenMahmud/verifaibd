@@ -153,6 +153,7 @@ def export_and_benchmark_one(
     )
     del model
     gc.collect()
+    fp32_mb = round(fp32_path.stat().st_size / (1024 * 1024), 2)
 
     candidates = {}
     if key == "ateeqq":
@@ -213,7 +214,7 @@ def export_and_benchmark_one(
         "repo_id": repo_id,
         "val_images": [name for name, _ in val_images],
         "max_preprocess_diff": round(max_prep_diff, 6),
-        "fp32_mb": round(fp32_path.stat().st_size / (1024 * 1024), 2),
+        "fp32_mb": fp32_mb,
         "chosen_mode": chosen_mode,
         "chosen_metrics": candidates[chosen_mode],
         "all_candidates": candidates,
