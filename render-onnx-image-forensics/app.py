@@ -73,7 +73,10 @@ def _run_sequential_model(key: str, rgb: Image.Image) -> tuple[Dict[str, float],
         raise FileNotFoundError(f"Missing ONNX bundle for '{key}' in {MODEL_DIR}")
 
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    precision = str(meta.get("precision", "int8"))
     tensor = _preprocess(rgb, meta)
+    if precision == "fp16":
+        tensor = tensor.astype(np.float16)
 
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 1
@@ -83,7 +86,7 @@ def _run_sequential_model(key: str, rgb: Image.Image) -> tuple[Dict[str, float],
 
     sess = ort.InferenceSession(str(onnx_path), sess_options=opts, providers=["CPUExecutionProvider"])
     try:
-        logits = sess.run(["logits"], {"pixel_values": tensor})[0]
+        logits = sess.run(["logits"], {"pixel_values": tensor})[0].astype(np.float32)
         probs = _softmax(logits)[0]
     finally:
         del sess
@@ -94,7 +97,7 @@ def _run_sequential_model(key: str, rgb: Image.Image) -> tuple[Dict[str, float],
         str(id2label.get(str(idx), f"label_{idx}")).strip(): round(float(score), 5)
         for idx, score in enumerate(probs)
     }
-    return scores, str(meta.get("precision", "int8"))
+    return scores, precision
 
 
 def _extract_binary_probs(scores: Dict[str, float], pos_keys: set[str], neg_keys: set[str]):

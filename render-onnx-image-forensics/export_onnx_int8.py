@@ -79,7 +79,7 @@ def _load_validation_images() -> list[tuple[str, Image.Image]]:
     return imgs
 
 
-def _bench_ort(onnx_path: Path, tensors: list[np.ndarray], fp32_probs: list[np.ndarray]) -> dict:
+def _bench_ort(onnx_path: Path, tensors: list[np.ndarray], fp32_probs: list[np.ndarray], input_dtype=np.float32) -> dict:
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 1
     opts.inter_op_num_threads = 1
@@ -91,8 +91,9 @@ def _bench_ort(onnx_path: Path, tensors: list[np.ndarray], fp32_probs: list[np.n
     latencies = []
     try:
         for t, ref in zip(tensors, fp32_probs):
+            t_in = t.astype(input_dtype)
             t0 = time.perf_counter()
-            logits = sess.run(["logits"], {"pixel_values": t})[0]
+            logits = sess.run(["logits"], {"pixel_values": t_in})[0].astype(np.float32)
             latencies.append((time.perf_counter() - t0) * 1000.0)
             p = _softmax(logits)[0]
             diffs.append(float(np.max(np.abs(ref - p))))
@@ -167,14 +168,14 @@ def export_and_benchmark_one(key: str, repo_id: str, out_dir: Path, val_images: 
         )
         candidates["selective_int8"] = _bench_ort(sel_int8_path, manual_tensors, fp32_probs)
 
-        # 2) ONNX FP16 (keep_io_types=True)
+        # 2) ONNX FP16 (all float16 including IO so Conv types match cleanly)
         fp16_path = out_dir / f"{key}_fp16.onnx"
         fp32_proto = onnx.load(str(fp32_path))
-        fp16_proto = float16.convert_float_to_float16(fp32_proto, keep_io_types=True)
+        fp16_proto = float16.convert_float_to_float16(fp32_proto, keep_io_types=False)
         onnx.save(fp16_proto, str(fp16_path))
         del fp32_proto, fp16_proto
         gc.collect()
-        candidates["fp16"] = _bench_ort(fp16_path, manual_tensors, fp32_probs)
+        candidates["fp16"] = _bench_ort(fp16_path, manual_tensors, fp32_probs, input_dtype=np.float16)
 
         # Pick selective_int8 only if <0.01 diff & 100% top-1, otherwise fp16
         chosen_mode = (
