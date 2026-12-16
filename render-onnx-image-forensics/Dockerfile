@@ -4,7 +4,7 @@ FROM python:3.11-slim AS builder
 WORKDIR /build
 RUN pip install --no-cache-dir \
     torch --index-url https://download.pytorch.org/whl/cpu && \
-    pip install --no-cache-dir transformers onnx onnxruntime pillow numpy
+    pip install --no-cache-dir transformers onnx onnxscript onnxruntime pillow numpy
 
 COPY export_onnx_int8.py .
 RUN python export_onnx_int8.py --out-dir /build/models && \

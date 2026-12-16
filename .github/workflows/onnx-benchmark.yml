@@ -19,9 +19,10 @@ jobs:
 
       - name: Export ONNX INT8 & Accuracy Benchmark
         run: |
+          set -o pipefail
           cd render-onnx-image-forensics
           pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
-          pip install --no-cache-dir transformers onnx onnxruntime pillow numpy
+          pip install --no-cache-dir transformers onnx onnxscript onnxruntime pillow numpy
           python export_onnx_int8.py --out-dir ./models | tee ../benchmark-report.txt
           ls -lh ./models >> ../benchmark-report.txt
 

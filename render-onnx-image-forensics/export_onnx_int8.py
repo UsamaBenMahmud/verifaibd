@@ -71,6 +71,7 @@ def export_and_quantize_one(key: str, repo_id: str, out_dir: Path) -> dict:
         output_names=["logits"],
         dynamic_axes={"pixel_values": {0: "batch"}, "logits": {0: "batch"}},
         opset_version=17,
+        dynamo=False,
     )
 
     quantize_dynamic(
