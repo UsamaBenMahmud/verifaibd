@@ -1,0 +1,39 @@
+name: NGIML Localization 512MB Benchmark
+
+on:
+  push:
+    branches:
+      - feature/explainable-media-forensics
+    paths:
+      - "render-onnx-image-forensics/benchmark_ngiml.py"
+      - "render-onnx-image-forensics/localization.py"
+      - ".github/workflows/localization-benchmark.yml"
+  workflow_dispatch:
+
+jobs:
+  ngiml-512mb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Clone official juhenes/ngiml-infer & Run NGIML Benchmark
+        run: |
+          set -o pipefail
+          git clone --depth 1 https://github.com/juhenes/ngiml-infer.git /tmp/ngiml-infer
+          pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install --no-cache-dir timm onnx onnxscript onnxruntime pillow numpy huggingface_hub
+          cd render-onnx-image-forensics
+          python -u benchmark_ngiml.py --ngiml-dir /tmp/ngiml-infer --out-dir ./models | tee ../ngiml-benchmark-report.txt
+
+      - name: Upload NGIML Benchmark Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ngiml-localization-benchmark
+          path: ngiml-benchmark-report.txt

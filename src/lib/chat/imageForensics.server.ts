@@ -466,7 +466,7 @@ export function createFastApiImageSpaceAdapter(config?: {
           disagreement?: boolean;
           ai_generated?: { ai_probability?: number | null; human_probability?: number | null };
           manipulation_screening?: { manipulation_probability?: number | null };
-          localization?: { supported?: boolean; reason?: string };
+          localization?: ChatImageAnalysisPayload["localization"];
         } | null;
 
         const aiP = payload?.ai_generated?.ai_probability;

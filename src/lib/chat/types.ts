@@ -94,7 +94,21 @@ export type ChatImageAnalysisPayload = {
   heatmap?: ChatImageHeatmap | null;
   localization?: {
     supported: boolean;
-    reason: string;
+    reason?: string;
+    status?: string;
+    model_id?: string;
+    license?: string;
+    threshold?: number;
+    estimated_suspicious_area_pct?: number;
+    regions?: Array<{
+      id: number;
+      bbox_norm: [number, number, number, number];
+      area_pct: number;
+      mean_probability: number;
+    }>;
+    heatmap_png_data_url?: string;
+    binary_mask_png_data_url?: string;
+    limitations?: string[];
   };
   format: SupportedImageFormat;
   mime_type: SupportedImageMime;
