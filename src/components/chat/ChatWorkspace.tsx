@@ -5,6 +5,7 @@ import {
   Coins,
   Cpu,
   Film,
+  Image as ImageIcon,
   Loader2,
   PanelRightOpen,
   RotateCcw,
@@ -22,6 +23,7 @@ import { CHAT_TOOL_REGISTRY } from "@/lib/chat/tools";
 import type {
   ChatApiResponse,
   ChatHistoryItem,
+  ChatImageAnalysisPayload,
   ChatLanguage,
   ChatLanguagePreference,
   ChatSessionContext,
@@ -30,6 +32,8 @@ import type {
   ChatVideoAnalysisPayload,
 } from "@/lib/chat/types";
 import { HF_SPACE_ID } from "@/lib/links";
+import { ChatImageReportCard } from "./ChatImageReportCard";
+import { ChatImageUploader } from "./ChatImageUploader";
 import { ChatReportCard } from "./ChatReportCard";
 import { ChatVideoUploader } from "./ChatVideoUploader";
 
@@ -41,6 +45,7 @@ type ChatMessageItem = {
   toolCalls?: ChatToolCallRecord[];
   toolResults?: ChatToolResult[];
   videoReport?: { payload: ChatVideoAnalysisPayload; fileName: string };
+  imageReport?: { payload: ChatImageAnalysisPayload; fileName: string; previewUrl?: string };
   retryText?: string;
 };
 
@@ -56,6 +61,7 @@ const SESSION_STORAGE_KEY = "verifai_chat_demo_session_v1";
 
 const STARTER_PROMPTS: Array<{ label: string; prompt: string }> = [
   { label: "Check Video (EN)", prompt: "Check if a video is deepfake" },
+  { label: "Check Photo (EN)", prompt: "Check if this photo is AI generated" },
   { label: "ভিডিও যাচাই (বাংলা)", prompt: "এই ভিডিওটি কি ডিপফেক? যাচাই করতে চাই" },
   { label: "Banglish Check", prompt: "ei video ta fake naki asol check koro" },
   { label: "HF Model Status", prompt: "Is the Hugging Face detector online right now?" },
@@ -408,6 +414,37 @@ export function ChatWorkspace() {
     ]);
   };
 
+  const handleImageResult = (
+    payload: ChatImageAnalysisPayload,
+    fileName: string,
+    uploaderLang: ChatLanguage,
+    previewUrl?: string,
+  ) => {
+    setTaskCredits((n) => n + (payload.credit_preview.estimated_credits ?? 0));
+    const activeLang = langPref === "auto" ? uploaderLang : langPref;
+    setSessionContext((prev) => ({
+      ...prev,
+      lastLanguage: activeLang,
+      lastToolId: "analyze_image_forensics",
+      lastImageAssessment: payload.authenticity_assessment,
+      lastImageAiProbability: payload.ai_generated_probability,
+      lastImageManipulationProbability: payload.manipulation_probability,
+      lastImageFaceStatus: payload.face_manipulation_assessment?.status,
+      lastImageModelId: payload.model_info?.model_id,
+      lastImageInferenceStatus: payload.model_info?.inference_status,
+    }));
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        lang: activeLang,
+        text: payload.summary[activeLang],
+        imageReport: { payload, fileName, previewUrl },
+      },
+    ]);
+  };
+
   const resetChat = () => {
     setMessages([createWelcomeMessage()]);
     setOrdinaryMessages(0);
@@ -566,6 +603,17 @@ export function ChatWorkspace() {
                           />
                         );
                       }
+                      if (res.kind === "image_upload_prompt") {
+                        return (
+                          <ChatImageUploader
+                            key={`${msg.id}-img-uploader-${idx}`}
+                            lang={msg.lang}
+                            modelId={res.modelId}
+                            license={res.license}
+                            onResult={handleImageResult}
+                          />
+                        );
+                      }
                       if (res.kind === "model_status") {
                         return (
                           <div
@@ -638,6 +686,14 @@ export function ChatWorkspace() {
                         lang={msg.lang}
                       />
                     )}
+                    {msg.imageReport && (
+                      <ChatImageReportCard
+                        result={msg.imageReport.payload}
+                        fileName={msg.imageReport.fileName}
+                        previewUrl={msg.imageReport.previewUrl}
+                        lang={msg.lang}
+                      />
+                    )}
                   </div>
 
                   {isUser && (
@@ -700,6 +756,18 @@ export function ChatWorkspace() {
               className="shrink-0"
             >
               <Film className="h-4 w-4" />
+            </Button>
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              onClick={() => void sendMessage("Check if this photo is AI generated")}
+              disabled={sending}
+              title="Open in-chat AI image forensics uploader"
+              aria-label="Open in-chat AI image forensics uploader"
+              className="shrink-0"
+            >
+              <ImageIcon className="h-4 w-4" />
             </Button>
             <textarea
               rows={1}

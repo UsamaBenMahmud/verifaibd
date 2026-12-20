@@ -2,6 +2,7 @@ import { WEB_MAX_BYTES, WEB_MAX_SECONDS } from "@/lib/apiLimits";
 import { HF_SPACE_ID } from "@/lib/links";
 import { DEFAULT_PRICING } from "@/lib/pricingEngine";
 import { CHAT_PRICING_POLICY, estimateChatTaskCredits } from "./creditsArchitecture";
+import { ALLOWED_IMAGE_MIME_TYPES, IMAGE_MAX_BYTES } from "./imageForensics";
 import { normalizeDigits, resolveChatLanguage } from "./language";
 import type {
   ChatApiResponse,
@@ -114,10 +115,19 @@ export async function routeChatMessage(
     /\bimage\b/,
     /\bphoto\b/,
     /\bpicture\b/,
+    /\bpic\b/,
+    /\bjpg\b/,
+    /\bjpeg\b/,
+    /\bpng\b/,
+    /\bwebp\b/,
+    /\bforensic(?:s)?\b/,
+    /\bedit(?:ed)?\b/,
+    /\bmanipulat(?:ed|ion)\b/,
     /\bchobi\b/,
     /\bchhobi\b/,
     /ছবি/,
     /ফটো/,
+    /ফরেনসিক/,
   ]);
   const wantsUploadExplicit = hasAny(norm, [/\bupload\b/, /\bdrop\b/, /আপলোড/]);
   const wantsVerify = hasAny(norm, [
@@ -277,6 +287,64 @@ export async function routeChatMessage(
     };
   }
 
+  const asksImageFollowup = hasAny(norm, [
+    /\bwhy\b/,
+    /\bexplain\b/,
+    /\bmeaning\b/,
+    /\bmean\b/,
+    /\bscore\b/,
+    /\bheatmap\b/,
+    /\bregion\b/,
+    /\bregions\b/,
+    /\bsuspicious\b/,
+    /\bmetadata\b/,
+    /\bexif\b/,
+    /\blimitation/,
+    /\bconfidence\b/,
+    /\bkeno\b/,
+    /\bbujhao\b/,
+    /কেন/,
+    /বোঝান|বুঝিয়ে/,
+    /হিটম্যাপ/,
+    /মেটাডেটা/,
+  ]);
+
+  // 1b. Follow-up explanation about the most recent image forensic report in session context
+  if (
+    input.sessionContext?.lastToolId === "analyze_image_forensics" &&
+    input.sessionContext?.lastImageAssessment &&
+    asksImageFollowup &&
+    !wantsUploadExplicit &&
+    !asksQuoteOrPricing &&
+    !asksModelStatus &&
+    !mentionsVideo
+  ) {
+    const assess = input.sessionContext.lastImageAssessment;
+    const manipPct =
+      input.sessionContext.lastImageManipulationProbability !== undefined &&
+      input.sessionContext.lastImageManipulationProbability !== null
+        ? `${(input.sessionContext.lastImageManipulationProbability * 100).toFixed(1)}%`
+        : "N/A";
+    const modelId = input.sessionContext.lastImageModelId ?? HF_SPACE_ID;
+    const infStatus = input.sessionContext.lastImageInferenceStatus ?? "unknown";
+    const faceStatus = input.sessionContext.lastImageFaceStatus ?? "not_evaluated";
+
+    return {
+      reply: tr(
+        lang,
+        `Your last image report returned ${assess} (manipulation probability: ${manipPct}, face screening: ${faceStatus}, status: ${infStatus}, model: ${modelId}). Note: the suspicious-region overlay highlights local spatial high-frequency variance computed in browser memory rather than neural pixel segmentation masks, and container metadata signals alone never prove tampering.`,
+        `আপনার সর্বশেষ ছবি ফরেনসিক্স রিপোর্টের ফলাফল ${assess} (ম্যানিপুলেশন সম্ভাবনা: ${manipPct}, ফেস স্ক্রিনিং: ${faceStatus}, অবস্থা: ${infStatus}, মডেল: ${modelId})। উল্লেখ্য, সাসপিশাস রিজিয়ন হিটম্যাপ ব্রাউজার মেমরিতে লোকাল স্প্যাশিয়াল ফ্রিকোয়েন্সি পার্থক্য দেখায় এবং মেটাডেটা এককভাবে পরিবর্তনের চূড়ান্ত প্রমাণ নয়।`,
+        `Apnar last image report-er result ${assess} (manipulation probability: ${manipPct}, face screening: ${faceStatus}, status: ${infStatus}, model: ${modelId}). Heatmap overlay local spatial frequency variance dekhay ar container metadata eka tampering prove kore na.`,
+      ),
+      language: lang,
+      toolCalls,
+      toolResults,
+      creditType: "ordinary_message",
+      estimatedMessageBundleCost: baseMessageBundle,
+      responseMode: "deterministic_tool_router",
+    };
+  }
+
   // 2. Model status intent
   if (asksModelStatus && !wantsVerify) {
     const status = await deps.checkModelStatus();
@@ -409,39 +477,50 @@ export async function routeChatMessage(
     };
   }
 
-  // 5. Direct in-chat image forensics intent (Planned extensible stub)
-  if (mentionsImage && wantsVerify && !mentionsVideo) {
+  const wantsRegionOrForensics = hasAny(norm, [
+    /\bsuspicious\b/,
+    /\bregion\b/,
+    /\bregions\b/,
+    /\bheatmap\b/,
+    /\bedited\b/,
+    /\bmanipulation\b/,
+    /\bmanipulated\b/,
+    /\bai\s*generated\b/,
+    /\bface\b/,
+  ]);
+
+  // 5. Direct in-chat image forensics intent -> open inline image uploader
+  if (
+    mentionsImage &&
+    (wantsVerify || wantsUploadExplicit || wantsRegionOrForensics) &&
+    !mentionsVideo
+  ) {
+    const imageModelId = HF_SPACE_ID;
     toolCalls.push({
       toolId: "analyze_image_forensics",
       category: "image_forensics",
-      status: "planned",
-      reason: "Direct in-chat image forensics tool is Planned; /analyze-image exists on web",
+      status: "active",
+      reason: "User requested in-chat image forensics / manipulation analysis",
     });
     toolResults.push({
-      kind: "planned_feature",
-      toolId: "analyze_image_forensics",
-      category: "image_forensics",
-      label: "Planned",
-      fallbackTo: "/analyze-image",
-    });
-    toolResults.push({
-      kind: "navigation_links",
-      links: [
-        { to: "/analyze-image", label_en: "Open Image Analyzer", label_bn: "ছবি বিশ্লেষক খুলুন" },
-      ],
+      kind: "image_upload_prompt",
+      modelId: imageModelId,
+      license: "VerifAI Checkpoint",
+      maxBytes: IMAGE_MAX_BYTES,
+      acceptedTypes: [...ALLOWED_IMAGE_MIME_TYPES],
     });
 
     return {
       reply: tr(
         lang,
-        "Direct in-chat image forensics is Planned in our extensible tool architecture. You can still verify videos directly here in chat, or use the dedicated /analyze-image page.",
-        "চ্যাটের ভেতরে সরাসরি ছবি ফরেনসিক্স এখনো Planned হিসেবে রয়েছে। তবে আপনি এখানেই ভিডিও যাচাই করতে পারবেন, অথবা /analyze-image পেজ ব্যবহার করতে পারেন।",
-        "Chat-er bhetore direct image forensics ekhono Planned. Tobe apni ekhanei video check korte parben, ba /analyze-image page use korte parben.",
+        `Upload an image below (JPEG, PNG, or WebP, max 10 MB). It runs in-memory image forensics (${imageModelId} + container metadata + client-side spatial variance heatmap) right inside this chat with 0 real credits charged during testing.`,
+        `নিচে একটি ছবি আপলোড করুন (JPEG, PNG বা WebP, সর্বোচ্চ ১০ MB)। এটি চ্যাটের ভেতরেই মেমরিতে ইমেজ ফরেনসিক্স (${imageModelId} + মেটাডেটা যাচাই + স্প্যাশিয়াল ভ্যারিয়েন্স হিটম্যাপ) চালাবে; টেস্টিংয়ে কোনো ক্রেডিট কাটা হবে না।`,
+        `Niche ekta chobi upload korun (JPEG, PNG ba WebP, max 10 MB). Eta chat-er bhetorei in-memory image forensics (${imageModelId} + metadata inspection + spatial variance heatmap) run korbe; testing-e kono credit kata hobe na.`,
       ),
       language: lang,
       toolCalls,
       toolResults,
-      creditType: "ordinary_message",
+      creditType: "task_action",
       estimatedMessageBundleCost: baseMessageBundle,
       responseMode: "deterministic_tool_router",
     };

@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { WEB_MAX_BYTES, WEB_MAX_SECONDS } from "@/lib/apiLimits";
+import { ALLOWED_IMAGE_MIME_TYPES, IMAGE_MAX_BYTES } from "./imageForensics";
 import { createVerifAiMcpServer } from "@/lib/mcp/server";
 import type { McpAuthContext, VerifAiMcpDeps } from "@/lib/mcp/types";
 import { HF_SPACE_ID } from "@/lib/links";
@@ -35,6 +36,25 @@ export function registerChatExtensionTools(server: McpServer, _ctx: McpAuthConte
         maxBytes: WEB_MAX_BYTES,
         maxSeconds: WEB_MAX_SECONDS,
         acceptedTypes: ["video/mp4", "video/quicktime", "video/webm"],
+      }),
+  );
+
+  server.registerTool(
+    "analyze_image_forensics",
+    {
+      title: "Open AI Image Forensics Uploader",
+      description:
+        "Returns UI prompt metadata to open the in-chat image forensics uploader (JPEG, PNG, WebP) backed by Apache-2.0 open-source AI detection and container metadata checks.",
+      inputSchema: z.object({}).strict(),
+      annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    async () =>
+      textPayload({
+        kind: "image_upload_prompt",
+        modelId: HF_SPACE_ID,
+        license: "VerifAI Checkpoint",
+        maxBytes: IMAGE_MAX_BYTES,
+        acceptedTypes: [...ALLOWED_IMAGE_MIME_TYPES],
       }),
   );
 

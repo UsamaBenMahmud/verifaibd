@@ -210,20 +210,46 @@ describe("Natural-language tool calling, context, & extensible registry", () => 
     expect(followUp.estimatedMessageBundleCost.realCreditsDeducted).toBe(0);
   });
 
-  it("labels unbuilt image forensics and DB account tools as Planned without inventing metrics", async () => {
-    const imgRes = await routeChatMessage(
-      { message: "Can you check this photo for fake?" },
+  it("activates in-chat image forensics uploader, handles follow-ups, and keeps DB account tools as Planned", async () => {
+    for (const [msg, expectedLang] of [
+      ["Is this image AI generated?", "en"],
+      ["Has this image been AI edited?", "en"],
+      ["Show suspicious regions in this image.", "en"],
+      ["এই ছবিটি কি এআই দিয়ে বানানো? যাচাই করুন", "bn"],
+      ["ei chobi ta fake naki check koro", "banglish"],
+    ] as const) {
+      const imgRes = await routeChatMessage({ message: msg }, onlineDeps);
+      expect(imgRes.language).toBe(expectedLang);
+      expect(imgRes.toolCalls[0]).toMatchObject({
+        toolId: "analyze_image_forensics",
+        status: "active",
+      });
+      expect(imgRes.toolResults[0]).toMatchObject({
+        kind: "image_upload_prompt",
+        modelId: "aahsann/verifai-deepfake-detector",
+        license: "VerifAI Checkpoint",
+      });
+    }
+
+    const followUp = await routeChatMessage(
+      {
+        message: "Explain the suspicious regions and heatmap score",
+        sessionContext: {
+          lastToolId: "analyze_image_forensics",
+          lastImageAssessment: "LIKELY_AI_GENERATED",
+          lastImageAiProbability: 0.91,
+          lastImageManipulationProbability: 0.91,
+          lastImageFaceStatus: "detected_fake",
+          lastImageModelId: "aahsann/verifai-deepfake-detector",
+          lastImageInferenceStatus: "completed",
+        },
+      },
       onlineDeps,
     );
-    expect(imgRes.toolCalls[0]).toMatchObject({
-      toolId: "analyze_image_forensics",
-      status: "planned",
-    });
-    expect(imgRes.toolResults[0]).toMatchObject({
-      kind: "planned_feature",
-      label: "Planned",
-      fallbackTo: "/analyze-image",
-    });
+    expect(followUp.reply).toContain("LIKELY_AI_GENERATED");
+    expect(followUp.reply).toContain("91.0%");
+    expect(followUp.reply).toContain("detected_fake");
+    expect(followUp.estimatedMessageBundleCost.realCreditsDeducted).toBe(0);
 
     const accRes = await routeChatMessage(
       { message: "Show my receipt and credit balance" },
@@ -239,7 +265,7 @@ describe("Natural-language tool calling, context, & extensible registry", () => 
     });
 
     const plannedIds = CHAT_TOOL_REGISTRY.filter((t) => t.status === "planned").map((t) => t.id);
-    expect(plannedIds).toEqual(["analyze_image_forensics", "website_account_operations"]);
+    expect(plannedIds).toEqual(["website_account_operations"]);
   });
 
   it("bridges internal chat tools onto VerifAiMcpServer cleanly", async () => {
@@ -271,6 +297,7 @@ describe("Natural-language tool calling, context, & extensible registry", () => 
       expect(names).toContain("check_model_status");
       expect(names).toContain("quote_video_analysis");
       expect(names).toContain("open_video_deepfake_uploader");
+      expect(names).toContain("analyze_image_forensics");
       expect(names).toContain("list_chat_tool_capabilities");
 
       const caps = await client.callTool({ name: "list_chat_tool_capabilities", arguments: {} });

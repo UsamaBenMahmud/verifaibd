@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.dev.vars
+.vercel
+.output
+.wrangler
+.nitro
+.tanstack
+node_modules
+*.log
+supabase/.temp
