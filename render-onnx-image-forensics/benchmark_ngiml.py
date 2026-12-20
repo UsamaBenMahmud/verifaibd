@@ -123,7 +123,7 @@ def main():
     args = parser.parse_args()
 
     sys.path.insert(0, str(Path(args.ngiml_dir).resolve()))
-    from src import load_model_from_checkpoint, preprocess_image  # official ngiml-infer API
+    from src import load_model_from_checkpoint  # official ngiml-infer API
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -139,12 +139,14 @@ def main():
     pt_metrics = []
     pt_latencies = []
 
+    mean = np.asarray([0.485, 0.456, 0.406], dtype=np.float32).reshape(1, 1, 3)
+    std = np.asarray([0.229, 0.224, 0.225], dtype=np.float32).reshape(1, 1, 3)
+
     with torch.inference_mode():
         for s in samples:
-            inp = preprocess_image(s["image"])
-            t_in = inp[0] if isinstance(inp, tuple) else inp
-            if t_in.ndim == 3:
-                t_in = t_in.unsqueeze(0)
+            arr = np.asarray(s["image"].resize((512, 512), Image.Resampling.BILINEAR), dtype=np.float32) / 255.0
+            normed = (arr - mean) / std
+            t_in = torch.from_numpy(np.expand_dims(np.transpose(normed, (2, 0, 1)), axis=0).astype(np.float32))
             t0 = time.perf_counter()
             logits = model(t_in)
             if isinstance(logits, (tuple, list)):
