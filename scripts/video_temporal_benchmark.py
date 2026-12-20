@@ -98,7 +98,7 @@ def main():
         extract_clip(src, start, dur, clip_path)
         t0 = time.perf_counter()
         try:
-            res = client.predict(video=handle_file(str(clip_path)), api_name="/analyze")
+            res = client.predict(handle_file(str(clip_path)), True, api_name="/analyze")
             lat_ms = (time.perf_counter() - t0) * 1000.0
             clip_results.append({
                 "clip_index": idx,
