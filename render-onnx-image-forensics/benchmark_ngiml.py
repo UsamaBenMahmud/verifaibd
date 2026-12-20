@@ -189,7 +189,12 @@ def evaluate_checkpoint(ckpt_name: str, calib, test):
                 latencies.append((time.perf_counter() - t0) * 1000.0)
                 if isinstance(out, (tuple, list)):
                     out = out[0]
-                prob = torch.sigmoid(out).squeeze().cpu().numpy()
+                prob_t = torch.sigmoid(out)
+                if prob_t.shape[-2:] != mask.shape[:2]:
+                    prob_t = torch.nn.functional.interpolate(
+                        prob_t, size=mask.shape[:2], mode="bilinear", align_corners=False
+                    )
+                prob = prob_t.squeeze().cpu().numpy()
                 probs.append((sample_id, cat, prob, mask))
         return probs, float(np.mean(latencies))
 
