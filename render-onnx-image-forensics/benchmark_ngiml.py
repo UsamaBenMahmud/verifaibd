@@ -129,7 +129,7 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
 
     ckpt_path = hf_hub_download(repo_id=NGIML_REPO, filename=CHECKPOINT, revision=NGIML_REV)
-    loaded = load_model_from_checkpoint(ckpt_path, device="cpu")
+    loaded = load_model_from_checkpoint(ckpt_path, device=torch.device("cpu"))
     model = loaded[0] if isinstance(loaded, tuple) else loaded
     model.eval()
 
