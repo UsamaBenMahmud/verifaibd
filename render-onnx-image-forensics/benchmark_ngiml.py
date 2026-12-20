@@ -31,11 +31,11 @@ IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
 # Publicly accessible CC0 / Wikimedia / standard test images
 SAMPLE_URLS = {
-    "cathedral": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Cat03.jpg/640px-Cat03.jpg",
-    "landscape": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/PNG_transparency_demonstration_1.png/640px-PNG_transparency_demonstration_1.png",
-    "bridge": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/June_odd-eyed-cat.jpg/640px-June_odd-eyed-cat.jpg",
-    "flower": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Image_created_with_a_mobile_phone.png/640px-Image_created_with_a_mobile_phone.png",
-    "building": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Fronalpstock_big.jpg/640px-Fronalpstock_big.jpg",
+    "cathedral": "https://picsum.photos/seed/cathedral/512/512",
+    "landscape": "https://picsum.photos/seed/landscape/512/512",
+    "bridge": "https://picsum.photos/seed/bridge/512/512",
+    "flower": "https://picsum.photos/seed/flower/512/512",
+    "building": "https://picsum.photos/seed/building/512/512",
 }
 
 
@@ -174,7 +174,8 @@ def compute_metrics(prob_map: np.ndarray, gt_mask: np.ndarray, thr: float):
 def evaluate_checkpoint(ckpt_name: str, calib, test):
     print(f"\n=== Evaluating {ckpt_name} ===")
     ckpt_path = hf_hub_download(repo_id=NGIML_REPO, filename=ckpt_name, revision=NGIML_REV)
-    model = load_model_from_checkpoint(ckpt_path, device=torch.device("cpu"))
+    loaded = load_model_from_checkpoint(ckpt_path, device=torch.device("cpu"))
+    model = loaded[0] if isinstance(loaded, tuple) else loaded
     model.eval()
 
     def infer_all(dataset):
