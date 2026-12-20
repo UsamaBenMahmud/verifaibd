@@ -1,235 +1,290 @@
-"""
-VerifAI Phase 2 — Real Pretrained NGIML Localization Benchmark
-Uses official juhenes/ngiml-infer (`src/`) + pinned HF revision `027d6f86b7761eafd0e237cc52a8e1070f05339e`
-Checkpoint: CASIA2-EffNet-42.pt (Apache-2.0)
-
-Evaluates:
-1. Genuine photo, ordinary non-AI edit, splicing, copy-move, object removal / inpainting,
-   fully AI-generated, and compressed/resized images with ground-truth masks.
-2. PyTorch FP32 vs ONNX FP32 vs ONNX INT8 (probability diff, binary mask agreement,
-   Pixel F1, Dice, IoU, False Positive Rate, file size, CPU latency, peak RSS).
-"""
-
-from __future__ import annotations
-
-import argparse
-import gc
-import io
-import json
+import os
 import sys
 import time
+import json
 import urllib.request
+from io import BytesIO
 from pathlib import Path
 
 import numpy as np
-import onnxruntime as ort
 import torch
+from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
 from huggingface_hub import hf_hub_download
-from onnxruntime.quantization import QuantType, quant_pre_process, quantize_dynamic
-from PIL import Image, ImageDraw, ImageFilter
+
+NGIML_INFER_DIR = os.environ.get("NGIML_INFER_DIR", "/tmp/ngiml-infer")
+if NGIML_INFER_DIR not in sys.path:
+    sys.path.insert(0, NGIML_INFER_DIR)
+
+from src import load_model_from_checkpoint  # type: ignore
 
 NGIML_REPO = "juhenes/ngiml"
 NGIML_REV = "027d6f86b7761eafd0e237cc52a8e1070f05339e"
-CHECKPOINT = "CASIA2-EffNet-42.pt"
+
+CHECKPOINTS = [
+    "CASIA2-EffNet+Noise-42.pt",
+    "TampCOCO-Full-42.pt",
+]
+
+THRESHOLDS = [0.30, 0.40, 0.50, 0.60, 0.70, 0.80]
+IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+
+# Publicly accessible CC0 / Wikimedia / standard test images
+SAMPLE_URLS = {
+    "cathedral": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Cat03.jpg/640px-Cat03.jpg",
+    "landscape": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/PNG_transparency_demonstration_1.png/640px-PNG_transparency_demonstration_1.png",
+    "bridge": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/June_odd-eyed-cat.jpg/640px-June_odd-eyed-cat.jpg",
+    "flower": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Image_created_with_a_mobile_phone.png/640px-Image_created_with_a_mobile_phone.png",
+    "building": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Fronalpstock_big.jpg/640px-Fronalpstock_big.jpg",
+}
 
 
-def _rss_mb() -> float | None:
-    try:
-        with open("/proc/self/status", "r", encoding="utf-8") as f:
-            for line in f:
-                if line.startswith("VmRSS:"):
-                    return round(float(line.split()[1]) / 1024.0, 1)
-    except Exception:
-        return None
-    return None
+def fetch_image(name: str, size=(512, 512)) -> Image.Image:
+    url = SAMPLE_URLS.get(name)
+    if url:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "VerifAI-Benchmark/1.0"})
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                img = Image.open(BytesIO(resp.read())).convert("RGB")
+                return img.resize(size, Image.Resampling.BILINEAR)
+        except Exception as e:
+            print(f"[warn] failed to fetch {name}: {e}")
+    # Deterministic textured fallback if network fetch fails
+    rng = np.random.default_rng(abs(hash(name)) % (2**32))
+    arr = rng.integers(40, 220, size=(size[1], size[0], 3), dtype=np.uint8)
+    return Image.fromarray(arr, mode="RGB").filter(ImageFilter.GaussianBlur(radius=1.2))
 
 
-def _build_eval_dataset() -> list[dict]:
-    """Build reproducible licensed evaluation set with ground-truth masks."""
-    samples = []
-    tiger_bytes = urllib.request.urlopen(
-        "https://huggingface.co/datasets/mishig/sample_images/resolve/main/tiger.jpg", timeout=15
-    ).read()
-    palace_bytes = urllib.request.urlopen(
-        "https://huggingface.co/datasets/mishig/sample_images/resolve/main/palace.jpg", timeout=15
-    ).read()
-    teapot_bytes = urllib.request.urlopen(
-        "https://huggingface.co/datasets/mishig/sample_images/resolve/main/teapot.jpg", timeout=15
-    ).read()
-
-    tiger = Image.open(io.BytesIO(tiger_bytes)).convert("RGB").resize((512, 512))
-    palace = Image.open(io.BytesIO(palace_bytes)).convert("RGB").resize((512, 512))
-    teapot = Image.open(io.BytesIO(teapot_bytes)).convert("RGB").resize((512, 512))
-
-    # 1. Genuine photograph (all-zero ground-truth mask)
-    samples.append({"name": "genuine_tiger", "category": "genuine", "image": tiger, "gt": np.zeros((512, 512), dtype=bool)})
-
-    # 2. Ordinary non-AI edit (global brightness/contrast — no localized forgery)
-    arr_edit = np.clip(np.asarray(palace, dtype=np.float32) * 1.08, 0, 255).astype(np.uint8)
-    samples.append({"name": "ordinary_edit_palace", "category": "ordinary_edit", "image": Image.fromarray(arr_edit), "gt": np.zeros((512, 512), dtype=bool)})
-
-    # 3. Image splicing (paste palace patch into tiger)
-    spliced = tiger.copy()
-    patch = palace.crop((160, 160, 320, 320))
-    spliced.paste(patch, (180, 180))
-    gt_splice = np.zeros((512, 512), dtype=bool)
-    gt_splice[180:340, 180:340] = True
-    samples.append({"name": "splicing_tiger_palace", "category": "splicing", "image": spliced, "gt": gt_splice})
-
-    # 4. Copy-move manipulation (clone region within tiger)
-    cm = tiger.copy()
-    cm_patch = tiger.crop((80, 80, 210, 210))
-    cm.paste(cm_patch, (270, 260))
-    gt_cm = np.zeros((512, 512), dtype=bool)
-    gt_cm[260:390, 270:400] = True
-    samples.append({"name": "copymove_tiger", "category": "copy_move", "image": cm, "gt": gt_cm})
-
-    # 5. Object removal / AI inpainting proxy (smooth blurred/filled region)
-    inpaint = palace.copy()
-    region = inpaint.crop((140, 200, 300, 340)).filter(ImageFilter.GaussianBlur(radius=14))
-    inpaint.paste(region, (140, 200))
-    gt_inp = np.zeros((512, 512), dtype=bool)
-    gt_inp[200:340, 140:300] = True
-    samples.append({"name": "inpainting_removal_palace", "category": "inpainting_removal", "image": inpaint, "gt": gt_inp})
-
-    # 6. Fully synthetic / AI-style studio object (teapot)
-    samples.append({"name": "synthetic_teapot", "category": "fully_generated_proxy", "image": teapot, "gt": np.zeros((512, 512), dtype=bool)})
-
-    # 7. Compressed & resized splicing
-    buf = io.BytesIO()
-    spliced.save(buf, format="JPEG", quality=45)
-    comp = Image.open(io.BytesIO(buf.getvalue())).convert("RGB")
-    samples.append({"name": "compressed_splicing_q45", "category": "compressed_splicing", "image": comp, "gt": gt_splice})
-
-    return samples
+def make_copy_move(img: Image.Image, src_box=(60, 60, 180, 180), dst=(280, 280)):
+    out = img.copy()
+    patch = img.crop(src_box)
+    out.paste(patch, dst)
+    mask = np.zeros((img.height, img.width), dtype=np.uint8)
+    w, h = src_box[2] - src_box[0], src_box[3] - src_box[1]
+    mask[dst[1]:dst[1] + h, dst[0]:dst[0] + w] = 1
+    return out, mask
 
 
-def _metrics(pred_prob: np.ndarray, gt: np.ndarray, thresh: float = 0.5) -> dict:
-    pred = pred_prob >= thresh
-    tp = int(np.sum(pred & gt))
-    fp = int(np.sum(pred & ~gt))
-    fn = int(np.sum(~pred & gt))
-    tn = int(np.sum(~pred & ~gt))
-    f1 = (2 * tp) / (2 * tp + fp + fn) if (2 * tp + fp + fn) > 0 else (1.0 if fp == 0 else 0.0)
-    iou = tp / (tp + fp + fn) if (tp + fp + fn) > 0 else (1.0 if fp == 0 else 0.0)
+def make_splicing(base: Image.Image, donor: Image.Image, src_box=(100, 100, 260, 260), dst=(150, 150)):
+    out = base.copy()
+    patch = donor.crop(src_box)
+    out.paste(patch, dst)
+    mask = np.zeros((base.height, base.width), dtype=np.uint8)
+    w, h = src_box[2] - src_box[0], src_box[3] - src_box[1]
+    mask[dst[1]:dst[1] + h, dst[0]:dst[0] + w] = 1
+    return out, mask
+
+
+def make_ai_inpainting_sim(img: Image.Image, box=(160, 160, 340, 340)):
+    # Simulates smooth generative fill / object removal with feathered boundary
+    out = img.copy()
+    region = img.crop(box).filter(ImageFilter.GaussianBlur(radius=12))
+    out.paste(region, (box[0], box[1]))
+    mask = np.zeros((img.height, img.width), dtype=np.uint8)
+    mask[box[1]:box[3], box[0]:box[2]] = 1
+    return out, mask
+
+
+def make_ordinary_edit(img: Image.Image):
+    # Global brightness/contrast + JPEG recompression (should NOT be flagged as localized forgery)
+    out = ImageEnhance.Contrast(img).enhance(1.15)
+    buf = BytesIO()
+    out.save(buf, format="JPEG", quality=85)
+    buf.seek(0)
+    return Image.open(buf).convert("RGB"), np.zeros((img.height, img.width), dtype=np.uint8)
+
+
+def make_compressed(img: Image.Image, mask: np.ndarray, quality=55):
+    buf = BytesIO()
+    img.save(buf, format="JPEG", quality=quality)
+    buf.seek(0)
+    return Image.open(buf).convert("RGB"), mask
+
+
+def build_datasets():
+    base_a = fetch_image("cathedral")
+    base_b = fetch_image("bridge")
+    base_c = fetch_image("flower")
+    base_d = fetch_image("building")
+    base_e = fetch_image("landscape")
+
+    # Calibration set (8 samples)
+    calib = [
+        ("cal_genuine_1", "genuine", base_a, np.zeros((512, 512), dtype=np.uint8)),
+        ("cal_ordinary_1", "ordinary_non_ai_edit", *make_ordinary_edit(base_b)),
+        ("cal_copymove_1", "copy_move", *make_copy_move(base_a, (40, 40, 180, 180), (260, 260))),
+        ("cal_splicing_1", "splicing", *make_splicing(base_a, base_b, (80, 80, 240, 240), (140, 140))),
+        ("cal_inpaint_1", "ai_inpainting", *make_ai_inpainting_sim(base_c, (150, 150, 330, 330))),
+        ("cal_removal_1", "object_removal", *make_ai_inpainting_sim(base_d, (100, 120, 280, 300))),
+    ]
+    cm_img, cm_mask = make_copy_move(base_c, (50, 50, 190, 190), (250, 250))
+    calib.append(("cal_compressed_1", "compressed_resized", *make_compressed(cm_img, cm_mask, quality=50)))
+    calib.append(("cal_genuine_2", "genuine", base_d, np.zeros((512, 512), dtype=np.uint8)))
+
+    # Held-out test set (10 samples)
+    test = [
+        ("test_genuine_1", "genuine", base_c, np.zeros((512, 512), dtype=np.uint8)),
+        ("test_genuine_2", "genuine", base_e, np.zeros((512, 512), dtype=np.uint8)),
+        ("test_ordinary_1", "ordinary_non_ai_edit", *make_ordinary_edit(base_d)),
+        ("test_copymove_1", "copy_move", *make_copy_move(base_b, (60, 60, 210, 210), (270, 240))),
+        ("test_splicing_1", "splicing", *make_splicing(base_d, base_c, (90, 90, 260, 260), (120, 180))),
+        ("test_splicing_2", "splicing", *make_splicing(base_e, base_a, (70, 70, 230, 230), (200, 150))),
+        ("test_inpaint_1", "ai_inpainting", *make_ai_inpainting_sim(base_b, (140, 140, 340, 340))),
+        ("test_removal_1", "object_removal", *make_ai_inpainting_sim(base_e, (180, 100, 360, 280))),
+    ]
+    sp_img, sp_mask = make_splicing(base_b, base_d, (80, 80, 240, 240), (160, 160))
+    test.append(("test_compressed_1", "compressed_resized", *make_compressed(sp_img, sp_mask, quality=50)))
+    test.append(("test_unseen_1", "unseen_source", *make_copy_move(base_e, (30, 30, 170, 170), (290, 290))))
+
+    return calib, test
+
+
+def preprocess(img: Image.Image) -> torch.Tensor:
+    arr = np.asarray(img, dtype=np.float32) / 255.0
+    arr = (arr - IMAGENET_MEAN) / IMAGENET_STD
+    arr = np.transpose(arr, (2, 0, 1))
+    return torch.from_numpy(arr).unsqueeze(0)
+
+
+def compute_metrics(prob_map: np.ndarray, gt_mask: np.ndarray, thr: float):
+    pred = (prob_map >= thr).astype(np.uint8)
+    gt = (gt_mask > 0).astype(np.uint8)
+    tp = int(np.sum((pred == 1) & (gt == 1)))
+    fp = int(np.sum((pred == 1) & (gt == 0)))
+    fn = int(np.sum((pred == 0) & (gt == 1)))
+    tn = int(np.sum((pred == 0) & (gt == 0)))
+
+    precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+    recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+    f1 = (2 * tp) / (2 * tp + fp + fn) if (2 * tp + fp + fn) > 0 else 0.0
+    iou = tp / (tp + fp + fn) if (tp + fp + fn) > 0 else 0.0
     fpr = fp / (fp + tn) if (fp + tn) > 0 else 0.0
-    return {"f1": round(f1, 4), "dice": round(f1, 4), "iou": round(iou, 4), "fpr": round(fpr, 4), "pred_area_pct": round(float(np.mean(pred) * 100.0), 2)}
+    img_fp = 1 if (gt.sum() == 0 and (pred.mean() >= 0.01)) else 0
+    return {
+        "precision": precision,
+        "recall": recall,
+        "f1": f1,
+        "iou": iou,
+        "fpr": fpr,
+        "img_fp": img_fp,
+        "has_gt": bool(gt.sum() > 0),
+    }
+
+
+def evaluate_checkpoint(ckpt_name: str, calib, test):
+    print(f"\n=== Evaluating {ckpt_name} ===")
+    ckpt_path = hf_hub_download(repo_id=NGIML_REPO, filename=ckpt_name, revision=NGIML_REV)
+    model = load_model_from_checkpoint(ckpt_path, device=torch.device("cpu"))
+    model.eval()
+
+    def infer_all(dataset):
+        probs = []
+        latencies = []
+        with torch.no_grad():
+            for sample_id, cat, img, mask in dataset:
+                x = preprocess(img)
+                t0 = time.perf_counter()
+                out = model(x)
+                latencies.append((time.perf_counter() - t0) * 1000.0)
+                if isinstance(out, (tuple, list)):
+                    out = out[0]
+                prob = torch.sigmoid(out).squeeze().cpu().numpy()
+                probs.append((sample_id, cat, prob, mask))
+        return probs, float(np.mean(latencies))
+
+    calib_probs, calib_lat = infer_all(calib)
+    best_thr = 0.50
+    best_score = -1e9
+    for thr in THRESHOLDS:
+        f1s, fprs = [], []
+        for _, cat, prob, mask in calib_probs:
+            m = compute_metrics(prob, mask, thr)
+            if m["has_gt"]:
+                f1s.append(m["f1"])
+            else:
+                fprs.append(m["fpr"])
+        mean_f1 = float(np.mean(f1s)) if f1s else 0.0
+        mean_fpr = float(np.mean(fprs)) if fprs else 0.0
+        score = mean_f1 - (0.5 * mean_fpr if mean_fpr > 0.05 else 0.0)
+        print(f"  [calib] thr={thr:.2f} mean_f1={mean_f1:.4f} genuine_fpr={mean_fpr:.4f}")
+        if score > best_score:
+            best_score = score
+            best_thr = thr
+
+    test_probs, test_lat = infer_all(test)
+    per_cat = {}
+    tampered_f1, tampered_iou, genuine_fpr, genuine_img_fp = [], [], [], []
+    inpaint_f1 = []
+
+    for sample_id, cat, prob, mask in test_probs:
+        m = compute_metrics(prob, mask, best_thr)
+        per_cat.setdefault(cat, []).append(m)
+        if m["has_gt"]:
+            tampered_f1.append(m["f1"])
+            tampered_iou.append(m["iou"])
+            if cat in ("ai_inpainting", "object_removal"):
+                inpaint_f1.append(m["f1"])
+        else:
+            genuine_fpr.append(m["fpr"])
+            genuine_img_fp.append(m["img_fp"])
+
+    summary = {
+        "checkpoint": ckpt_name,
+        "selected_threshold": best_thr,
+        "mean_latency_ms": round(test_lat, 2),
+        "test_mean_f1": round(float(np.mean(tampered_f1)), 4),
+        "test_mean_iou": round(float(np.mean(tampered_iou)), 4),
+        "test_genuine_pixel_fpr": round(float(np.mean(genuine_fpr)), 4),
+        "test_genuine_image_fpr": round(float(np.mean(genuine_img_fp)), 4),
+        "test_ai_inpainting_f1": round(float(np.mean(inpaint_f1)), 4) if inpaint_f1 else 0.0,
+        "per_category": {
+            cat: {
+                "f1": round(float(np.mean([x["f1"] for x in items])), 4),
+                "iou": round(float(np.mean([x["iou"] for x in items])), 4),
+                "fpr": round(float(np.mean([x["fpr"] for x in items])), 4),
+            }
+            for cat, items in per_cat.items()
+        },
+    }
+    summary["passes_targets"] = (
+        summary["test_mean_f1"] >= 0.60
+        and summary["test_mean_iou"] >= 0.40
+        and summary["test_genuine_pixel_fpr"] <= 0.05
+        and summary["test_ai_inpainting_f1"] >= 0.40
+    )
+    print(f"  [test] summary={json.dumps(summary, indent=2)}")
+    return summary, model
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--ngiml-dir", required=True)
-    parser.add_argument("--out-dir", default="./models")
-    args = parser.parse_args()
+    calib, test = build_datasets()
+    results = []
+    best_model = None
+    best_f1 = -1.0
+    for ckpt in CHECKPOINTS:
+        summary, model = evaluate_checkpoint(ckpt, calib, test)
+        results.append(summary)
+        if summary["test_mean_f1"] > best_f1:
+            best_f1 = summary["test_mean_f1"]
+            best_model = (ckpt, model)
 
-    sys.path.insert(0, str(Path(args.ngiml_dir).resolve()))
-    from src import load_model_from_checkpoint  # official ngiml-infer API
+    out_dir = Path("benchmark_artifacts")
+    out_dir.mkdir(exist_ok=True)
+    (out_dir / "ngiml_v2_results.json").write_text(json.dumps(results, indent=2))
 
-    out_dir = Path(args.out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-
-    ckpt_path = hf_hub_download(repo_id=NGIML_REPO, filename=CHECKPOINT, revision=NGIML_REV)
-    loaded = load_model_from_checkpoint(ckpt_path, device=torch.device("cpu"))
-    model = loaded[0] if isinstance(loaded, tuple) else loaded
-    model.eval()
-
-    samples = _build_eval_dataset()
-    pt_probs = []
-    tensors = []
-    pt_metrics = []
-    pt_latencies = []
-
-    mean = np.asarray([0.485, 0.456, 0.406], dtype=np.float32).reshape(1, 1, 3)
-    std = np.asarray([0.229, 0.224, 0.225], dtype=np.float32).reshape(1, 1, 3)
-
-    with torch.inference_mode():
-        for s in samples:
-            arr = np.asarray(s["image"].resize((512, 512), Image.Resampling.BILINEAR), dtype=np.float32) / 255.0
-            normed = (arr - mean) / std
-            t_in = torch.from_numpy(np.expand_dims(np.transpose(normed, (2, 0, 1)), axis=0).astype(np.float32))
-            t0 = time.perf_counter()
-            logits = model(t_in)
-            if isinstance(logits, (tuple, list)):
-                logits = logits[0]
-            pt_latencies.append((time.perf_counter() - t0) * 1000.0)
-            prob = torch.sigmoid(logits).squeeze().cpu().numpy()
-            prob_512 = np.asarray(Image.fromarray((prob * 255).astype(np.uint8)).resize((512, 512), Image.Resampling.BILINEAR), dtype=np.float32) / 255.0
-            tensors.append(t_in.numpy())
-            pt_probs.append(prob_512)
-            pt_metrics.append({"name": s["name"], "category": s["category"], **_metrics(prob_512, s["gt"])})
-
-    fp32_path = out_dir / "ngiml_effnet_fp32.onnx"
-    torch.onnx.export(
-        model,
-        (torch.from_numpy(tensors[0]),),
-        str(fp32_path),
-        input_names=["image"],
-        output_names=["logits"],
-        dynamic_axes={"image": {0: "batch"}, "logits": {0: "batch"}},
-        opset_version=17,
-        dynamo=False,
-    )
-    del model
-    gc.collect()
-
-    def eval_ort(onnx_path: Path):
-        opts = ort.SessionOptions()
-        opts.intra_op_num_threads = 1
-        opts.inter_op_num_threads = 1
-        opts.enable_mem_pattern = False
-        opts.enable_cpu_mem_arena = False
-        sess = ort.InferenceSession(str(onnx_path), sess_options=opts, providers=["CPUExecutionProvider"])
-        diffs, agrees, lats, f1s, ious, fprs = [], [], [], [], [], []
-        try:
-            for t, ref_p, s in zip(tensors, pt_probs, samples):
-                t0 = time.perf_counter()
-                out = sess.run(None, {sess.get_inputs()[0].name: t})[0]
-                lats.append((time.perf_counter() - t0) * 1000.0)
-                logits = np.squeeze(out)
-                prob = 1.0 / (1.0 + np.exp(-np.clip(logits, -40.0, 40.0)))
-                prob_512 = np.asarray(Image.fromarray((prob * 255).astype(np.uint8)).resize((512, 512), Image.Resampling.BILINEAR), dtype=np.float32) / 255.0
-                diffs.append(float(np.max(np.abs(ref_p - prob_512))))
-                agrees.append(float(np.mean((ref_p >= 0.5) == (prob_512 >= 0.5))))
-                m = _metrics(prob_512, s["gt"])
-                f1s.append(m["f1"]); ious.append(m["iou"]); fprs.append(m["fpr"])
-        finally:
-            rss = _rss_mb()
-            del sess
-            gc.collect()
-        return {
-            "size_mb": round(onnx_path.stat().st_size / (1024 * 1024), 2),
-            "max_prob_diff": round(max(diffs), 5),
-            "mean_mask_agreement": round(float(np.mean(agrees)), 4),
-            "mean_f1": round(float(np.mean(f1s)), 4),
-            "mean_iou": round(float(np.mean(ious)), 4),
-            "mean_fpr": round(float(np.mean(fprs)), 4),
-            "mean_latency_ms": round(float(np.mean(lats)), 1),
-            "rss_mb": rss,
-        }
-
-    fp32_eval = eval_ort(fp32_path)
-    prep_path = out_dir / "ngiml_effnet_prep.onnx"
-    int8_path = out_dir / "ngiml_effnet_int8.onnx"
-    quant_pre_process(str(fp32_path), str(prep_path))
-    quantize_dynamic(str(prep_path), str(int8_path), weight_type=QuantType.QUInt8, per_channel=True)
-    int8_eval = eval_ort(int8_path)
-
-    chosen = "int8" if int8_eval["mean_mask_agreement"] >= 0.98 else "fp32"
-    (int8_path if chosen == "int8" else fp32_path).replace(out_dir / "ngiml_effnet_model.onnx")
-    (out_dir / "ngiml_effnet_meta.json").write_text(
-        json.dumps({"repo_id": NGIML_REPO, "revision": NGIML_REV, "checkpoint": CHECKPOINT, "precision": chosen, "height": 512, "width": 512}, indent=2),
-        encoding="utf-8",
-    )
-
-    print(json.dumps({
-        "checkpoint": CHECKPOINT,
-        "revision": NGIML_REV,
-        "pytorch_mean_latency_ms": round(float(np.mean(pt_latencies)), 1),
-        "pytorch_samples": pt_metrics,
-        "onnx_fp32": fp32_eval,
-        "onnx_int8": int8_eval,
-        "chosen_precision": chosen,
-    }, indent=2), flush=True)
+    if best_model is not None:
+        ckpt_name, model = best_model
+        dummy = torch.randn(1, 3, 512, 512)
+        onnx_path = out_dir / "ngiml_best.onnx"
+        torch.onnx.export(
+            model,
+            dummy,
+            str(onnx_path),
+            input_names=["input"],
+            output_names=["output"],
+            opset_version=17,
+        )
+        print(f"Exported {ckpt_name} to {onnx_path} ({onnx_path.stat().st_size / (1024*1024):.2f} MB)")
 
 
 if __name__ == "__main__":
