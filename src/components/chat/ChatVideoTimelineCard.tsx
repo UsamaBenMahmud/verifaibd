@@ -6,7 +6,13 @@ function formatTimestamp(sec: number): string {
   return `${mins}:${rem}`;
 }
 
-export function ChatVideoTimelineCard({ timeline }: { timeline: VideoTemporalTimeline }) {
+export function ChatVideoTimelineCard({
+  timeline,
+  onSeek,
+}: {
+  timeline: VideoTemporalTimeline;
+  onSeek?: (sec: number) => void;
+}) {
   const duration = Math.max(timeline.durationSec, 0.1);
 
   return (
