@@ -401,7 +401,7 @@ export function ChatWorkspace() {
     fileName: string,
     uploaderLang: ChatLanguage,
   ) => {
-    const durationSec = payload.duration_seconds ?? 8;
+    const durationSec = 8;
     const timeline =
       import.meta.env.VITE_EXPERIMENTAL_EXPLAINABLE_FORENSICS === "true"
         ? buildVideoTemporalTimeline(
@@ -411,7 +411,7 @@ export function ChatWorkspace() {
                 startSec: 0,
                 endSec: durationSec,
                 deepfakeScore: payload.fake_probability,
-                faceDetected: payload.face_cropped ?? true,
+                faceDetected: true,
                 representativeFrameSec: Number((durationSec / 2).toFixed(2)),
               },
             ],
