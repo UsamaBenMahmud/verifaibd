@@ -24,10 +24,11 @@ jobs:
       - name: Install FFmpeg & Python deps
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg
-          pip install --no-cache-dir gradio_client
+          pip install --no-cache-dir gradio_client opencv-python-headless numpy
 
       - name: Run Live Video Clip Benchmark
         run: |
+          set -o pipefail
           python -u scripts/video_temporal_benchmark.py | tee video-temporal-report.txt
 
       - name: Upload Video Temporal Artifact
