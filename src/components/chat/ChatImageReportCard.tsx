@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AlertTriangle, Cpu, Eye, Info, ShieldCheck } from "lucide-react";
+import { SmoothHeatmapCanvas } from "./SmoothHeatmapCanvas";
 import type { ChatImageAnalysisPayload, ChatLanguage } from "@/lib/chat/types";
 
 function tr(lang: ChatLanguage, en: string, bn: string, banglish: string): string {
@@ -51,6 +52,7 @@ export function ChatImageReportCard({
   lang: ChatLanguage;
 }) {
   const [showHeatmap, setShowHeatmap] = useState(Boolean(result.heatmap));
+  const [heatmapOpacity, setHeatmapOpacity] = useState(0.55);
   const badge = ASSESSMENT_STYLE[result.authenticity_assessment];
   const aiPct =
     result.ai_generated_probability !== null
@@ -180,46 +182,54 @@ export function ChatImageReportCard({
               </button>
             )}
           </div>
-          <div className="relative mx-auto w-full max-w-[240px] aspect-square overflow-hidden rounded-lg border border-border bg-background/60">
+          <div className="relative mx-auto w-full max-w-[280px] overflow-hidden rounded-lg border border-border bg-background/60">
             {previewUrl ? (
               <img
                 src={previewUrl}
                 alt={fileName ?? "Uploaded forensic image preview"}
-                className="h-full w-full object-contain"
+                className="block h-auto w-full object-contain"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center text-[11px] text-muted-foreground">
+              <div className="flex h-40 w-full items-center justify-center text-[11px] text-muted-foreground">
                 {tr(lang, "Session preview only", "সেশন প্রিভিউ", "Session preview")}
               </div>
             )}
             {showHeatmap && result.heatmap && (
-              <div
-                aria-label="Suspicious region spatial variance heatmap"
-                className="pointer-events-none absolute inset-0 grid"
-                style={{
-                  gridTemplateColumns: `repeat(${result.heatmap.cols}, minmax(0, 1fr))`,
-                  gridTemplateRows: `repeat(${result.heatmap.rows}, minmax(0, 1fr))`,
-                }}
-              >
-                {result.heatmap.cells.map((intensity, i) => {
-                  const alpha = Math.max(0, Math.min(0.68, intensity * 0.68));
-                  const hue = Math.round(45 - intensity * 45);
-                  return (
-                    <div
-                      key={i}
-                      style={{
-                        backgroundColor: `hsla(${hue}, 95%, 52%, ${alpha.toFixed(2)})`,
-                      }}
-                    />
-                  );
-                })}
-              </div>
+              <SmoothHeatmapCanvas
+                cells={result.heatmap.cells}
+                rows={result.heatmap.rows}
+                cols={result.heatmap.cols}
+                opacity={heatmapOpacity}
+              />
             )}
           </div>
           {result.heatmap && (
-            <p className="text-[11px] text-muted-foreground">
-              {lang === "bn" ? result.heatmap.disclaimer_bn : result.heatmap.disclaimer_en}
-            </p>
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  Spatial Variance Heatmap — Not Proof of Manipulation
+                </span>
+                <label className="flex items-center gap-1.5">
+                  Opacity
+                  <input
+                    type="range"
+                    min={0.1}
+                    max={0.9}
+                    step={0.05}
+                    value={heatmapOpacity}
+                    onChange={(e) => setHeatmapOpacity(Number(e.target.value))}
+                  />
+                </label>
+              </div>
+              <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                <span>Low</span>
+                <div className="h-2 flex-1 rounded-full bg-gradient-to-r from-blue-500 via-yellow-400 to-red-500" />
+                <span>High</span>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                {lang === "bn" ? result.heatmap.disclaimer_bn : result.heatmap.disclaimer_en}
+              </p>
+            </div>
           )}
         </div>
       )}
