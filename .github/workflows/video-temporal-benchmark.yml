@@ -1,0 +1,39 @@
+name: Video Temporal & YuNet Benchmark
+
+on:
+  push:
+    branches:
+      - feature/explainable-media-forensics
+    paths:
+      - "scripts/video_temporal_benchmark.py"
+      - ".github/workflows/video-temporal-benchmark.yml"
+  workflow_dispatch:
+
+jobs:
+  video-temporal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg & Python deps
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install --no-cache-dir gradio_client opencv-python-headless numpy
+
+      - name: Run Live Video Clip Benchmark
+        run: |
+          set -o pipefail
+          python -u scripts/video_temporal_benchmark.py | tee video-temporal-report.txt
+
+      - name: Upload Video Temporal Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-temporal-report
+          path: video-temporal-report.txt

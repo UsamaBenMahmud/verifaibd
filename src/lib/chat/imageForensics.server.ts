@@ -175,7 +175,7 @@ export function createVerifaiSpaceImageAdapter(config?: {
 }): ImageForensicsModelAdapter {
   const model = VERIFAI_UNIFIED_IMAGE_MODEL;
   const fetchImpl = config?.fetchFn ?? fetch;
-  const timeoutMs = config?.timeoutMs ?? 25_000;
+  const timeoutMs = config?.timeoutMs ?? 45_000;
   const spaceBase = (config?.spaceBaseUrl ?? model.endpointUrl).replace(/\/+$/, "");
   const faceCrop = config?.faceCrop ?? true;
 
@@ -404,7 +404,7 @@ export function createFastApiImageSpaceAdapter(config?: {
     .replace(/\/+$/, "");
   const secret = (config?.sharedSecret ?? process.env.VERIFAI_IMAGE_SPACE_SECRET ?? "").trim();
   const fetchImpl = config?.fetchFn ?? fetch;
-  const timeoutMs = config?.timeoutMs ?? 25_000;
+  const timeoutMs = config?.timeoutMs ?? 45_000;
 
   return {
     adapterId: "hf-space-fastapi-dual-apache2",
@@ -433,12 +433,19 @@ export function createFastApiImageSpaceAdapter(config?: {
         const headers: Record<string, string> = {};
         if (secret) headers.Authorization = `Bearer ${secret}`;
 
-        const res = await fetchImpl(`${spaceUrl}/analyze-image`, {
-          method: "POST",
-          headers,
-          body: form,
-          signal: ctrl.signal,
-        });
+        const postAnalyze = () =>
+          fetchImpl(`${spaceUrl}/analyze-image`, {
+            method: "POST",
+            headers,
+            body: form,
+            signal: ctrl.signal,
+          });
+
+        let res = await postAnalyze();
+        if (res.status === 502 || res.status === 503 || res.status === 504) {
+          await new Promise((r) => setTimeout(r, 2_000));
+          res = await postAnalyze();
+        }
         if (res.status === 401 || res.status === 403) {
           return {
             ok: false,
@@ -446,11 +453,11 @@ export function createFastApiImageSpaceAdapter(config?: {
             detail: "Image Forensics Space rejected authentication.",
           };
         }
-        if (res.status === 503 || res.status === 504) {
+        if (res.status === 502 || res.status === 503 || res.status === 504) {
           return {
             ok: false,
             reason: "model_loading",
-            detail: "Image Forensics Space is waking up on cold start (HTTP 503/504).",
+            detail: "Image Forensics Space is waking up on cold start (HTTP 502/503/504).",
           };
         }
         if (!res.ok) {
@@ -466,7 +473,7 @@ export function createFastApiImageSpaceAdapter(config?: {
           disagreement?: boolean;
           ai_generated?: { ai_probability?: number | null; human_probability?: number | null };
           manipulation_screening?: { manipulation_probability?: number | null };
-          localization?: { supported?: boolean; reason?: string };
+          localization?: ChatImageAnalysisPayload["localization"];
         } | null;
 
         const aiP = payload?.ai_generated?.ai_probability;
@@ -656,7 +663,7 @@ export function createHfRouterDualImageAdapter(config?: {
   timeoutMs?: number;
 }): ImageForensicsModelAdapter {
   const fetchImpl = config?.fetchFn ?? fetch;
-  const timeoutMs = config?.timeoutMs ?? 25_000;
+  const timeoutMs = config?.timeoutMs ?? 45_000;
 
   return {
     adapterId: "hf-router-dual-apache2",

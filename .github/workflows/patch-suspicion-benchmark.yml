@@ -1,0 +1,50 @@
+name: Patch Suspicion 512MB Benchmark
+
+on:
+  push:
+    branches:
+      - feature/explainable-media-forensics
+    paths:
+      - "render-onnx-image-forensics/patch_suspicion.py"
+      - "render-onnx-image-forensics/benchmark_patch_suspicion.py"
+      - ".github/workflows/patch-suspicion-benchmark.yml"
+  workflow_dispatch:
+
+jobs:
+  patch-suspicion-512mb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Ateeqq Patch Suspicion Benchmark
+        run: |
+          set -o pipefail
+          pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --no-cache-dir transformers onnx onnxscript onnxruntime pillow numpy psutil huggingface_hub
+          cd render-onnx-image-forensics
+          python -u benchmark_patch_suspicion.py | tee ../patch-suspicion-report.txt
+
+      - name: Strict 512MB Docker Runtime Test
+        if: success()
+        run: |
+          docker run --rm --memory=512m --memory-swap=512m \
+            -v "${{ github.workspace }}/render-onnx-image-forensics:/app:ro" \
+            python:3.11-slim bash -c '
+              pip install --no-cache-dir onnxruntime numpy pillow psutil && \
+              python -c "import os, psutil, onnxruntime as ort; from PIL import Image; import sys; sys.path.insert(0, \"/app\"); from patch_suspicion import compute_regional_suspicion; proc = psutil.Process(os.getpid()); sess = ort.InferenceSession(\"/app/benchmark_artifacts/ateeqq_fp32.onnx\", providers=[\"CPUExecutionProvider\"]); img = Image.new(\"RGB\", (512, 512), (120, 140, 160)); res = compute_regional_suspicion(img, sess); print(f\"DOCKER_512M_PATCH peak_rss_mb={proc.memory_info().rss/(1024*1024):.2f} latency_ms={res[\"latency_ms\"]:.2f}\")"
+            ' | tee -a patch-suspicion-report.txt
+
+      - name: Upload Patch Suspicion Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: patch-suspicion-report
+          path: |
+            patch-suspicion-report.txt
+            render-onnx-image-forensics/benchmark_artifacts/patch_suspicion_results.json

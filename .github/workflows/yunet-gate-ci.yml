@@ -1,0 +1,28 @@
+name: YuNet Face Gate CI
+
+on:
+  push:
+    branches:
+      - feature/explainable-media-forensics
+    paths:
+      - "scripts/yunet_face_gate.py"
+      - "scripts/run_yunet_gate_ci.py"
+      - ".github/workflows/yunet-gate-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  yunet-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install OpenCV & Run YuNet Gate CI
+        run: |
+          pip install --no-cache-dir opencv-python-headless numpy
+          python -u scripts/run_yunet_gate_ci.py

@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { WEB_MAX_BYTES } from "@/lib/apiLimits";
 import { analyzeChatImageInMemory } from "@/lib/chat/imageForensics.server";
+import { callExplainableVideoEndpoint } from "@/lib/chat/explainableVideo.server";
 import { ChatImageValidationError, normalizeImageMimeType } from "@/lib/chat/imageForensics";
 import {
   isChatImageProductionEnabled,
@@ -185,7 +186,13 @@ export const Route = createFileRoute("/api/chat")({
               height: positiveNum(form.get("video_height")),
               seconds: positiveNum(form.get("video_seconds")),
             });
-            return json({ kind: "video_analysis", ...result }, 200);
+            const experimentalEnabled =
+              process.env.VITE_EXPERIMENTAL_EXPLAINABLE_FORENSICS === "true" ||
+              process.env.EXPERIMENTAL_EXPLAINABLE_FORENSICS === "true";
+            const explainable = experimentalEnabled
+              ? await callExplainableVideoEndpoint(fileEntry)
+              : undefined;
+            return json({ kind: "video_analysis", ...result, explainable }, 200);
           } catch (err) {
             if (err instanceof ChatVideoValidationError) {
               return json({ error: err.message }, err.status);

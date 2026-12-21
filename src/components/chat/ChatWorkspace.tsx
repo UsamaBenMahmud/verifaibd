@@ -36,6 +36,12 @@ import { ChatImageReportCard } from "./ChatImageReportCard";
 import { ChatImageUploader } from "./ChatImageUploader";
 import { ChatReportCard } from "./ChatReportCard";
 import { ChatVideoUploader } from "./ChatVideoUploader";
+import { ChatVideoTimelineCard } from "./ChatVideoTimelineCard";
+import {
+  buildVideoTemporalTimeline,
+  type ExplainableVideoAnalysis,
+  type VideoTemporalTimeline,
+} from "@/lib/chat/videoTemporal";
 
 type ChatMessageItem = {
   id: string;
@@ -44,7 +50,13 @@ type ChatMessageItem = {
   lang: ChatLanguage;
   toolCalls?: ChatToolCallRecord[];
   toolResults?: ChatToolResult[];
-  videoReport?: { payload: ChatVideoAnalysisPayload; fileName: string };
+  videoReport?: {
+    payload: ChatVideoAnalysisPayload;
+    fileName: string;
+    videoUrl?: string;
+    timeline?: VideoTemporalTimeline;
+    explainable?: ExplainableVideoAnalysis;
+  };
   imageReport?: { payload: ChatImageAnalysisPayload; fileName: string; previewUrl?: string };
   retryText?: string;
 };
@@ -391,7 +403,10 @@ export function ChatWorkspace() {
     payload: ChatVideoAnalysisPayload,
     fileName: string,
     uploaderLang: ChatLanguage,
+    videoUrl?: string,
+    explainable?: ExplainableVideoAnalysis,
   ) => {
+    const timeline: VideoTemporalTimeline | undefined = undefined;
     setTaskCredits((n) => n + payload.credit_preview.estimated_credits);
     const activeLang = langPref === "auto" ? uploaderLang : langPref;
     setSessionContext((prev) => ({
@@ -409,7 +424,7 @@ export function ChatWorkspace() {
         role: "assistant",
         lang: activeLang,
         text: payload.summary[activeLang],
-        videoReport: { payload, fileName },
+        videoReport: { payload, fileName, videoUrl, timeline, explainable },
       },
     ]);
   };
@@ -680,11 +695,37 @@ export function ChatWorkspace() {
                     })}
 
                     {msg.videoReport && (
-                      <ChatReportCard
-                        result={msg.videoReport.payload}
-                        fileName={msg.videoReport.fileName}
-                        lang={msg.lang}
-                      />
+                      <>
+                        <ChatReportCard
+                          result={msg.videoReport.payload}
+                          fileName={msg.videoReport.fileName}
+                          lang={msg.lang}
+                        />
+                        {import.meta.env.VITE_EXPERIMENTAL_EXPLAINABLE_FORENSICS === "true" &&
+                          (msg.videoReport.timeline || msg.videoReport.explainable) && (
+                            <div className="mt-3">
+                              <ChatVideoTimelineCard
+                                timeline={
+                                  msg.videoReport.timeline ?? {
+                                    kind: "clip_level_suspicion",
+                                    disclaimer:
+                                      msg.videoReport.explainable?.disclaimer ??
+                                      "Independent clip-level timeline localization unavailable.",
+                                    modelName: "aahsann/verifai-deepfake-detector",
+                                    durationSec: 8,
+                                    clipCount: 0,
+                                    suspicionThreshold: 0.6,
+                                    overallMaxScore: 0,
+                                    clips: [],
+                                    suspiciousSegments: [],
+                                  }
+                                }
+                                videoUrl={msg.videoReport.videoUrl}
+                                explainable={msg.videoReport.explainable}
+                              />
+                            </div>
+                          )}
+                      </>
                     )}
                     {msg.imageReport && (
                       <ChatImageReportCard

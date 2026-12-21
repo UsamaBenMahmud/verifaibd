@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Film, Loader2, ShieldCheck, Upload, X } from "lucide-react";
 import { readMeta, validateVideo, type MediaMeta } from "@/lib/analyzeClient";
+import type { ExplainableVideoAnalysis } from "@/lib/chat/videoTemporal";
 import { TYPE_MESSAGE, WEB_MAX_BYTES, WEB_MAX_SECONDS } from "@/lib/apiLimits";
 import { estimateChatTaskCredits } from "@/lib/chat/creditsArchitecture";
 import type { ChatLanguage, ChatVideoAnalysisPayload } from "@/lib/chat/types";
@@ -28,6 +29,8 @@ export function ChatVideoUploader({
     payload: ChatVideoAnalysisPayload,
     fileName: string,
     uploaderLang: ChatLanguage,
+    videoUrl?: string,
+    explainable?: ExplainableVideoAnalysis,
   ) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -165,7 +168,14 @@ export function ChatVideoUploader({
           typeof body.error === "string" ? body.error : `Verification failed (${res.status})`,
         );
       }
-      onResult(body as unknown as ChatVideoAnalysisPayload, file.name, lang);
+      const videoUrl = URL.createObjectURL(file);
+      onResult(
+        body as unknown as ChatVideoAnalysisPayload,
+        file.name,
+        lang,
+        videoUrl,
+        body.explainable as ExplainableVideoAnalysis | undefined,
+      );
       setFile(null);
       setMeta(null);
     } catch (err) {
