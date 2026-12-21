@@ -36,6 +36,8 @@ import { ChatImageReportCard } from "./ChatImageReportCard";
 import { ChatImageUploader } from "./ChatImageUploader";
 import { ChatReportCard } from "./ChatReportCard";
 import { ChatVideoUploader } from "./ChatVideoUploader";
+import { ChatVideoTimelineCard } from "./ChatVideoTimelineCard";
+import type { VideoTemporalTimeline } from "@/lib/chat/videoTemporal";
 
 type ChatMessageItem = {
   id: string;
@@ -44,7 +46,11 @@ type ChatMessageItem = {
   lang: ChatLanguage;
   toolCalls?: ChatToolCallRecord[];
   toolResults?: ChatToolResult[];
-  videoReport?: { payload: ChatVideoAnalysisPayload; fileName: string };
+  videoReport?: {
+    payload: ChatVideoAnalysisPayload;
+    fileName: string;
+    timeline?: VideoTemporalTimeline;
+  };
   imageReport?: { payload: ChatImageAnalysisPayload; fileName: string; previewUrl?: string };
   retryText?: string;
 };
@@ -680,11 +686,19 @@ export function ChatWorkspace() {
                     })}
 
                     {msg.videoReport && (
-                      <ChatReportCard
-                        result={msg.videoReport.payload}
-                        fileName={msg.videoReport.fileName}
-                        lang={msg.lang}
-                      />
+                      <>
+                        <ChatReportCard
+                          result={msg.videoReport.payload}
+                          fileName={msg.videoReport.fileName}
+                          lang={msg.lang}
+                        />
+                        {import.meta.env.VITE_EXPERIMENTAL_EXPLAINABLE_FORENSICS === "true" &&
+                          msg.videoReport.timeline && (
+                            <div className="mt-3">
+                              <ChatVideoTimelineCard timeline={msg.videoReport.timeline} />
+                            </div>
+                          )}
+                      </>
                     )}
                     {msg.imageReport && (
                       <ChatImageReportCard
