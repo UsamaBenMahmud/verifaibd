@@ -37,7 +37,10 @@ import { ChatImageUploader } from "./ChatImageUploader";
 import { ChatReportCard } from "./ChatReportCard";
 import { ChatVideoUploader } from "./ChatVideoUploader";
 import { ChatVideoTimelineCard } from "./ChatVideoTimelineCard";
-import type { VideoTemporalTimeline } from "@/lib/chat/videoTemporal";
+import {
+  buildVideoTemporalTimeline,
+  type VideoTemporalTimeline,
+} from "@/lib/chat/videoTemporal";
 
 type ChatMessageItem = {
   id: string;
@@ -398,6 +401,23 @@ export function ChatWorkspace() {
     fileName: string,
     uploaderLang: ChatLanguage,
   ) => {
+    const durationSec = payload.duration_seconds ?? 8;
+    const timeline =
+      import.meta.env.VITE_EXPERIMENTAL_EXPLAINABLE_FORENSICS === "true"
+        ? buildVideoTemporalTimeline(
+            [
+              {
+                clipIndex: 0,
+                startSec: 0,
+                endSec: durationSec,
+                deepfakeScore: payload.fake_probability,
+                faceDetected: payload.face_cropped ?? true,
+                representativeFrameSec: Number((durationSec / 2).toFixed(2)),
+              },
+            ],
+            durationSec,
+          )
+        : undefined;
     setTaskCredits((n) => n + payload.credit_preview.estimated_credits);
     const activeLang = langPref === "auto" ? uploaderLang : langPref;
     setSessionContext((prev) => ({
@@ -415,7 +435,7 @@ export function ChatWorkspace() {
         role: "assistant",
         lang: activeLang,
         text: payload.summary[activeLang],
-        videoReport: { payload, fileName },
+        videoReport: { payload, fileName, timeline },
       },
     ]);
   };

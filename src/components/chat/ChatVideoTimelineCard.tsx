@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import type { VideoTemporalTimeline } from "@/lib/chat/videoTemporal";
 
 function formatTimestamp(sec: number): string {
@@ -8,12 +9,24 @@ function formatTimestamp(sec: number): string {
 
 export function ChatVideoTimelineCard({
   timeline,
+  videoUrl,
   onSeek,
 }: {
   timeline: VideoTemporalTimeline;
+  videoUrl?: string;
   onSeek?: (sec: number) => void;
 }) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [selectedSec, setSelectedSec] = useState<number | null>(null);
   const duration = Math.max(timeline.durationSec, 0.1);
+
+  const handleSeek = (sec: number) => {
+    setSelectedSec(sec);
+    if (videoRef.current) {
+      videoRef.current.currentTime = sec;
+    }
+    onSeek?.(sec);
+  };
 
   return (
     <div className="rounded-xl border border-border/60 bg-card/80 p-4 text-sm shadow-sm space-y-3">
@@ -29,6 +42,15 @@ export function ChatVideoTimelineCard({
 
       <p className="text-xs text-muted-foreground leading-relaxed">{timeline.disclaimer}</p>
 
+      {videoUrl && (
+        <video
+          ref={videoRef}
+          src={videoUrl}
+          controls
+          className="w-full max-h-56 rounded-lg bg-black"
+        />
+      )}
+
       {/* Visual timeline bar */}
       <div className="space-y-1">
         <div className="relative h-4 w-full overflow-hidden rounded-md bg-muted">
@@ -36,10 +58,14 @@ export function ChatVideoTimelineCard({
             const leftPct = (seg.startSec / duration) * 100;
             const widthPct = Math.max(((seg.endSec - seg.startSec) / duration) * 100, 2);
             return (
-              <div
+              <button
+                type="button"
                 key={seg.segmentIndex}
+                onClick={() => handleSeek(seg.startSec)}
                 title={`${formatTimestamp(seg.startSec)} – ${formatTimestamp(seg.endSec)} (peak ${(seg.peakScore * 100).toFixed(1)}%)`}
-                className="absolute top-0 bottom-0 bg-red-500/75"
+                className={`absolute top-0 bottom-0 cursor-pointer transition ${
+                  selectedSec === seg.startSec ? "bg-amber-400" : "bg-red-500/75 hover:bg-red-400"
+                }`}
                 style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
               />
             );
