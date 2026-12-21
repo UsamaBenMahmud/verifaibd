@@ -1,5 +1,8 @@
 import { useRef, useState } from "react";
-import type { VideoTemporalTimeline } from "@/lib/chat/videoTemporal";
+import type {
+  ExplainableVideoAnalysis,
+  VideoTemporalTimeline,
+} from "@/lib/chat/videoTemporal";
 
 function formatTimestamp(sec: number): string {
   const mins = Math.floor(sec / 60);
@@ -10,15 +13,29 @@ function formatTimestamp(sec: number): string {
 export function ChatVideoTimelineCard({
   timeline,
   videoUrl,
+  explainable,
   onSeek,
 }: {
   timeline: VideoTemporalTimeline;
   videoUrl?: string;
+  explainable?: ExplainableVideoAnalysis;
   onSeek?: (sec: number) => void;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [selectedSec, setSelectedSec] = useState<number | null>(null);
+  const [currentTimeSec, setCurrentTimeSec] = useState<number>(0);
+  const [showHeatmap, setShowHeatmap] = useState<boolean>(true);
+  const [heatmapOpacity, setHeatmapOpacity] = useState<number>(0.45);
   const duration = Math.max(timeline.durationSec, 0.1);
+
+  const activeFrame =
+    explainable?.status === "ok" && explainable.frames.length > 0
+      ? explainable.frames.reduce((prev, curr) =>
+          Math.abs(curr.timestamp_sec - currentTimeSec) < Math.abs(prev.timestamp_sec - currentTimeSec)
+            ? curr
+            : prev,
+        )
+      : null;
 
   const handleSeek = (sec: number) => {
     setSelectedSec(sec);
@@ -43,12 +60,71 @@ export function ChatVideoTimelineCard({
       <p className="text-xs text-muted-foreground leading-relaxed">{timeline.disclaimer}</p>
 
       {videoUrl && (
-        <video
-          ref={videoRef}
-          src={videoUrl}
-          controls
-          className="w-full max-h-56 rounded-lg bg-black"
-        />
+        <div className="space-y-2">
+          <div className="relative overflow-hidden rounded-lg bg-black">
+            <video
+              ref={videoRef}
+              src={videoUrl}
+              controls
+              onTimeUpdate={(e) => setCurrentTimeSec(e.currentTarget.currentTime)}
+              className="w-full max-h-56"
+            />
+            {activeFrame?.faces.map((face) => {
+              const fw = activeFrame.heatmap_shape?.[1] ?? 512;
+              const fh = activeFrame.heatmap_shape?.[0] ?? 512;
+              const [x, y, w, h] = face.box;
+              return (
+                <div
+                  key={face.track_id}
+                  className="pointer-events-none absolute border-2 border-emerald-400"
+                  style={{
+                    left: `${(x / fw) * 100}%`,
+                    top: `${(y / fh) * 100}%`,
+                    width: `${(w / fw) * 100}%`,
+                    height: `${(h / fh) * 100}%`,
+                  }}
+                >
+                  <span className="bg-emerald-500/90 px-1 text-[10px] font-mono text-black">
+                    Track #{face.track_id} ({(face.confidence * 100).toFixed(0)}%)
+                  </span>
+                  {showHeatmap && (
+                    <div
+                      className="absolute inset-0 bg-gradient-to-tr from-amber-500/50 via-red-500/60 to-transparent"
+                      style={{ opacity: heatmapOpacity }}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {explainable?.status === "ok" && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setShowHeatmap((v) => !v)}
+                className="rounded border border-border px-2 py-1 hover:bg-muted"
+              >
+                {showHeatmap ? "Hide Model Attribution Heatmap" : "Show Model Attribution Heatmap"}
+              </button>
+              <label className="flex items-center gap-2 text-muted-foreground">
+                Opacity
+                <input
+                  type="range"
+                  min={0.1}
+                  max={0.9}
+                  step={0.05}
+                  value={heatmapOpacity}
+                  onChange={(e) => setHeatmapOpacity(Number(e.target.value))}
+                />
+              </label>
+            </div>
+          )}
+          {explainable?.status === "inconclusive" && (
+            <p className="text-xs text-amber-400">
+              INCONCLUSIVE: {explainable.reason ?? "No supported face detected."}
+            </p>
+          )}
+        </div>
       )}
 
       {/* Visual timeline bar */}

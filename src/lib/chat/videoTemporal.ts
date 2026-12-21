@@ -19,6 +19,74 @@ export interface SuspiciousSegment {
   selectedFrameTimestampsSec: number[];
 }
 
+export interface ExplainableFaceBox {
+  track_id: number;
+  box: [number, number, number, number];
+  confidence: number;
+}
+
+export interface ExplainableFrameResult {
+  timestamp_sec: number;
+  faces: ExplainableFaceBox[];
+  attribution_label?: string;
+  heatmap_shape?: [number, number];
+}
+
+export interface ExplainableVideoAnalysis {
+  status: "ok" | "inconclusive" | "unavailable";
+  verdict?: string;
+  reason?: string;
+  kind?: string;
+  disclaimer?: string;
+  frames: ExplainableFrameResult[];
+}
+
+export function parseExplainableVideoResponse(raw: unknown): ExplainableVideoAnalysis {
+  if (!raw || typeof raw !== "object") {
+    return { status: "unavailable", reason: "Invalid upstream response.", frames: [] };
+  }
+  const obj = raw as Record<string, unknown>;
+  if (obj.status === "inconclusive") {
+    return {
+      status: "inconclusive",
+      verdict: typeof obj.verdict === "string" ? obj.verdict : "INCONCLUSIVE",
+      reason: typeof obj.reason === "string" ? obj.reason : "No supported face detected.",
+      frames: [],
+    };
+  }
+  if (obj.status !== "ok" || !Array.isArray(obj.frames)) {
+    return { status: "unavailable", reason: "Explainable analysis unavailable.", frames: [] };
+  }
+  const frames: ExplainableFrameResult[] = obj.frames
+    .filter((f): f is Record<string, unknown> => Boolean(f && typeof f === "object"))
+    .map((f) => ({
+      timestamp_sec: Number(f.timestamp_sec ?? 0),
+      faces: Array.isArray(f.faces)
+        ? f.faces
+            .filter((face): face is Record<string, unknown> => Boolean(face && typeof face === "object"))
+            .map((face) => ({
+              track_id: Number(face.track_id ?? 0),
+              box: Array.isArray(face.box) && face.box.length === 4
+                ? [Number(face.box[0]), Number(face.box[1]), Number(face.box[2]), Number(face.box[3])]
+                : [0, 0, 0, 0],
+              confidence: Number(face.confidence ?? 0),
+            }))
+        : [],
+      attribution_label: typeof f.attribution_label === "string" ? f.attribution_label : undefined,
+      heatmap_shape:
+        Array.isArray(f.heatmap_shape) && f.heatmap_shape.length === 2
+          ? [Number(f.heatmap_shape[0]), Number(f.heatmap_shape[1])]
+          : undefined,
+    }));
+
+  return {
+    status: "ok",
+    kind: typeof obj.kind === "string" ? obj.kind : "model_attribution_heatmap",
+    disclaimer: typeof obj.disclaimer === "string" ? obj.disclaimer : undefined,
+    frames,
+  };
+}
+
 export interface VideoTemporalTimeline {
   kind: "clip_level_suspicion";
   disclaimer: string;
