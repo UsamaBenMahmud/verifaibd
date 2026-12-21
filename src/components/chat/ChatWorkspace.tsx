@@ -702,10 +702,24 @@ export function ChatWorkspace() {
                           lang={msg.lang}
                         />
                         {import.meta.env.VITE_EXPERIMENTAL_EXPLAINABLE_FORENSICS === "true" &&
-                          msg.videoReport.timeline && (
+                          (msg.videoReport.timeline || msg.videoReport.explainable) && (
                             <div className="mt-3">
                               <ChatVideoTimelineCard
-                                timeline={msg.videoReport.timeline}
+                                timeline={
+                                  msg.videoReport.timeline ?? {
+                                    kind: "clip_level_suspicion",
+                                    disclaimer:
+                                      msg.videoReport.explainable?.disclaimer ??
+                                      "Independent clip-level timeline localization unavailable.",
+                                    modelName: "aahsann/verifai-deepfake-detector",
+                                    durationSec: 8,
+                                    clipCount: 0,
+                                    suspicionThreshold: 0.6,
+                                    overallMaxScore: 0,
+                                    clips: [],
+                                    suspiciousSegments: [],
+                                  }
+                                }
                                 videoUrl={msg.videoReport.videoUrl}
                                 explainable={msg.videoReport.explainable}
                               />
