@@ -39,6 +39,7 @@ import { ChatVideoUploader } from "./ChatVideoUploader";
 import { ChatVideoTimelineCard } from "./ChatVideoTimelineCard";
 import {
   buildVideoTemporalTimeline,
+  type ExplainableVideoAnalysis,
   type VideoTemporalTimeline,
 } from "@/lib/chat/videoTemporal";
 
@@ -52,7 +53,9 @@ type ChatMessageItem = {
   videoReport?: {
     payload: ChatVideoAnalysisPayload;
     fileName: string;
+    videoUrl?: string;
     timeline?: VideoTemporalTimeline;
+    explainable?: ExplainableVideoAnalysis;
   };
   imageReport?: { payload: ChatImageAnalysisPayload; fileName: string; previewUrl?: string };
   retryText?: string;
@@ -400,6 +403,7 @@ export function ChatWorkspace() {
     payload: ChatVideoAnalysisPayload,
     fileName: string,
     uploaderLang: ChatLanguage,
+    videoUrl?: string,
   ) => {
     const timeline: VideoTemporalTimeline | undefined = undefined;
     setTaskCredits((n) => n + payload.credit_preview.estimated_credits);
@@ -419,7 +423,7 @@ export function ChatWorkspace() {
         role: "assistant",
         lang: activeLang,
         text: payload.summary[activeLang],
-        videoReport: { payload, fileName, timeline },
+        videoReport: { payload, fileName, videoUrl, timeline },
       },
     ]);
   };
@@ -699,7 +703,11 @@ export function ChatWorkspace() {
                         {import.meta.env.VITE_EXPERIMENTAL_EXPLAINABLE_FORENSICS === "true" &&
                           msg.videoReport.timeline && (
                             <div className="mt-3">
-                              <ChatVideoTimelineCard timeline={msg.videoReport.timeline} />
+                              <ChatVideoTimelineCard
+                                timeline={msg.videoReport.timeline}
+                                videoUrl={msg.videoReport.videoUrl}
+                                explainable={msg.videoReport.explainable}
+                              />
                             </div>
                           )}
                       </>

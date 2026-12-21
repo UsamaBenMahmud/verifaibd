@@ -28,6 +28,7 @@ export function ChatVideoUploader({
     payload: ChatVideoAnalysisPayload,
     fileName: string,
     uploaderLang: ChatLanguage,
+    videoUrl?: string,
   ) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -165,7 +166,8 @@ export function ChatVideoUploader({
           typeof body.error === "string" ? body.error : `Verification failed (${res.status})`,
         );
       }
-      onResult(body as unknown as ChatVideoAnalysisPayload, file.name, lang);
+      const videoUrl = URL.createObjectURL(file);
+      onResult(body as unknown as ChatVideoAnalysisPayload, file.name, lang, videoUrl);
       setFile(null);
       setMeta(null);
     } catch (err) {
