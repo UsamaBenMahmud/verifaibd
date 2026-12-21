@@ -1,0 +1,28 @@
+# VerifAI Project State & Resume Instructions
+
+**Last Updated:** 2026-12-21  
+**Branch:** `feature/explainable-media-forensics`  
+**Production Baseline (`main`):** `https://verifaibd.vercel.app/`  
+**Image Backend:** `https://verifai-image-forensics-v2.onrender.com` (Render Free, `srv-dck0h02fngtc73fah3q0`)  
+**Video Model:** `https://huggingface.co/spaces/aahsann/verifai-deepfake-detector`
+
+---
+
+## Completed Work
+1. **Render Image Forensics (`verifai-image-forensics-v2`):**
+   - Verified via Render Dashboard Logs/Events/Metrics: zero crashes, zero OOMs, zero application errors.
+   - Any 502/connection-close on the first request is Render Free-tier cold-start wake-up (~25–30s).
+2. **Video Temporal Localization:**
+   - Implemented `src/lib/chat/videoTemporal.ts` (`buildClipWindows`, `groupSuspiciousSegments`, `buildVideoTemporalTimeline`).
+   - Implemented `src/components/chat/ChatVideoTimelineCard.tsx` with click-to-seek (`onSeek`) and wired it into `src/components/chat/ChatWorkspace.tsx` behind `VITE_EXPERIMENTAL_EXPLAINABLE_FORENSICS === "true"` (disabled in production).
+   - Verified live Gradio `/analyze` clip inference on `aahsann/verifai-deepfake-detector` in CI (`runs/50665450390`).
+3. **Face Detection Gate & Tracking:**
+   - Implemented `scripts/yunet_face_gate.py` using OpenCV YuNet (`face_detection_yunet_2023mar.onnx`, MIT License) with confidence/size/coverage gates, IoU tracking IDs, and `INCONCLUSIVE` no-face rejection.
+   - Verified in CI (`runs/50666117242`, `14s`): no-face rejected as `INCONCLUSIVE`, human portrait tracked consistently (`track_id: 1`).
+4. **Grad-CAM Preparation:**
+   - Implemented isolated `scripts/gradcam_prep.py` (`EfficientNetGradCAM`) for `"Model Attribution Heatmap"`.
+   - Confirmed `best_auc.pth.zip` is accessible (HTTP `200`) on `aahsann/verifai-deepfake-detector`.
+
+## Remaining Blockers
+- **Authorized Test Videos:** Need a small authorized set of genuine, face-deepfake, partially manipulated (with temporal annotations), and multi-face test videos for live YuNet + `/analyze` + Grad-CAM validation.
+- **Image Localization:** NGIML (`CASIA2-EffNet-42`, `CASIA2-EffNet+Noise-42`, `TampCOCO-Full-42`) and Ateeqq patch-suspicion failed practical AI-inpainting localization targets and remain paused/experimental.
