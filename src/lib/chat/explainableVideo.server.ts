@@ -47,7 +47,9 @@ export async function callExplainableVideoEndpoint(
     const callRes = await fetchFn(`${spaceUrl}/gradio_api/call/analyze_explainable`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ data: [{ video: { path: serverPath } }] }),
+      body: JSON.stringify({
+        data: [{ video: { path: serverPath, meta: { _type: "gradio.FileData" } } }],
+      }),
       signal: ctrl.signal,
     });
     if (!callRes.ok) {
@@ -74,15 +76,19 @@ export async function callExplainableVideoEndpoint(
       };
     }
     const sseText = await sseRes.text();
-    const dataLine = sseText
-      .split("\n")
-      .reverse()
-      .find((line) => line.startsWith("data: "));
+    const lines = sseText.split(/\r?\n/);
+    const completeIdx = lines.findIndex((l) => l.trim() === "event: complete");
+    const dataLine =
+      completeIdx >= 0
+        ? lines.slice(completeIdx + 1).find((l) => l.startsWith("data: "))
+        : lines.reverse().find((l) => l.startsWith("data: "));
     if (!dataLine) {
       return { status: "unavailable", reason: "Empty explainable SSE stream.", frames: [] };
     }
-    const parsedArr = JSON.parse(dataLine.slice(6)) as unknown[];
-    return parseExplainableVideoResponse(parsedArr?.[0]);
+    const parsed = JSON.parse(dataLine.slice(6)) as unknown;
+    const rawItem = Array.isArray(parsed) ? parsed[0] : parsed;
+    const normalized = typeof rawItem === "string" ? JSON.parse(rawItem) : rawItem;
+    return parseExplainableVideoResponse(normalized);
   } catch {
     return {
       status: "unavailable",
