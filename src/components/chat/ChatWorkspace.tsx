@@ -404,6 +404,7 @@ export function ChatWorkspace() {
     fileName: string,
     uploaderLang: ChatLanguage,
     videoUrl?: string,
+    explainable?: ExplainableVideoAnalysis,
   ) => {
     const timeline: VideoTemporalTimeline | undefined = undefined;
     setTaskCredits((n) => n + payload.credit_preview.estimated_credits);
@@ -423,7 +424,7 @@ export function ChatWorkspace() {
         role: "assistant",
         lang: activeLang,
         text: payload.summary[activeLang],
-        videoReport: { payload, fileName, videoUrl, timeline },
+        videoReport: { payload, fileName, videoUrl, timeline, explainable },
       },
     ]);
   };
