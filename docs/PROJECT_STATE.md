@@ -1,10 +1,20 @@
 # VerifAI Project State & Resume Instructions
 
 **Last Updated:** 2026-12-21  
-**Branch:** `feature/explainable-media-forensics`  
-**Production Baseline (`main`):** `https://verifaibd.vercel.app/`  
+**Production Branch (`main`):** `8b96273` (`https://verifaibd.vercel.app/chat`)  
+**Feature Branch:** `feature/explainable-media-forensics` (`173124e`)  
 **Image Backend:** `https://verifai-image-forensics-v2.onrender.com` (Render Free, `srv-dck0h02fngtc73fah3q0`)  
-**Video Model:** `https://huggingface.co/spaces/aahsann/verifai-deepfake-detector`
+**Video Model:** `https://huggingface.co/spaces/aahsann/verifai-deepfake-detector` (`cc7f49a`, `/analyze` & `/analyze_explainable`)
+
+## Environment Variable Names (Values Stored in Vercel / `.env.local` Only)
+- `SUPABASE_URL`, `SUPABASE_PROJECT_ID`, `SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PROJECT_ID`, `VITE_SUPABASE_PUBLISHABLE_KEY`
+- `RECEIPT_SIGNING_SEED`, `VERIFAI_IMAGE_SPACE_URL`, `VERIFAI_IMAGE_SPACE_SECRET`, `VERIFAI_IMAGE_PRODUCTION_MODE` (`false`)
+- `VITE_EXPERIMENTAL_EXPLAINABLE_FORENSICS` (`true` on Preview)
+
+## Final Verified Test Suite
+- **Vitest:** `17/17` test files passed, `134/134` tests passed.
+- **TypeScript (`tsc --noEmit`):** Exited `0`.
+- **Production Build (`vite build`):** Succeeded.
 
 ---
 
