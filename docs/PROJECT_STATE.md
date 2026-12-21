@@ -23,6 +23,17 @@
    - Implemented isolated `scripts/gradcam_prep.py` (`EfficientNetGradCAM`) for `"Model Attribution Heatmap"`.
    - Deployed `yunet_face_gate.py`, `gradcam_prep.py`, `experimental_explainable_endpoint.py` (`8646a69`), and `/analyze_explainable` in `app.py` (`cc7f49a`) on `aahsann/verifai-deepfake-detector`, preserving `/analyze` untouched.
    - Verified `/gradio_api/info` exposes `["/analyze", "/analyze_explainable"]` and Space is **Running**.
+5. **Live Preview `/chat` Explainable Video Verification (`0394946`):**
+   - **Preview URL:** `https://verifaibd-19npptqhp-omahmud59-3719s-projects.vercel.app/chat`
+   - **All 9/9 Functional Checks PASSED** on `sample-interview.mp4`:
+     - `Video Temporal Suspicion Timeline` + `<video>` player (`blob:` temporary URL)
+     - Face bounding boxes + `Track #4 (94%)` / `Track #5 (89%)` labels
+     - Toggleable `"Model Attribution Heatmap"` + opacity slider (`0.45`–`0.8`)
+     - Timestamp synchronization (`onTimeUpdate`) + standard `/analyze` (`LIKELY_REAL`, `78/100`, `0.72s`)
+
+## Remaining Tasks Before `main` Merge
+- Independent multi-clip temporal localization and neural image localization remain disabled/experimental until validated on authorized manipulated datasets.
+- Release approval required before merging `feature/explainable-media-forensics` into `main`.
 
 ## Remaining Blockers
 - **Authorized Test Videos:** Need a small authorized set of genuine, face-deepfake, partially manipulated (with temporal annotations), and multi-face test videos for live YuNet + `/analyze` + Grad-CAM validation.
