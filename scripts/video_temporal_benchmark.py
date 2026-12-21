@@ -37,7 +37,7 @@ def main():
 
     t1 = time.perf_counter()
     try:
-        explain_res = client.predict(handle_file(str(src)), api_name="/analyze_explainable")
+        explain_res = client.predict({"video": handle_file(str(src))}, api_name="/analyze_explainable")
         explain_err = None
     except Exception as e:
         explain_res = None
