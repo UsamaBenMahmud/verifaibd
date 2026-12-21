@@ -32,7 +32,7 @@ describe("Additive Auth & Owner-Admin SQL Migration Security", () => {
     expect(codeOnly).toContain(
       "INSERT INTO public.profiles (id, email, display_name, full_name, role, is_admin)",
     );
-    expect(codeOnly).toContain("'citizen',\n    false");
+    expect(codeOnly.replace(/\r\n/g, "\n")).toContain("'citizen',\n    false");
     expect(codeOnly).not.toContain("raw_user_meta_data->>'role'");
   });
 
