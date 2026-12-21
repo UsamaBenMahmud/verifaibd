@@ -401,23 +401,7 @@ export function ChatWorkspace() {
     fileName: string,
     uploaderLang: ChatLanguage,
   ) => {
-    const durationSec = 8;
-    const timeline =
-      import.meta.env.VITE_EXPERIMENTAL_EXPLAINABLE_FORENSICS === "true"
-        ? buildVideoTemporalTimeline(
-            [
-              {
-                clipIndex: 0,
-                startSec: 0,
-                endSec: durationSec,
-                deepfakeScore: payload.fake_probability,
-                faceDetected: true,
-                representativeFrameSec: Number((durationSec / 2).toFixed(2)),
-              },
-            ],
-            durationSec,
-          )
-        : undefined;
+    const timeline: VideoTemporalTimeline | undefined = undefined;
     setTaskCredits((n) => n + payload.credit_preview.estimated_credits);
     const activeLang = langPref === "auto" ? uploaderLang : langPref;
     setSessionContext((prev) => ({
