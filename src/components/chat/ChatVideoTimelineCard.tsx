@@ -49,11 +49,13 @@ export function ChatVideoTimelineCard({
     <div className="rounded-xl border border-border/60 bg-card/80 p-4 text-sm shadow-sm space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h4 className="font-semibold text-foreground">Video Temporal Suspicion Timeline</h4>
+          <h4 className="font-semibold text-foreground">
+            EfficientNet-B2 Grad-CAM Model Attribution Heatmap
+          </h4>
           <p className="text-xs text-muted-foreground">{timeline.modelName}</p>
         </div>
         <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-400">
-          Clip-Level Suspicion
+          Model Attribution
         </span>
       </div>
 
@@ -119,7 +121,25 @@ export function ChatVideoTimelineCard({
               </label>
             </div>
           )}
-          {explainable?.status === "inconclusive" && (
+          {explainable?.status === "ok" && explainable.frames.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {explainable.frames.map((frame, idx) => (
+                <button
+                  key={`${frame.timestamp_sec}-${idx}`}
+                  type="button"
+                  onClick={() => handleSeek(frame.timestamp_sec)}
+                  className={`rounded border px-2 py-0.5 font-mono text-[11px] transition ${
+                    activeFrame?.timestamp_sec === frame.timestamp_sec
+                      ? "border-emerald-400 bg-emerald-500/15 text-emerald-300"
+                      : "border-border text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {formatTimestamp(frame.timestamp_sec)} ({frame.faces.length} face
+                  {frame.faces.length === 1 ? "" : "s"})
+                </button>
+              ))}
+            </div>
+          )}
             <p className="text-xs text-amber-400">
               INCONCLUSIVE: {explainable.reason ?? "No supported face detected."}
             </p>
