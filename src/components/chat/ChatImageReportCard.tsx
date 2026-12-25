@@ -245,7 +245,10 @@ export function ChatImageReportCard({
               ? `${Math.round(result.confidence * 100)}%`
               : "N/A (models disagreed or unavailable)"}
           </div>
-          {result.sha256 && <div className="truncate">SHA-256: {result.sha256}</div>}
+          <div>
+            {result.credit_preview.estimated_credits} cr preview · 0 deducted · VerifAI Research
+            Checkpoint
+          </div>
         </div>
       </details>
     </div>
