@@ -901,6 +901,21 @@ export async function analyzeChatImageInMemory(
       humanProb = mapped.humanProbability;
       confidence = mapped.confidence;
       modelDisagreement = Boolean(rawClassification.modelDisagreement);
+      if (
+        !modelDisagreement &&
+        aiProb !== null &&
+        manipProb !== null &&
+        ((aiProb >= 0.6 && manipProb <= 0.4) || (manipProb >= 0.6 && aiProb <= 0.4))
+      ) {
+        modelDisagreement = true;
+      }
+      if (modelDisagreement) {
+        assessment = "INCONCLUSIVE";
+        confidence = null;
+      } else if (manipProb !== null && manipProb >= 0.6 && assessment === "LIKELY_HUMAN_CAPTURED") {
+        assessment = "INCONCLUSIVE";
+        confidence = null;
+      }
       if (rawClassification.localization) {
         localization = rawClassification.localization;
       }
