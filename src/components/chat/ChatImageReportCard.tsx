@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AlertTriangle, Cpu, Eye, Info, ShieldCheck } from "lucide-react";
+import { SmoothHeatmapCanvas } from "./SmoothHeatmapCanvas";
 import type { ChatImageAnalysisPayload, ChatLanguage } from "@/lib/chat/types";
 
 function tr(lang: ChatLanguage, en: string, bn: string, banglish: string): string {
@@ -50,7 +51,10 @@ export function ChatImageReportCard({
   previewUrl?: string;
   lang: ChatLanguage;
 }) {
-  const [showHeatmap, setShowHeatmap] = useState(Boolean(result.heatmap));
+  const [viewMode, setViewMode] = useState<"thermal" | "original" | "side-by-side">(
+    result.heatmap ? "thermal" : "original",
+  );
+  const [heatmapOpacity, setHeatmapOpacity] = useState(0.5);
   const badge = ASSESSMENT_STYLE[result.authenticity_assessment];
   const aiPct =
     result.ai_generated_probability !== null
@@ -168,58 +172,115 @@ export function ChatImageReportCard({
               )}
             </span>
             {result.heatmap && (
-              <button
-                type="button"
-                onClick={() => setShowHeatmap((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-[11px] hover:border-cyan hover:text-cyan transition"
-              >
-                <Eye className="h-3 w-3" aria-hidden />
-                {showHeatmap
-                  ? tr(lang, "Hide Heatmap", "হিটম্যাপ লুকান", "Hide Heatmap")
-                  : tr(lang, "Show Heatmap", "হিটম্যাপ দেখান", "Show Heatmap")}
-              </button>
-            )}
-          </div>
-          <div className="relative mx-auto w-full max-w-[240px] aspect-square overflow-hidden rounded-lg border border-border bg-background/60">
-            {previewUrl ? (
-              <img
-                src={previewUrl}
-                alt={fileName ?? "Uploaded forensic image preview"}
-                className="h-full w-full object-contain"
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center text-[11px] text-muted-foreground">
-                {tr(lang, "Session preview only", "সেশন প্রিভিউ", "Session preview")}
-              </div>
-            )}
-            {showHeatmap && result.heatmap && (
-              <div
-                aria-label="Suspicious region spatial variance heatmap"
-                className="pointer-events-none absolute inset-0 grid"
-                style={{
-                  gridTemplateColumns: `repeat(${result.heatmap.cols}, minmax(0, 1fr))`,
-                  gridTemplateRows: `repeat(${result.heatmap.rows}, minmax(0, 1fr))`,
-                }}
-              >
-                {result.heatmap.cells.map((intensity, i) => {
-                  const alpha = Math.max(0, Math.min(0.68, intensity * 0.68));
-                  const hue = Math.round(45 - intensity * 45);
-                  return (
-                    <div
-                      key={i}
-                      style={{
-                        backgroundColor: `hsla(${hue}, 95%, 52%, ${alpha.toFixed(2)})`,
-                      }}
-                    />
-                  );
-                })}
+              <div className="flex flex-wrap gap-1">
+                {(["original", "thermal", "side-by-side"] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setViewMode(mode)}
+                    className={`rounded-md border px-2 py-0.5 text-[11px] transition ${
+                      viewMode === mode
+                        ? "border-cyan bg-cyan/15 text-cyan"
+                        : "border-border text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {mode === "original"
+                      ? "Original Image"
+                      : mode === "thermal"
+                        ? "Thermal Heatmap"
+                        : "Side-by-side"}
+                  </button>
+                ))}
               </div>
             )}
           </div>
+          {viewMode === "side-by-side" && result.heatmap ? (
+            <div className="grid grid-cols-2 gap-2">
+              <div className="relative overflow-hidden rounded-lg border border-border bg-background/60">
+                {previewUrl ? (
+                  <img
+                    src={previewUrl}
+                    alt={fileName ?? "Original image"}
+                    className="block h-auto w-full object-contain"
+                  />
+                ) : (
+                  <div className="flex h-32 items-center justify-center text-[11px] text-muted-foreground">
+                    Original
+                  </div>
+                )}
+              </div>
+              <div className="relative overflow-hidden rounded-lg border border-border bg-background/60">
+                {previewUrl && (
+                  <img
+                    src={previewUrl}
+                    alt={fileName ?? "Thermal overlay"}
+                    className="block h-auto w-full object-contain"
+                  />
+                )}
+                <SmoothHeatmapCanvas
+                  cells={result.heatmap.cells}
+                  rows={result.heatmap.rows}
+                  cols={result.heatmap.cols}
+                  opacity={heatmapOpacity}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="relative mx-auto w-full max-w-[280px] overflow-hidden rounded-lg border border-border bg-background/60">
+              {previewUrl ? (
+                <img
+                  src={previewUrl}
+                  alt={fileName ?? "Uploaded forensic image preview"}
+                  className="block h-auto w-full object-contain"
+                />
+              ) : (
+                <div className="flex h-40 w-full items-center justify-center text-[11px] text-muted-foreground">
+                  {tr(lang, "Session preview only", "সেশন প্রিভিউ", "Session preview")}
+                </div>
+              )}
+              {viewMode === "thermal" && result.heatmap && (
+                <SmoothHeatmapCanvas
+                  cells={result.heatmap.cells}
+                  rows={result.heatmap.rows}
+                  cols={result.heatmap.cols}
+                  opacity={heatmapOpacity}
+                />
+              )}
+            </div>
+          )}
           {result.heatmap && (
-            <p className="text-[11px] text-muted-foreground">
-              {lang === "bn" ? result.heatmap.disclaimer_bn : result.heatmap.disclaimer_en}
-            </p>
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  Heuristic Thermal Spatial Variance — Not Proof of Manipulation
+                </span>
+                <label className="flex items-center gap-1.5">
+                  Opacity
+                  <input
+                    type="range"
+                    min={0.1}
+                    max={0.9}
+                    step={0.05}
+                    value={heatmapOpacity}
+                    onChange={(e) => setHeatmapOpacity(Number(e.target.value))}
+                  />
+                </label>
+              </div>
+              <div className="flex items-center gap-2 text-[10px] font-mono text-muted-foreground">
+                <span>LOW RESPONSE</span>
+                <div
+                  className="h-2 flex-1 rounded-full"
+                  style={{
+                    background:
+                      "linear-gradient(90deg, #0d0829 0%, #1e40af 20%, #06b6d4 42%, #22c55e 58%, #eab308 75%, #ef4444 90%, #fffadc 100%)",
+                  }}
+                />
+                <span>HIGH RESPONSE</span>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                {lang === "bn" ? result.heatmap.disclaimer_bn : result.heatmap.disclaimer_en}
+              </p>
+            </div>
           )}
         </div>
       )}
