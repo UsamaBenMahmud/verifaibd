@@ -15,6 +15,7 @@ import { Navbar } from "@/components/nav/Navbar";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { Footer } from "@/components/nav/Footer";
 import { LanguageProvider } from "@/lib/i18n";
+import { AuthProvider } from "@/lib/authContext";
 
 function NotFoundComponent() {
   return (
@@ -126,7 +127,8 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   return (
     <QueryClientProvider client={queryClient}>
-      <LanguageProvider>
+      <AuthProvider>
+        <LanguageProvider>
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Skip to content</a>
         <div className="relative min-h-screen flex flex-col">
           <PaymentTestModeBanner />
@@ -138,7 +140,8 @@ function RootComponent() {
         </div>
         <TiltEffects />
         <Toaster theme="system" position="bottom-right" richColors />
-      </LanguageProvider>
+        </LanguageProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

@@ -4,6 +4,7 @@ import { Upload, X, RotateCw, Film, CheckCircle2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { useLang, t } from "@/lib/i18n";
+import { useAuth } from "@/lib/authContext";
 import { recordConsent, deleteReceipt, getReceipt } from "@/lib/trust.functions";
 import { ACCEPT, AnalyzeError, analyzeVideo, validateVideo, imageToClip, readMeta, IMAGE_TYPES, IMAGE_MAX_BYTES, type AnalyzeResponse, type MediaMeta } from "@/lib/analyzeClient";
 import { getPricingRules, getWallet } from "@/lib/pricing.functions";
@@ -55,7 +56,7 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
   }, [file]);
   const [meta, setMeta] = useState<MediaMeta | null>(null);
   const [rules, setRules] = useState<PricingRules | null>(null);
-  const [signedIn, setSignedIn] = useState(false);
+  const { isAuthenticated: signedIn, loading: authLoading } = useAuth();
   const [balance, setBalance] = useState<number | null>(null);
   const [serverCost, setServerCost] = useState<number | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
@@ -64,11 +65,17 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
   const refreshWallet = () => fetchWallet().then((w) => setBalance(w.balance)).catch(() => setBalance(null));
   useEffect(() => {
     fetchRules().then(setRules).catch(() => null);
-    supabase.auth.getSession().then(({ data }) => { setSignedIn(!!data.session); if (data.session) refreshWallet(); });
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => { setSignedIn(!!s); if (s) { setLoginOpen(false); refreshWallet(); } else setBalance(null); });
-    return () => data.subscription.unsubscribe();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    if (signedIn) {
+      setLoginOpen(false);
+      refreshWallet();
+    } else if (!authLoading) {
+      setBalance(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn, authLoading]);
   const abort = useRef<AbortController | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
