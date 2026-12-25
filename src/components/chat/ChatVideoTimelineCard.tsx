@@ -140,6 +140,7 @@ export function ChatVideoTimelineCard({
               ))}
             </div>
           )}
+          {explainable?.status === "inconclusive" && (
             <p className="text-xs text-amber-400">
               INCONCLUSIVE: {explainable.reason ?? "No supported face detected."}
             </p>
