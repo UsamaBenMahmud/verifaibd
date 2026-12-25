@@ -442,8 +442,10 @@ export function createFastApiImageSpaceAdapter(config?: {
           });
 
         let res = await postAnalyze();
-        if (res.status === 502 || res.status === 503 || res.status === 504) {
-          await new Promise((r) => setTimeout(r, 2_000));
+        const retryDelaysMs = [3_000, 5_000];
+        for (const delayMs of retryDelaysMs) {
+          if (res.status !== 502 && res.status !== 503 && res.status !== 504) break;
+          await new Promise((r) => setTimeout(r, delayMs));
           res = await postAnalyze();
         }
         if (res.status === 401 || res.status === 403) {
