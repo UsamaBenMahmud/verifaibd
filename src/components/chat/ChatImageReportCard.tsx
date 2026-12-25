@@ -13,7 +13,7 @@ function getHumanFriendlyResult(result: ChatImageAnalysisPayload) {
       Icon: AlertTriangle,
     };
   }
-  if (result.assessment === "LIKELY_AI_GENERATED") {
+  if (result.authenticity_assessment === "LIKELY_AI_GENERATED") {
     return {
       title: "Likely AI-Generated",
       explanation: "The image shows strong signals associated with AI-generated content.",
@@ -30,7 +30,7 @@ function getHumanFriendlyResult(result: ChatImageAnalysisPayload) {
       Icon: AlertTriangle,
     };
   }
-  if (result.assessment === "LIKELY_HUMAN_CAPTURED") {
+  if (result.authenticity_assessment === "LIKELY_HUMAN_CAPTURED") {
     return {
       title: "Likely an Original Image",
       explanation:
@@ -73,9 +73,7 @@ export function ChatImageReportCard({
   const aiSignal = formatSignal(result.ai_generated_probability);
   const manipSignal = formatSignal(result.manipulation_probability);
   const faceText =
-    result.face_manipulation_assessment && result.face_manipulation_assessment !== "UNAVAILABLE"
-      ? result.face_manipulation_assessment
-      : "No strong face manipulation signal";
+    result.face_manipulation_assessment?.label_en ?? "No strong face manipulation signal";
 
   return (
     <div className="mt-3 rounded-xl border border-border bg-card/80 p-4 text-sm space-y-4">
@@ -240,7 +238,7 @@ export function ChatImageReportCard({
           <div>
             Resolution: {result.width} × {result.height} ({result.format})
           </div>
-          {result.model_name && <div>Models: {result.model_name}</div>}
+          {result.model_info?.model_id && <div>Models: {result.model_info.model_id}</div>}
           <div>
             Confidence:{" "}
             {result.confidence !== null && result.confidence !== undefined
